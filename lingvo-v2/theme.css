@@ -606,5 +606,28 @@ body.theme-en {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
+/* Всплывающая подсказка имени у плиток правого док-бара */
+.lt-dock-item .lt-dock-tooltip {
+  display: none;
+  position: absolute;
+  right: 52px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(15, 17, 23, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  align-items: center;
+  white-space: nowrap;
+  z-index: 9992;
+}
+
+.lt-dock-item:hover .lt-dock-tooltip {
+  display: flex;
+}
 
 
