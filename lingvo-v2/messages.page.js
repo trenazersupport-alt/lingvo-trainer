@@ -383,33 +383,116 @@ window.MessagesPage = {
     GlassUI.toggleDropdown(btn, [
       {
         title: 'Карточка слова',
-        onClick: () => {
-          const word = prompt('Введите слово и перевод (например: 사과 — яблоко):');
-          if (word && word.trim()) this.sendMessage({ wordCard: word.trim() });
-        }
+        onClick: () => this.openWordCardModal()
       },
       {
-        title: 'Фотография по ссылке',
-        onClick: () => {
-          const url = prompt('Вставьте ссылку на изображение:');
-          if (url && url.trim()) this.sendMessage({ imageUrl: url.trim() });
-        }
+        title: 'Фото из моих альбомов',
+        onClick: () => this.openAlbumPhotoModal()
       }
     ]);
   },
 
-  async openCreateGroupModal() {
-    const title = prompt('Введите название новой группы:');
-    if (!title || !title.trim()) return;
+  openGlassModal(title, bodyHtml) {
+    this.closeGlassModal();
+    const wrap = document.createElement('div');
+    wrap.id = 'ltMsgModalOverlay';
+    wrap.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    wrap.onclick = (e) => { if (e.target === wrap) this.closeGlassModal(); };
+    wrap.innerHTML =
+      '<div class="lt-glass-modal" style="width:100%; max-width:420px; padding:18px; background:rgba(18,20,28,0.96); border:1px solid rgba(255,255,255,0.14); border-radius:8px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px;">' +
+          '<strong style="color:#fff; font-size:0.95rem;">' + title + '</strong>' +
+          '<button type="button" class="lt-icon-btn" style="padding:2px 8px; font-weight:800;" onclick="MessagesPage.closeGlassModal()">X</button>' +
+        '</div>' +
+        bodyHtml +
+      '</div>';
+    document.body.appendChild(wrap);
+  },
+
+  closeGlassModal() {
+    const el = document.getElementById('ltMsgModalOverlay');
+    if (el) el.remove();
+  },
+
+  openWordCardModal() {
+    this.openGlassModal(
+      'Отправить карточку слова',
+      '<div style="display:grid; gap:10px;">' +
+        '<input id="wcOriginal" type="text" class="lt-input" placeholder="Слово (например: 사과 или Apple)">' +
+        '<input id="wcTranslate" type="text" class="lt-input" placeholder="Перевод (например: яблоко)">' +
+        '<button type="button" class="lt-btn-primary" style="width:100%; padding:8px;" onclick="MessagesPage.submitWordCard()">Прикрепить и отправить</button>' +
+      '</div>'
+    );
+  },
+
+  submitWordCard() {
+    const orig = document.getElementById('wcOriginal')?.value.trim();
+    const trans = document.getElementById('wcTranslate')?.value.trim();
+    if (!orig) return;
+    const cardText = trans ? (orig + ' — ' + trans) : orig;
+    this.closeGlassModal();
+    this.sendMessage({ wordCard: cardText });
+  },
+
+  async openAlbumPhotoModal() {
+    this.openGlassModal(
+      'Выберите фото из альбомов',
+      '<div id="ltAlbumPickerGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; max-height:300px; overflow-y:auto;">' +
+        '<div style="grid-column:1/-1; text-align:center; color:#9ca3af; padding:20px; font-size:0.82rem;">Загрузка ваших фото...</div>' +
+      '</div>'
+    );
+
+    try {
+      const snap = await window.fbDb.collection('photos').where('ownerUid', '==', AppState.user.uid).get();
+      const grid = document.getElementById('ltAlbumPickerGrid');
+      if (!grid) return;
+
+      if (snap.empty) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#9ca3af; padding:20px; font-size:0.82rem;">У вас пока нет загруженных фото в альбомах.</div>';
+        return;
+      }
+
+      let html = '';
+      snap.forEach(doc => {
+        const url = doc.data().url || doc.data().imageUrl;
+        if (url) {
+          html += '<img src="' + url + '" onclick="MessagesPage.closeGlassModal(); MessagesPage.sendMessage({ imageUrl: \'' + url + '\' });" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid rgba(255,255,255,0.15);">';
+        }
+      });
+      grid.innerHTML = html || '<div style="grid-column:1/-1; text-align:center; color:#9ca3af;">Фото не найдены</div>';
+    } catch (e) {
+      const grid = document.getElementById('ltAlbumPickerGrid');
+      if (grid) grid.innerHTML = '<div style="grid-column:1/-1; color:#f87171; font-size:0.8rem;">Ошибка загрузки фото</div>';
+    }
+  },
+
+  openCreateGroupModal(preselectUid = null) {
+    this.openGlassModal(
+      'Создать групповой чат',
+      '<div style="display:grid; gap:10px;">' +
+        '<input id="newGroupTitleInput" type="text" class="lt-input" placeholder="Название группы (например: Хангыль)">' +
+        '<button type="button" class="lt-btn-primary" style="width:100%; padding:8px;" onclick="MessagesPage.submitCreateGroup(\'' + (preselectUid || '') + '\')">Создать группу</button>' +
+      '</div>'
+    );
+  },
+
+  async submitCreateGroup(preselectUid) {
+    const title = document.getElementById('newGroupTitleInput')?.value.trim();
+    if (!title) return;
     const myUid = AppState.user.uid;
+    const participants = preselectUid ? [myUid, preselectUid] : [myUid];
+    const readBy = { [myUid]: true };
+    if (preselectUid) readBy[preselectUid] = false;
+
+    this.closeGlassModal();
     const ref = await window.fbDb.collection('threads').add({
       isGroup: true,
-      groupTitle: title.trim(),
-      participants: [myUid],
+      groupTitle: title,
+      participants,
       lastText: 'Группа создана',
       lastSender: myUid,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      readBy: { [myUid]: true }
+      readBy
     });
     this.openChat(ref.id);
   },
@@ -417,47 +500,47 @@ window.MessagesPage = {
   async promptInviteFriend(threadId) {
     const myDoc = await window.fbDb.collection('users').doc(AppState.user.uid).get();
     const friends = (myDoc.exists && Array.isArray(myDoc.data().friends)) ? myDoc.data().friends : [];
-    if (!friends.length) return alert('У вас пока нет друзей для приглашения.');
+    if (!friends.length) {
+      return this.openGlassModal('Пригласить в группу', '<div style="color:#9ca3af; font-size:0.84rem; text-align:center; padding:12px;">У вас пока нет друзей для приглашения.</div>');
+    }
 
-    const names = [];
+    let listHtml = '<div style="display:grid; gap:6px; max-height:260px; overflow-y:auto;">';
     for (const uid of friends) {
       const u = await this.getUserInfo(uid);
-      names.push(u.nick + ' (' + uid + ')');
+      listHtml +=
+        '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(255,255,255,0.05); border-radius:6px;">' +
+          '<span style="color:#fff; font-size:0.85rem; font-weight:700;">' + (u.nick || 'Ученик') + '</span>' +
+          '<button type="button" class="lt-btn-primary" style="padding:4px 10px; font-size:0.76rem;" onclick="MessagesPage.confirmAddFriendToThread(\'' + threadId + '\', \'' + uid + '\')">Добавить</button>' +
+        '</div>';
     }
-    const chosen = prompt('Введите UID друга из списка, чтобы добавить в группу:\n' + names.join('\n'));
-    if (!chosen) return;
-    const foundUid = friends.find(id => chosen.includes(id));
-    if (!foundUid) return alert('Друг не найден.');
+    listHtml += '</div>';
+    this.openGlassModal('Выберите друга для добавления', listHtml);
+  },
 
-    await window.fbDb.collection('threads').doc(threadId).update({
+  async confirmAddFriendToThread(threadId, friendUid) {
+    this.closeGlassModal();
+    await window.fbDb.collection('threads').doc(threadId).set({
       isGroup: true,
-      participants: firebase.firestore.FieldValue.arrayUnion(foundUid)
-    });
-    alert('Друг добавлен в диалог!');
+      participants: firebase.firestore.FieldValue.arrayUnion(friendUid)
+    }, { merge: true });
+    this.openChat(threadId);
   },
 
   async inviteToGroup(friendUid) {
     const groups = this.threadsList.filter(t => t.isGroup);
     if (!groups.length) {
-      const title = prompt('У вас ещё нет групп. Введите название новой группы для вас и друга:');
-      if (!title || !title.trim()) return;
-      const myUid = AppState.user.uid;
-      const ref = await window.fbDb.collection('threads').add({
-        isGroup: true,
-        groupTitle: title.trim(),
-        participants: [myUid, friendUid],
-        lastText: 'Группа создана',
-        lastSender: myUid,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        readBy: { [myUid]: true, [friendUid]: false }
-      });
-      return Router.go('messages', { threadId: ref.id });
+      return this.openCreateGroupModal(friendUid);
     }
-    const targetGroup = groups;
-    await window.fbDb.collection('threads').doc(targetGroup.id).update({
-      participants: firebase.firestore.FieldValue.arrayUnion(friendUid)
-    });
-    Router.go('messages', { threadId: targetGroup.id });
+    let listHtml = '<div style="display:grid; gap:6px; max-height:260px; overflow-y:auto;">';
+    for (const g of groups) {
+      listHtml +=
+        '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(255,255,255,0.05); border-radius:6px;">' +
+          '<span style="color:#fff; font-size:0.85rem; font-weight:700;">' + (g.groupTitle || 'Группа') + '</span>' +
+          '<button type="button" class="lt-btn-primary" style="padding:4px 10px; font-size:0.76rem;" onclick="MessagesPage.confirmAddFriendToThread(\'' + g.id + '\', \'' + friendUid + '\')">Выбрать</button>' +
+        '</div>';
+    }
+    listHtml += '<button type="button" class="lt-btn-secondary" style="margin-top:6px; width:100%;" onclick="MessagesPage.openCreateGroupModal(\'' + friendUid + '\')">+ Создать новую группу</button></div>';
+    this.openGlassModal('Добавить друга в группу', listHtml);
   },
 
   async sendMessage(extra = {}) {
