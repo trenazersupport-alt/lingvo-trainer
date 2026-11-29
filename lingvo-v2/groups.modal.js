@@ -1,4 +1,9 @@
-  async openGroupModal(threadId, tab = 'members') {
+/* --- УПРАВЛЕНИЕ ГРУППАМИ, РОЛЯМИ, БАНАМИ И ВЛОЖЕНИЯМИ (groups.modal.js) --- */
+window.GroupManager = {
+  currentThreadId: null,
+  activeTab: 'members',
+
+async openGroupModal(threadId, tab = 'members') {
     this.currentThreadId = threadId;
     this.activeTab = tab;
     this.closeModal(true);
