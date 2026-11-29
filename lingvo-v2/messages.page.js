@@ -73,8 +73,11 @@ window.MessagesPage = {
 
     this.listenThreads();
     this.loadFriendsSidebar();
-    if (this.activeChatId) {
+       if (this.activeChatId) {
       await this.openChat(this.activeChatId);
+      if (params.groupModal && window.GroupManager) {
+        GroupManager.openGroupModal(this.activeChatId, params.groupModal);
+      }
     }
   },
   toggleArchiveView() {
@@ -277,7 +280,16 @@ window.MessagesPage = {
     GlassUI.toggleDropdown(btn, items);
   },
 
-  async openChat(threadId) {
+   async openChat(threadId) {
+    if (typeof Router !== 'undefined' && Router.currentRoute?.page === 'messages') {
+      const prevGroup = Router.currentRoute.params?.threadId === threadId ? Router.currentRoute.params?.groupModal : undefined;
+      const nextParams = prevGroup ? { threadId, groupModal: prevGroup } : { threadId };
+      Router.currentRoute.params = nextParams;
+      if (Router.historyStack[Router.historyIndex]) {
+        Router.historyStack[Router.historyIndex].params = nextParams;
+      }
+      sessionStorage.setItem('lt_saved_route', JSON.stringify(Router.currentRoute));
+    }
     if (!this.activeChatId) {
       this.activeChatId = threadId;
       return this.render(document.getElementById('appRoot'));
@@ -315,7 +327,7 @@ window.MessagesPage = {
         '</div>' +
         '<button class="lt-icon-btn" style="padding:4px 9px; font-weight:800; border-color:rgba(255,255,255,0.2);" title="Закрыть диалог" onclick="MessagesPage.closeActiveChat()">X</button>' +
       '</div>' +
-      '<div id="msgHistoryBox" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; max-height:52vh;">' +
+        '<div id="msgHistoryBox" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; max-height:52vh; background-image:radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px); background-size:18px 18px;">' +
         '<div style="text-align:center; color:#6b7280; font-size:0.8rem;">Загрузка истории...</div>' +
       '</div>' +
       (canSend
@@ -340,12 +352,29 @@ window.MessagesPage = {
         const historyBox = document.getElementById('msgHistoryBox');
         if (!historyBox) return;
 
+               const introCard =
+          '<div style="margin:8px auto 14px; padding:12px 18px; background:rgba(15,17,23,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:8px; text-align:center; max-width:340px;">' +
+            '<div style="font-size:0.86rem; font-weight:800; color:#fff;">' + chatTitle + '</div>' +
+            '<div style="font-size:0.74rem; color:#9ca3af; margin-top:3px;">' +
+              (tData.isGroup ? 'Групповой чат для практики и общения' : 'Личная переписка в Lingvo Trainer') +
+            '</div>' +
+          '</div>';
+
         if (snap.empty) {
-          historyBox.innerHTML = '<div style="margin:auto; color:#6b7280; font-size:0.82rem;">Сообщений пока нет. Напишите первым!</div>';
+          historyBox.innerHTML =
+            '<div style="margin:auto; text-align:center;">' +
+              introCard +
+              '<div style="font-size:0.78rem; color:#9ca3af; margin-bottom:10px;">Начните диалог быстрой фразой:</div>' +
+              '<div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">' +
+                '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="MessagesPage.sendQuickPhrase(\'Привет! 👋\')">Привет! 👋</button>' +
+                '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="MessagesPage.sendQuickPhrase(\'안녕하세요! (Привет!)\')">안녕하세요!</button>' +
+                '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="MessagesPage.sendQuickPhrase(\'Потренируем слова?\')">Потренируем слова?</button>' +
+              '</div>' +
+            '</div>';
           return;
         }
 
-        let msgsHtml = '';
+        let msgsHtml = introCard;
         for (const doc of snap.docs) {
           const m = doc.data();
           const isMe = m.senderUid === myUid;
@@ -379,7 +408,11 @@ window.MessagesPage = {
         historyBox.scrollTop = historyBox.scrollHeight;
       });
   },
-
+  sendQuickPhrase(phrase) {
+    const input = document.getElementById('msgInputText');
+    if (input) input.value = phrase;
+    this.sendMessage();
+  },
   openAttachMenu(btn) {
     const existing = document.getElementById('ltCustomAttachPop');
     if (existing) { existing.remove(); return; }
