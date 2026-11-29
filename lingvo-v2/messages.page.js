@@ -293,9 +293,10 @@ window.MessagesPage = {
     const myUid = AppState.user.uid;
 
     let chatTitle = tData.groupTitle || 'Групповой чат';
-    let subTitle = (tData.participants?.length || 1) + ' участн.';
-    let headerClick = '';
-    let canSend = true;
+    let subTitle = (tData.participants?.length || 1) + ' участн. · Нажмите для управления группой';
+    let headerClick = 'onclick="GroupManager.openGroupModal(\'' + threadId + '\')" style="cursor:pointer;"';
+    const isBannedHere = tData.isGroup && tData.banned && (tData.banned[myUid] || 0) > Date.now();
+    let canSend = !isBannedHere;
 
     if (!tData.isGroup) {
       const peerUid = (tData.participants || []).find(u => u !== myUid) || myUid;
@@ -380,16 +381,30 @@ window.MessagesPage = {
   },
 
   openAttachMenu(btn) {
-    GlassUI.toggleDropdown(btn, [
-      {
-        title: 'Карточка слова',
-        onClick: () => this.openWordCardModal()
-      },
-      {
-        title: 'Фото из моих альбомов',
-        onClick: () => this.openAlbumPhotoModal()
-      }
-    ]);
+    const existing = document.getElementById('ltCustomAttachPop');
+    if (existing) { existing.remove(); return; }
+
+    const pop = document.createElement('div');
+    pop.id = 'ltCustomAttachPop';
+    pop.style.cssText = 'position:fixed; z-index:9998; background:rgba(18,20,28,0.98); border:1px solid rgba(255,255,255,0.16); border-radius:6px; padding:4px; box-shadow:0 8px 24px rgba(0,0,0,0.7); min-width:195px;';
+    const rect = btn.getBoundingClientRect();
+    pop.style.left = Math.max(10, rect.left - 80) + 'px';
+    pop.style.top = (rect.top - 78) + 'px';
+
+    pop.innerHTML =
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openWordCardModal();" style="padding:7px 10px; font-size:0.82rem; color:#fff; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Карточка слова</div>' +
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openAlbumPhotoModal();" style="padding:7px 10px; font-size:0.82rem; color:#fff; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Фото из моих альбомов</div>';
+
+    document.body.appendChild(pop);
+    setTimeout(() => {
+      const closeHandler = (e) => {
+        if (!pop.contains(e.target) && e.target !== btn) {
+          pop.remove();
+          document.removeEventListener('click', closeHandler);
+        }
+      };
+      document.addEventListener('click', closeHandler);
+    }, 10);
   },
 
   openGlassModal(title, bodyHtml) {
@@ -485,9 +500,12 @@ window.MessagesPage = {
     if (preselectUid) readBy[preselectUid] = false;
 
     this.closeGlassModal();
-    const ref = await window.fbDb.collection('threads').add({
+      const ref = await window.fbDb.collection('threads').add({
       isGroup: true,
       groupTitle: title,
+      creatorUid: myUid,
+      admins: [myUid],
+      banned: {},
       participants,
       lastText: 'Группа создана',
       lastSender: myUid,
