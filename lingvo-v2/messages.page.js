@@ -34,10 +34,10 @@ window.MessagesPage = {
       this.activeChatId = params.threadId;
     }
 
-    const cols = this.activeChatId ? '280px 1fr 260px' : '1fr 280px';
+       const cols = this.activeChatId ? '330px 1fr 300px' : '1fr 340px';
 
     root.innerHTML =
-      '<div id="msgMainGrid" style="max-width:1200px; margin:16px auto; background:rgba(15,17,23,0.9); border:1px solid rgba(255,255,255,0.1); border-radius:8px; overflow:hidden; display:grid; grid-template-columns:' + cols + '; min-height:76vh;">' +
+           '<div id="msgMainGrid" style="width:calc(100% - 32px); max-width:1540px; margin:16px auto; background:rgba(15,17,23,0.92); border:1px solid rgba(255,255,255,0.12); border-radius:8px; overflow:hidden; display:grid; grid-template-columns:' + cols + '; min-height:82vh; box-shadow:0 12px 36px rgba(0,0,0,0.55);">' +
         /* 1. ЛЕВАЯ КОЛОНКА: ДИАЛОГИ И ГРУППЫ */
         '<div style="border-right:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; background:rgba(10,12,16,0.5);">' +
           '<div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
