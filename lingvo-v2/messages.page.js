@@ -884,3 +884,4 @@ window.MessagesPage = {
 
     await window.fbDb.collection('threads').doc(threadId).collection('messages').add(msgDoc);
   }
+};
