@@ -837,34 +837,51 @@ window.MessagesPage = {
     this.openGlassModal('Добавить друга в группу', listHtml);
   },
 
-  async sendMessage(extra = {}) {
+   async sendMessage(extra = {}) {
     const input = document.getElementById('msgInputText');
     if (!this.activeChatId || !AppState.user) return;
     const text = input ? input.value.trim() : '';
-    if (!text && !extra.imageUrl && !extra.wordCard) return;
+    if (!text && !extra.imageUrl && !extra.wordCard && !extra.audioUrl && !extra.videoUrl) return;
 
-    if (input) input.value = '';
     const myUid = AppState.user.uid;
     const threadId = this.activeChatId;
-    const now = firebase.firestore.FieldValue.serverTimestamp();
 
+    /* Если редактируем существующее сообщение */
+    if (this.editingMsgId && text) {
+      const editId = this.editingMsgId;
+      this.cancelMsgAction();
+      await window.fbDb.collection('threads').doc(threadId).collection('messages').doc(editId).update({
+        text,
+        edited: true
+      });
+      return;
+    }
+
+    const replyPayload = this.replyToMsg ? { ...this.replyToMsg } : null;
+    this.cancelMsgAction();
+
+    const now = firebase.firestore.FieldValue.serverTimestamp();
     const tDoc = await window.fbDb.collection('threads').doc(threadId).get();
     const participants = tDoc.exists ? (tDoc.data().participants || [myUid]) : [myUid];
     const readBy = {};
     participants.forEach(u => { readBy[u] = (u === myUid); });
 
+    const previewLabel = text || (extra.wordCard ? 'Карточка слова' : extra.audioUrl ? 'Аудиозапись' : extra.videoUrl ? 'Видеозапись' : 'Фотография');
+
     await window.fbDb.collection('threads').doc(threadId).set({
-      lastText: text || (extra.wordCard ? 'Карточка слова' : 'Фотография'),
+      lastText: previewLabel,
       lastSender: myUid,
       updatedAt: now,
       readBy
     }, { merge: true });
 
-    await window.fbDb.collection('threads').doc(threadId).collection('messages').add({
+    const msgDoc = {
       senderUid: myUid,
       text,
       ...extra,
       createdAt: now
-    });
+    };
+    if (replyPayload) msgDoc.replyTo = replyPayload;
+
+    await window.fbDb.collection('threads').doc(threadId).collection('messages').add(msgDoc);
   }
-};
