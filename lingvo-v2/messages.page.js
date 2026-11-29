@@ -473,7 +473,6 @@ window.MessagesPage = {
     if (input) input.value = phrase;
     this.sendMessage();
   },
-  openAttachMenu(btn) {
      openMessageMenu(btn, msgId, isMe, isGroupAdmin, senderNick, msgText) {
     const existing = document.getElementById('ltMsgActionPop');
     if (existing) { existing.remove(); return; }
