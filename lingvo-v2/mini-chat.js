@@ -166,10 +166,10 @@ window.MiniChatDock = {
     }
 
     let dockCol = document.getElementById('ltDockColumn');
-    if (!dockCol) {
+       if (!dockCol) {
       host.innerHTML =
-        '<div id="ltMiniWindowBox" style="position:fixed; bottom:18px; right:74px; z-index:9990; display:none;"></div>' +
-        '<div id="ltDockColumn" style="position:fixed; bottom:18px; right:16px; z-index:9991; display:flex; flex-direction:column; align-items:center; gap:8px;"></div>';
+        '<div id="ltMiniWindowBox" style="position:fixed; bottom:74px; right:74px; z-index:9990; display:none;"></div>' +
+        '<div id="ltDockColumn" style="position:fixed; bottom:74px; right:16px; z-index:9991; display:flex; flex-direction:column; align-items:center; gap:8px;"></div>';
       dockCol = document.getElementById('ltDockColumn');
     }
 
