@@ -1,12 +1,15 @@
-/* --- УПРАВЛЕНИЕ ГРУППАМИ, РОЛЯМИ, БАНАМИ И ВЛОЖЕНИЯМИ (groups.modal.js) --- */
-window.GroupManager = {
-  currentThreadId: null,
-  activeTab: 'members',
-
   async openGroupModal(threadId, tab = 'members') {
     this.currentThreadId = threadId;
     this.activeTab = tab;
-    this.closeModal();
+    this.closeModal(true);
+
+    if (typeof Router !== 'undefined' && Router.currentRoute?.page === 'messages') {
+      Router.currentRoute.params = { threadId, groupModal: tab };
+      if (Router.historyStack[Router.historyIndex]) {
+        Router.historyStack[Router.historyIndex].params = { threadId, groupModal: tab };
+      }
+      sessionStorage.setItem('lt_saved_route', JSON.stringify(Router.currentRoute));
+    }
 
     const overlay = document.createElement('div');
     overlay.id = 'ltGroupModalOverlay';
@@ -20,9 +23,17 @@ window.GroupManager = {
     await this.renderModalContent();
   },
 
-  closeModal() {
+  closeModal(keepRoute = false) {
     const el = document.getElementById('ltGroupModalOverlay');
     if (el) el.remove();
+    if (!keepRoute && typeof Router !== 'undefined' && Router.currentRoute?.page === 'messages') {
+      const tid = Router.currentRoute.params?.threadId;
+      Router.currentRoute.params = tid ? { threadId: tid } : {};
+      if (Router.historyStack[Router.historyIndex]) {
+        Router.historyStack[Router.historyIndex].params = Router.currentRoute.params;
+      }
+      sessionStorage.setItem('lt_saved_route', JSON.stringify(Router.currentRoute));
+    }
   },
 
   async renderModalContent() {
@@ -34,7 +45,7 @@ window.GroupManager = {
     const g = doc.data();
     const myUid = AppState.user.uid;
 
-    const creatorUid = g.creatorUid || (g.participants && g.participants) || '';
+    const creatorUid = g.creatorUid || (Array.isArray(g.participants) ? g.participants.at(0) : '') || '';
     const admins = Array.isArray(g.admins) ? g.admins : (creatorUid ? [creatorUid] : []);
     const isCreator = myUid === creatorUid;
     const isAdmin = isCreator || admins.includes(myUid);
@@ -81,7 +92,7 @@ window.GroupManager = {
 
         rowsHtml +=
           '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:rgba(255,255,255,0.04); border-radius:6px;">' +
-            '<div onclick="GroupManager.closeModal(); Router.go(\'profile\', { uid: \'' + uid + '\' })" style="cursor:pointer; min-width:0; flex:1;">' +
+               '<div onclick="GroupManager.closeModal(true); Router.go(\'profile\', { uid: \'' + uid + '\' })" style="cursor:pointer; min-width:0; flex:1;">' +
               '<div style="font-size:0.85rem; font-weight:700; color:#fff;">' + nick + '</div>' +
               '<div>' + roleBadge + '</div>' +
             '</div>' +
