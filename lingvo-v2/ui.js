@@ -102,6 +102,7 @@ window.AuthUI = {
     const emailSub = (AppState.profile && AppState.profile.email) || AppState.user.email || '';
     GlassUI.toggleDropdown(btn, [
       { title: 'Мой профиль', sub: emailSub, onClick: () => Router.go('profile') },
+      { title: 'Сообщения', sub: 'Личные диалоги и переписка', onClick: () => Router.go('messages') },
       { title: 'Курсы (KR / GB)', sub: 'Слова, грамматика и тренировка', onClick: () => Router.go('courses') },
       { title: 'Рейтинг учеников', sub: 'Общая лига и прогресс XP', onClick: () => Router.go('rating') },
       { title: 'Настройки', sub: 'Профиль, видимость и безопасность', onClick: () => Router.go('settings') },
