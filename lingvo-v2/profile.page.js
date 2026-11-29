@@ -105,9 +105,12 @@ window.ProfilePage = {
                 '<div class="lt-stat-cell"><strong>KO / EN</strong><span>языки</span></div>' +
                 '<div class="lt-stat-cell is-link" onclick="Router.go(\'rating\')"><strong>#' + rankPos + ' • ' + (prof.streakDays || 1) + 'д</strong><span>рейтинг</span></div>' +
               '</div>' +
-              '<div class="lt-prof-actions">' +
-                '<button class="lt-arrow-toggle" style="padding:6px 12px;" onclick="ProfilePage.openSectionsMenu(this)">Разделы <span class="lt-arr">▾</span></button>' +
-              '</div>' +
+      '<div class="lt-prof-actions" style="display:flex; align-items:center; gap:8px;">' +
+        ((!isOwner && priv.allowMessages !== false)
+          ? '<button class="lt-btn-primary" style="padding:6px 14px; font-size:0.8rem;" onclick="Router.go(\'messages\', { uid: \'' + targetUid + '\' })">Написать сообщение</button>'
+          : '') +
+        '<button class="lt-arrow-toggle" style="padding:6px 12px;" onclick="ProfilePage.openSectionsMenu(this)">Разделы <span class="lt-arr">▾</span></button>' +
+      '</div>' +
             '</div>' +
           '</div>' +
 
