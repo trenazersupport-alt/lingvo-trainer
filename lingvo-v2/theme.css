@@ -629,5 +629,24 @@ body.theme-en {
 .lt-dock-item:hover .lt-dock-tooltip {
   display: flex;
 }
+/* Стрелка меню действий на каждом сообщении */
+.lt-msg-menu-btn {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 0.78rem;
+  cursor: pointer;
+  opacity: 0.55;
+  padding: 0 3px;
+  line-height: 1;
+}
+
+.lt-msg-bubble:hover .lt-msg-menu-btn {
+  opacity: 1;
+  color: #fff;
+}
 
 
