@@ -648,5 +648,9 @@ body.theme-en {
   opacity: 1;
   color: #fff;
 }
+#appRoot:has(#msgMainGrid) {
+  max-width: 1600px !important;
+  width: 100% !important;
+}
 
 
