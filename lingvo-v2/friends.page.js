@@ -109,7 +109,10 @@ window.FriendsPage = {
                   '<div style="font-size:0.7rem; color:#9ca3af;">' + (u.xp || 0) + ' XP</div>' +
                 '</div>' +
               '</div>' +
-              '<button class="lt-icon-btn" style="padding:4px 9px; font-size:0.75rem;" title="Отправить заявку в друзья" onclick="FriendsPage.sendRequest(\'' + u.uid + '\')">+ В друзья</button>' +
+                     '<div style="display:flex; align-items:center; gap:5px;">' +
+          (u.allowMessages !== false ? '<button class="lt-btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="Router.go(\'messages\', { uid: \'' + u.uid + '\' })">Написать</button>' : '') +
+          '<button class="lt-icon-btn" style="padding:4px 9px; font-size:0.75rem;" title="Отправить заявку в друзья" onclick="FriendsPage.sendRequest(\'' + u.uid + '\')">+ В друзья</button>' +
+        '</div>' +
             '</div>'
           ).join('')
         : '<div style="font-size:0.8rem; color:#9ca3af; padding:10px 0;">Новых рекомендаций пока нет</div>';
@@ -159,8 +162,9 @@ window.FriendsPage = {
   },
 
   renderUserRow(u, tab) {
-    const actionsHtml = tab === 'requests'
-      ? '<button class="lt-btn-primary" style="padding:5px 11px; font-size:0.76rem;" onclick="FriendsPage.acceptRequest(\'' + u.uid + '\')">Принять</button>' +
+       : (u.allowMessages !== false ? '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'messages\', { uid: \'' + u.uid + '\' })">Написать</button>' : '') +
+        '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'profile\', { uid: \'' + u.uid + '\' })">Профиль</button>' +
+        '<button class="lt-icon-btn" style="padding:5px 9px; font-size:0.76rem;" title="Удалить из друзей" onclick="FriendsPage.removeFriend(\'' + u.uid + '\')">X</button>';
         '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="FriendsPage.declineRequest(\'' + u.uid + '\')">Отклонить</button>'
       : '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'profile\', { uid: \'' + u.uid + '\' })">Профиль</button>' +
         '<button class="lt-icon-btn" style="padding:5px 9px; font-size:0.76rem;" title="Удалить из друзей" onclick="FriendsPage.removeFriend(\'' + u.uid + '\')">✕</button>';
