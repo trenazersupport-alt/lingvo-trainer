@@ -7,8 +7,9 @@ window.MessagesPage = {
   friendsList: [],
   searchQuery: '',
   showArchived: false,
-
-  getDirectThreadId(uid1, uid2) {
+   replyToMsg: null,
+   editingMsgId: null,
+   getDirectThreadId(uid1, uid2) {
     return [uid1, uid2].sort().join('_');
   },
 
@@ -330,12 +331,18 @@ window.MessagesPage = {
         '<div id="msgHistoryBox" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; max-height:52vh; background-image:radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px); background-size:18px 18px;">' +
         '<div style="text-align:center; color:#6b7280; font-size:0.8rem;">Загрузка истории...</div>' +
       '</div>' +
-      (canSend
-        ? '<div style="padding:12px; border-top:1px solid rgba(255,255,255,0.08); display:flex; align-items:flex-end; gap:8px; background:rgba(15,17,23,0.75);">' +
-            '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }"></textarea>' +
-            '<div style="display:flex; flex-direction:column; gap:6px;">' +
-              '<button id="msgAttachBtn" type="button" class="lt-btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="MessagesPage.openAttachMenu(this)">Вложение ▾</button>' +
-              '<button type="button" class="lt-btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="MessagesPage.sendMessage()">Отправить</button>' +
+         (canSend
+        ? '<div style="border-top:1px solid rgba(255,255,255,0.08); background:rgba(15,17,23,0.8);">' +
+            '<div id="msgActionBanner" style="display:none; padding:6px 12px; background:rgba(220,38,38,0.14); border-bottom:1px solid rgba(220,38,38,0.3); font-size:0.78rem; color:#e5e7eb; justify-content:space-between; align-items:center;">' +
+              '<span id="msgActionBannerText" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>' +
+              '<button type="button" class="lt-icon-btn" style="padding:1px 6px; font-size:0.72rem;" onclick="MessagesPage.cancelMsgAction()">X</button>' +
+            '</div>' +
+            '<div style="padding:10px 12px; display:flex; align-items:flex-end; gap:8px;">' +
+              '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }"></textarea>' +
+              '<div style="display:flex; flex-direction:column; gap:6px;">' +
+                '<button id="msgAttachBtn" type="button" class="lt-btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="MessagesPage.openAttachMenu(this)">Вложение ▾</button>' +
+                '<button id="msgSubmitBtn" type="button" class="lt-btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="MessagesPage.sendMessage()">Отправить</button>' +
+              '</div>' +
             '</div>' +
           '</div>'
         : '<div style="padding:14px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; color:#9ca3af; font-size:0.8rem;">Пользователь ограничил отправку сообщений.</div>');
@@ -352,7 +359,7 @@ window.MessagesPage = {
         const historyBox = document.getElementById('msgHistoryBox');
         if (!historyBox) return;
 
-               const introCard =
+        const introCard =
           '<div style="margin:8px auto 14px; padding:12px 18px; background:rgba(15,17,23,0.75); border:1px solid rgba(255,255,255,0.08); border-radius:8px; text-align:center; max-width:340px;">' +
             '<div style="font-size:0.86rem; font-weight:800; color:#fff;">' + chatTitle + '</div>' +
             '<div style="font-size:0.74rem; color:#9ca3af; margin-top:3px;">' +
@@ -374,34 +381,87 @@ window.MessagesPage = {
           return;
         }
 
+        const isGroupAdmin = tData.isGroup && (tData.creatorUid === myUid || (Array.isArray(tData.admins) && tData.admins.includes(myUid)));
         let msgsHtml = introCard;
+
         for (const doc of snap.docs) {
           const m = doc.data();
+          const msgId = doc.id;
           const isMe = m.senderUid === myUid;
           const timeStr = m.createdAt?.toDate
             ? m.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : '';
 
+          const sInfo = await this.getUserInfo(m.senderUid);
+          const sNick = sInfo.nick || 'Ученик';
+
           let senderLabel = '';
           if (tData.isGroup && !isMe) {
-            const sInfo = await this.getUserInfo(m.senderUid);
-            senderLabel = '<div onclick="Router.go(\'profile\', { uid: \'' + m.senderUid + '\' })" style="font-size:0.7rem; font-weight:700; color:#fca5a5; cursor:pointer; margin-bottom:2px;">' + (sInfo.nick || 'Ученик') + '</div>';
+            senderLabel = '<div onclick="Router.go(\'profile\', { uid: \'' + m.senderUid + '\' })" style="font-size:0.7rem; font-weight:700; color:#fca5a5; cursor:pointer; margin-bottom:2px;">' + sNick + '</div>';
           }
 
+          /* Блок цитаты (если это ответ на сообщение) */
+          let replyHtml = '';
+          if (m.replyTo && m.replyTo.text) {
+            replyHtml =
+              '<div style="margin-bottom:5px; padding:4px 8px; background:rgba(0,0,0,0.28); border-left:2px solid #f87171; border-radius:4px; font-size:0.74rem; color:#d1d5db;">' +
+                '<div style="font-weight:700; color:#fca5a5; font-size:0.7rem;">' + (m.replyTo.nick || 'Ответ') + '</div>' +
+                '<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px;">' + m.replyTo.text + '</div>' +
+              '</div>';
+          }
+
+          /* Вложения: фото, аудио, видео, карточка слова */
           let attachHtml = '';
           if (m.imageUrl) {
-            attachHtml += '<img src="' + m.imageUrl + '" style="max-width:220px; border-radius:6px; margin-top:6px; display:block; border:1px solid rgba(255,255,255,0.14);">';
+            attachHtml += '<img src="' + m.imageUrl + '" style="max-width:230px; border-radius:6px; margin-top:6px; display:block; border:1px solid rgba(255,255,255,0.14);">';
+          }
+          if (m.audioUrl) {
+            attachHtml +=
+              '<div style="margin-top:6px;">' +
+                (m.audioTitle ? '<div style="font-size:0.74rem; color:#fca5a5; margin-bottom:3px;">🎵 ' + m.audioTitle + '</div>' : '') +
+                '<audio controls src="' + m.audioUrl + '" style="height:32px; max-width:240px;"></audio>' +
+              '</div>';
+          }
+          if (m.videoUrl) {
+            attachHtml +=
+              '<div style="margin-top:6px;">' +
+                '<video controls src="' + m.videoUrl + '" style="max-width:240px; max-height:180px; border-radius:6px; border:1px solid rgba(255,255,255,0.14);"></video>' +
+              '</div>';
           }
           if (m.wordCard) {
             attachHtml += '<div style="margin-top:6px; padding:7px 10px; background:rgba(0,0,0,0.35); border-left:3px solid #dc2626; border-radius:4px; font-size:0.8rem;"><strong>Слово:</strong> ' + m.wordCard + '</div>';
           }
 
+          /* Реакции на сообщение */
+          const reactions = m.reactions || {};
+          let reactBadges = '';
+          Object.keys(reactions).forEach(emoji => {
+            const users = Array.isArray(reactions[emoji]) ? reactions[emoji] : [];
+            if (users.length > 0) {
+              const iReacted = users.includes(myUid);
+              reactBadges +=
+                '<span onclick="MessagesPage.toggleReaction(\'' + msgId + '\', \'' + emoji + '\')" style="cursor:pointer; padding:1px 6px; border-radius:10px; font-size:0.72rem; background:' + (iReacted ? 'rgba(220,38,38,0.3)' : 'rgba(255,255,255,0.08)') + '; border:1px solid ' + (iReacted ? 'rgba(220,38,38,0.6)' : 'rgba(255,255,255,0.12)') + '; color:#fff;">' +
+                  emoji + ' ' + users.length +
+                '</span>';
+            }
+          });
+          const reactionsRow = reactBadges ? '<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:5px;">' + reactBadges + '</div>' : '';
+
+          const safeText = (m.text || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
+          const safeNick = sNick.replace(/'/g, "\\'");
+
           msgsHtml +=
-            '<div style="align-self:' + (isMe ? 'flex-end' : 'flex-start') + '; max-width:74%; background:' + (isMe ? 'rgba(220,38,38,0.22)' : 'rgba(255,255,255,0.07)') + '; border:1px solid ' + (isMe ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.1)') + '; padding:8px 12px; border-radius:8px;">' +
+            '<div class="lt-msg-bubble" style="position:relative; align-self:' + (isMe ? 'flex-end' : 'flex-start') + '; max-width:74%; background:' + (isMe ? 'rgba(220,38,38,0.22)' : 'rgba(255,255,255,0.07)') + '; border:1px solid ' + (isMe ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.1)') + '; padding:8px 26px 8px 12px; border-radius:8px;">' +
+              '<button type="button" class="lt-msg-menu-btn" title="Действия" onclick="MessagesPage.openMessageMenu(this, \'' + msgId + '\', ' + isMe + ', ' + !!isGroupAdmin + ', \'' + safeNick + '\', \'' + safeText + '\')">▾</button>' +
               senderLabel +
+              replyHtml +
               (m.text ? '<div style="font-size:0.86rem; color:#fff; word-break:break-word; white-space:pre-wrap;">' + m.text + '</div>' : '') +
               attachHtml +
-              '<div style="font-size:0.66rem; color:#9ca3af; text-align:right; margin-top:4px;">' + timeStr + '</div>' +
+              reactionsRow +
+              '<div style="font-size:0.66rem; color:#9ca3af; text-align:right; margin-top:4px;">' +
+                (m.edited ? '<span style="margin-right:4px; font-style:italic;">(ред.)</span>' : '') +
+                timeStr +
+              '</div>' +
             '</div>';
         }
         historyBox.innerHTML = msgsHtml;
@@ -414,19 +474,127 @@ window.MessagesPage = {
     this.sendMessage();
   },
   openAttachMenu(btn) {
+     openMessageMenu(btn, msgId, isMe, isGroupAdmin, senderNick, msgText) {
+    const existing = document.getElementById('ltMsgActionPop');
+    if (existing) { existing.remove(); return; }
+
+    const pop = document.createElement('div');
+    pop.id = 'ltMsgActionPop';
+    pop.style.cssText = 'position:fixed; z-index:9999; background:rgba(18,20,28,0.98); border:1px solid rgba(255,255,255,0.16); border-radius:6px; padding:6px; box-shadow:0 8px 24px rgba(0,0,0,0.75); min-width:175px;';
+    const rect = btn.getBoundingClientRect();
+    pop.style.left = Math.min(window.innerWidth - 190, Math.max(10, rect.left - 130)) + 'px';
+    pop.style.top = (rect.bottom + 4) + 'px';
+
+    const emojis = ['👍', '❤️', '😂', '🔥', '👏'];
+    let emojiHtml = '<div style="display:flex; justify-content:space-between; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,0.08);">';
+    emojis.forEach(em => {
+      emojiHtml += '<span onclick="document.getElementById(\'ltMsgActionPop\')?.remove(); MessagesPage.toggleReaction(\'' + msgId + '\', \'' + em + '\');" style="cursor:pointer; font-size:1rem; padding:2px 4px; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.12)\'" onmouseout="this.style.background=\'transparent\'">' + em + '</span>';
+    });
+    emojiHtml += '</div>';
+
+    let actionsHtml =
+      '<div onclick="document.getElementById(\'ltMsgActionPop\')?.remove(); MessagesPage.startReply(\'' + msgId + '\', \'' + senderNick + '\', \'' + msgText + '\');" style="padding:6px 8px; font-size:0.8rem; color:#fff; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Ответить</div>';
+
+    if (isMe && msgText) {
+      actionsHtml +=
+        '<div onclick="document.getElementById(\'ltMsgActionPop\')?.remove(); MessagesPage.startEdit(\'' + msgId + '\', \'' + msgText + '\');" style="padding:6px 8px; font-size:0.8rem; color:#fff; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Редактировать</div>';
+    }
+    if (isMe || isGroupAdmin) {
+      actionsHtml +=
+        '<div onclick="document.getElementById(\'ltMsgActionPop\')?.remove(); MessagesPage.deleteMessage(\'' + msgId + '\');" style="padding:6px 8px; font-size:0.8rem; color:#f87171; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(220,38,38,0.15)\'" onmouseout="this.style.background=\'transparent\'">Удалить</div>';
+    }
+
+    pop.innerHTML = emojiHtml + actionsHtml;
+    document.body.appendChild(pop);
+    setTimeout(() => {
+      const closeFn = (e) => {
+        if (!pop.contains(e.target) && e.target !== btn) {
+          pop.remove();
+          document.removeEventListener('click', closeFn);
+        }
+      };
+      document.addEventListener('click', closeFn);
+    }, 10);
+  },
+
+  startReply(msgId, nick, text) {
+    this.editingMsgId = null;
+    this.replyToMsg = { msgId, nick, text: text || 'Вложение' };
+    const banner = document.getElementById('msgActionBanner');
+    const bText = document.getElementById('msgActionBannerText');
+    const subBtn = document.getElementById('msgSubmitBtn');
+    if (banner && bText) {
+      banner.style.display = 'flex';
+      bText.textContent = 'Ответ ' + nick + ': ' + (text || 'Вложение');
+    }
+    if (subBtn) subBtn.textContent = 'Отправить';
+    document.getElementById('msgInputText')?.focus();
+  },
+
+  startEdit(msgId, text) {
+    this.replyToMsg = null;
+    this.editingMsgId = msgId;
+    const banner = document.getElementById('msgActionBanner');
+    const bText = document.getElementById('msgActionBannerText');
+    const input = document.getElementById('msgInputText');
+    const subBtn = document.getElementById('msgSubmitBtn');
+    if (banner && bText) {
+      banner.style.display = 'flex';
+      bText.textContent = 'Редактирование сообщения';
+    }
+    if (input) {
+      input.value = text;
+      input.focus();
+    }
+    if (subBtn) subBtn.textContent = 'Сохранить';
+  },
+
+  cancelMsgAction() {
+    this.replyToMsg = null;
+    this.editingMsgId = null;
+    const banner = document.getElementById('msgActionBanner');
+    const input = document.getElementById('msgInputText');
+    const subBtn = document.getElementById('msgSubmitBtn');
+    if (banner) banner.style.display = 'none';
+    if (input) input.value = '';
+    if (subBtn) subBtn.textContent = 'Отправить';
+  },
+
+  async deleteMessage(msgId) {
+    if (!this.activeChatId) return;
+    await window.fbDb.collection('threads').doc(this.activeChatId).collection('messages').doc(msgId).delete();
+  },
+
+  async toggleReaction(msgId, emoji) {
+    if (!this.activeChatId || !AppState.user) return;
+    const myUid = AppState.user.uid;
+    const ref = window.fbDb.collection('threads').doc(this.activeChatId).collection('messages').doc(msgId);
+    const doc = await ref.get();
+    if (!doc.exists) return;
+    const reactions = doc.data().reactions || {};
+    const list = Array.isArray(reactions[emoji]) ? reactions[emoji] : [];
+    reactions[emoji] = list.includes(myUid) ? list.filter(u => u !== myUid) : [...list, myUid];
+    await ref.update({ reactions });
+  },
+
+  openAttachMenu(btn) {
     const existing = document.getElementById('ltCustomAttachPop');
     if (existing) { existing.remove(); return; }
 
     const pop = document.createElement('div');
     pop.id = 'ltCustomAttachPop';
-    pop.style.cssText = 'position:fixed; z-index:9998; background:rgba(18,20,28,0.98); border:1px solid rgba(255,255,255,0.16); border-radius:6px; padding:4px; box-shadow:0 8px 24px rgba(0,0,0,0.7); min-width:195px;';
+    pop.style.cssText = 'position:fixed; z-index:9998; background:rgba(18,20,28,0.98); border:1px solid rgba(255,255,255,0.16); border-radius:6px; padding:4px; box-shadow:0 8px 24px rgba(0,0,0,0.7); min-width:210px;';
     const rect = btn.getBoundingClientRect();
-    pop.style.left = Math.max(10, rect.left - 80) + 'px';
-    pop.style.top = (rect.top - 78) + 'px';
+    pop.style.left = Math.max(10, rect.left - 95) + 'px';
+    pop.style.top = (rect.top - 178) + 'px';
 
+    const itemStyle = 'padding:7px 10px; font-size:0.82rem; color:#fff; cursor:pointer; border-radius:4px;';
     pop.innerHTML =
-      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openWordCardModal();" style="padding:7px 10px; font-size:0.82rem; color:#fff; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Карточка слова</div>' +
-      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openAlbumPhotoModal();" style="padding:7px 10px; font-size:0.82rem; color:#fff; cursor:pointer; border-radius:4px;" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Фото из моих альбомов</div>';
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.pickDeviceImage();" style="' + itemStyle + '" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Фото с устройства</div>' +
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openAlbumPhotoModal();" style="' + itemStyle + '" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Фото из моих альбомов</div>' +
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openMediaModal(\'audio\');" style="' + itemStyle + '" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Аудио / Песня</div>' +
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openMediaModal(\'video\');" style="' + itemStyle + '" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Видеозапись</div>' +
+      '<div onclick="document.getElementById(\'ltCustomAttachPop\')?.remove(); MessagesPage.openWordCardModal();" style="' + itemStyle + '" onmouseover="this.style.background=\'rgba(255,255,255,0.1)\'" onmouseout="this.style.background=\'transparent\'">Карточка слова</div>';
 
     document.body.appendChild(pop);
     setTimeout(() => {
@@ -439,6 +607,7 @@ window.MessagesPage = {
       document.addEventListener('click', closeHandler);
     }, 10);
   },
+  
 
   openGlassModal(title, bodyHtml) {
     this.closeGlassModal();
@@ -482,6 +651,67 @@ window.MessagesPage = {
     this.sendMessage({ wordCard: cardText });
   },
 
+   pickDeviceImage() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = (e) => {
+      const file = e.target.files?.at(0);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          this.sendMessage({ imageUrl: compressed });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    inp.click();
+  },
+
+  openMediaModal(type) {
+    const isAudio = type === 'audio';
+    this.openGlassModal(
+      isAudio ? 'Прикрепить аудио / песню' : 'Прикрепить видеозапись',
+      '<div style="display:grid; gap:10px;">' +
+        (isAudio ? '<input id="ltMediaTitle" type="text" class="lt-input" placeholder="Название трека (необязательно)">' : '') +
+        '<input id="ltMediaUrl" type="text" class="lt-input" placeholder="' + (isAudio ? 'Вставьте прямую ссылку на .mp3 / аудио...' : 'Вставьте прямую ссылку на .mp4 / видео...') + '">' +
+        '<div style="font-size:0.74rem; color:#9ca3af;">Или выберите небольшой файл (до 700 КБ) с устройства:</div>' +
+        '<input id="ltMediaFile" type="file" accept="' + (isAudio ? 'audio/*' : 'video/*') + '" style="font-size:0.78rem; color:#d1d5db;">' +
+        '<button type="button" class="lt-btn-primary" style="width:100%; padding:8px;" onclick="MessagesPage.submitMedia(\'' + type + '\')">Отправить</button>' +
+      '</div>'
+    );
+  },
+
+  submitMedia(type) {
+    const url = document.getElementById('ltMediaUrl')?.value.trim();
+    const title = document.getElementById('ltMediaTitle')?.value.trim() || '';
+    const file = document.getElementById('ltMediaFile')?.files?.at(0);
+
+    if (url) {
+      this.closeGlassModal();
+      return this.sendMessage(type === 'audio' ? { audioUrl: url, audioTitle: title } : { videoUrl: url });
+    }
+    if (file) {
+      if (file.size > 750 * 1024) return alert('Файл слишком большой для прямой отправки (максимум 750 КБ). Лучше вставьте ссылку!');
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        this.closeGlassModal();
+        this.sendMessage(type === 'audio' ? { audioUrl: ev.target.result, audioTitle: title || file.name } : { videoUrl: ev.target.result });
+      };
+      reader.readAsDataURL(file);
+    }
+  },
+
   async openAlbumPhotoModal() {
     this.openGlassModal(
       'Выберите фото из альбомов',
@@ -491,23 +721,36 @@ window.MessagesPage = {
     );
 
     try {
-      const snap = await window.fbDb.collection('photos').where('ownerUid', '==', AppState.user.uid).get();
+      const myUid = AppState.user.uid;
+      const urls = new Set();
+
+      const [snap1, snap2, snapPosts] = await Promise.all([
+        window.fbDb.collection('photos').where('ownerUid', '==', myUid).get(),
+        window.fbDb.collection('photos').where('uid', '==', myUid).get(),
+        window.fbDb.collection('posts').where('authorUid', '==', myUid).get()
+      ]);
+
+      [snap1, snap2, snapPosts].forEach(s => {
+        s.forEach(doc => {
+          const d = doc.data();
+          const u = d.url || d.imageUrl || d.photoUrl;
+          if (u) urls.add(u);
+        });
+      });
+
       const grid = document.getElementById('ltAlbumPickerGrid');
       if (!grid) return;
 
-      if (snap.empty) {
+      if (!urls.size) {
         grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#9ca3af; padding:20px; font-size:0.82rem;">У вас пока нет загруженных фото в альбомах.</div>';
         return;
       }
 
       let html = '';
-      snap.forEach(doc => {
-        const url = doc.data().url || doc.data().imageUrl;
-        if (url) {
-          html += '<img src="' + url + '" onclick="MessagesPage.closeGlassModal(); MessagesPage.sendMessage({ imageUrl: \'' + url + '\' });" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid rgba(255,255,255,0.15);">';
-        }
+      urls.forEach(url => {
+        html += '<img src="' + url + '" onclick="MessagesPage.closeGlassModal(); MessagesPage.sendMessage({ imageUrl: \'' + url + '\' });" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid rgba(255,255,255,0.15);">';
       });
-      grid.innerHTML = html || '<div style="grid-column:1/-1; text-align:center; color:#9ca3af;">Фото не найдены</div>';
+      grid.innerHTML = html;
     } catch (e) {
       const grid = document.getElementById('ltAlbumPickerGrid');
       if (grid) grid.innerHTML = '<div style="grid-column:1/-1; color:#f87171; font-size:0.8rem;">Ошибка загрузки фото</div>';
