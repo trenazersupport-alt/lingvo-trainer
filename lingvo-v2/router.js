@@ -64,6 +64,7 @@ window.Router = {
     if (page === 'friends' && window.FriendsPage) return FriendsPage.render(root, params);
     if (page === 'albums' && window.AlbumsPage) return AlbumsPage.render(root, params);
     if (page === 'messages' && window.MessagesPage) return MessagesPage.render(root, params);
+    if (page === 'settings' && window.SettingsPage) return SettingsPage.render(root, params);
     root.innerHTML =
       '<div class="lt-glass-modal" style="max-width:560px; margin:20px auto;">' +
         '<h2 style="margin-bottom:10px;">Раздел «' + page + '» готов к подключению</h2>' +
