@@ -161,13 +161,13 @@ window.FriendsPage = {
     return '<div style="width:' + size + 'px; height:' + size + 'px; background:#1f222d; border:1px solid rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#fff;">' + (u.nick || 'U').charAt(0).toUpperCase() + '</div>';
   },
 
-  renderUserRow(u, tab) {
-       : (u.allowMessages !== false ? '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'messages\', { uid: \'' + u.uid + '\' })">Написать</button>' : '') +
+    renderUserRow(u, tab) {
+    const actionsHtml = tab === 'requests'
+      ? '<button class="lt-btn-primary" style="padding:5px 10px; font-size:0.76rem;" onclick="FriendsPage.acceptRequest(\'' + u.uid + '\')">Принять</button>' +
+        '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="FriendsPage.declineRequest(\'' + u.uid + '\')">Отклонить</button>'
+      : (u.allowMessages !== false ? '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'messages\', { uid: \'' + u.uid + '\' })">Написать</button>' : '') +
         '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'profile\', { uid: \'' + u.uid + '\' })">Профиль</button>' +
         '<button class="lt-icon-btn" style="padding:5px 9px; font-size:0.76rem;" title="Удалить из друзей" onclick="FriendsPage.removeFriend(\'' + u.uid + '\')">X</button>';
-        '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="FriendsPage.declineRequest(\'' + u.uid + '\')">Отклонить</button>'
-      : '<button class="lt-btn-secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="Router.go(\'profile\', { uid: \'' + u.uid + '\' })">Профиль</button>' +
-        '<button class="lt-icon-btn" style="padding:5px 9px; font-size:0.76rem;" title="Удалить из друзей" onclick="FriendsPage.removeFriend(\'' + u.uid + '\')">✕</button>';
 
     return (
       '<div class="lt-fr-row">' +
