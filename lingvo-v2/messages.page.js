@@ -238,8 +238,13 @@ window.MessagesPage = {
     ]);
   },
 
-  openThreadMenu(btn, threadId, isGroup) {
+   async openThreadMenu(btn, threadId, isGroup) {
     const myUid = AppState.user.uid;
+    const tDoc = await window.fbDb.collection('threads').doc(threadId).get();
+    const tData = tDoc.exists ? tDoc.data() : {};
+    const creatorUid = tData.creatorUid || (Array.isArray(tData.participants) ? tData.participants.at(0) : '');
+    const isCreator = isGroup && (creatorUid === myUid);
+
     const items = [
       {
         title: this.showArchived ? 'Вернуть из архива' : 'Отправить в архив',
@@ -251,35 +256,71 @@ window.MessagesPage = {
         }
       },
       {
-        title: 'Пригласить друга (Группа)',
-        onClick: () => this.promptInviteFriend(threadId)
+        title: isGroup ? 'Участники и управление' : 'Пригласить друга (Группа)',
+        onClick: () => isGroup ? GroupManager.openGroupModal(threadId, 'members') : this.promptInviteFriend(threadId)
       }
     ];
 
     if (isGroup) {
       items.push({
         title: 'Покинуть группу',
-        danger: true,
-        onClick: async () => {
-          await window.fbDb.collection('threads').doc(threadId).update({
-            participants: firebase.firestore.FieldValue.arrayRemove(myUid)
-          });
-          if (this.activeChatId === threadId) this.closeActiveChat();
-        }
+        danger: !isCreator,
+        onClick: () => this.leaveGroup(threadId)
       });
+      if (isCreator) {
+        items.push({
+          title: 'Удалить группу для всех',
+          danger: true,
+          onClick: () => this.deleteThreadCompletely(threadId)
+        });
+      }
     } else {
       items.push({
         title: 'Удалить диалог',
         danger: true,
-        onClick: async () => {
-          await window.fbDb.collection('threads').doc(threadId).delete();
-          if (this.activeChatId === threadId) this.closeActiveChat();
-        }
+        onClick: () => this.deleteThreadCompletely(threadId)
       });
     }
 
     GlassUI.toggleDropdown(btn, items);
   },
+
+  async leaveGroup(threadId) {
+    const myUid = AppState.user.uid;
+    const ref = window.fbDb.collection('threads').doc(threadId);
+    const doc = await ref.get();
+    if (!doc.exists) return;
+    const data = doc.data();
+    const rest = (data.participants || []).filter(u => u !== myUid);
+
+    if (rest.length === 0) {
+      return this.deleteThreadCompletely(threadId);
+    }
+
+    const updates = {
+      participants: firebase.firestore.FieldValue.arrayRemove(myUid),
+      admins: firebase.firestore.FieldValue.arrayRemove(myUid)
+    };
+    if (data.creatorUid === myUid) {
+      const nextAdmin = (data.admins || []).find(u => u !== myUid) || rest.at(0);
+      updates.creatorUid = nextAdmin;
+      updates.admins = firebase.firestore.FieldValue.arrayUnion(nextAdmin);
+    }
+
+    await ref.update(updates);
+    if (this.activeChatId === threadId) this.closeActiveChat();
+  },
+
+  async deleteThreadCompletely(threadId) {
+    const ref = window.fbDb.collection('threads').doc(threadId);
+    const msgs = await ref.collection('messages').get();
+    const batch = window.fbDb.batch();
+    msgs.forEach(d => batch.delete(d.ref));
+    batch.delete(ref);
+    await batch.commit();
+    if (this.activeChatId === threadId) this.closeActiveChat();
+  },
+
 
    async openChat(threadId) {
     if (typeof Router !== 'undefined' && Router.currentRoute?.page === 'messages') {
@@ -475,6 +516,27 @@ window.MessagesPage = {
     const input = document.getElementById('msgInputText');
     if (input) input.value = phrase;
     this.sendMessage();
+  },
+    openChatHeaderMenu(btn, threadId, isGroup) {
+    const items = isGroup
+      ? [
+          { title: 'Участники и управление', onClick: () => GroupManager.openGroupModal(threadId, 'members') },
+          { title: 'Вложения группы', onClick: () => GroupManager.openGroupModal(threadId, 'attachments') },
+          { title: 'Пригласить друга', onClick: () => this.promptInviteFriend(threadId) },
+          { title: 'Покинуть группу', danger: true, onClick: () => this.leaveGroup(threadId) }
+        ]
+      : [
+          { title: 'Открыть профиль собеседника', onClick: async () => {
+              const doc = await window.fbDb.collection('threads').doc(threadId).get();
+              const peerUid = (doc.data()?.participants || []).find(u => u !== AppState.user.uid);
+              if (peerUid) Router.go('profile', { uid: peerUid });
+            }
+          },
+          { title: 'Пригласить друга (Группа)', onClick: () => this.promptInviteFriend(threadId) },
+          { title: 'Удалить диалог', danger: true, onClick: () => this.deleteThreadCompletely(threadId) }
+        ];
+
+    GlassUI.toggleDropdown(btn, items);
   },
      openMessageMenu(btn, msgId, isMe, isGroupAdmin, senderNick, msgText) {
     const existing = document.getElementById('ltMsgActionPop');
