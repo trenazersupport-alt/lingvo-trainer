@@ -48,7 +48,7 @@ window.MessagesPage = {
             '</div>' +
           '</div>' +
           '<div style="padding:10px; position:relative;">' +
-            '<input type="search" autocomplete="off" name="lt_dialog_search_' + Date.now() + '" class="lt-input" style="font-size:0.8rem; padding:7px 10px;" placeholder="Поиск диалога..." value="' + this.searchQuery + '" oninput="MessagesPage.filterThreads(this.value)">' +
+                       '<input type="text" readonly onfocus="this.removeAttribute(\'readonly\')" autocomplete="new-password" data-lpignore="true" class="lt-input" style="font-size:0.8rem; padding:7px 10px;" placeholder="Поиск диалога..." value="' + this.searchQuery + '" oninput="MessagesPage.filterThreads(this.value)">' +
           '</div>' +
           '<div id="msgThreadsList" style="flex:1; overflow-y:auto;">' +
             '<div style="padding:20px; text-align:center; color:#6b7280; font-size:0.82rem;">Загрузка диалогов...</div>' +
@@ -326,7 +326,10 @@ window.MessagesPage = {
           '<div style="font-weight:800; font-size:0.95rem; color:#fff;">' + chatTitle + '</div>' +
           '<div style="font-size:0.72rem; color:#9ca3af;">' + subTitle + '</div>' +
         '</div>' +
-        '<button class="lt-icon-btn" style="padding:4px 9px; font-weight:800; border-color:rgba(255,255,255,0.2);" title="Закрыть диалог" onclick="MessagesPage.closeActiveChat()">X</button>' +
+                '<div style="display:flex; align-items:center; gap:6px;">' +
+          '<button class="lt-arrow-toggle" style="padding:4px 9px;" title="Действия с чатом" onclick="MessagesPage.openChatHeaderMenu(this, \'' + threadId + '\', ' + !!tData.isGroup + ')"><span class="lt-arr">▾</span></button>' +
+          '<button class="lt-icon-btn" style="padding:4px 9px; font-weight:800; border-color:rgba(255,255,255,0.2);" title="Закрыть диалог" onclick="MessagesPage.closeActiveChat()">X</button>' +
+        '</div>' +
       '</div>' +
         '<div id="msgHistoryBox" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; max-height:52vh; background-image:radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px); background-size:18px 18px;">' +
         '<div style="text-align:center; color:#6b7280; font-size:0.8rem;">Загрузка истории...</div>' +
