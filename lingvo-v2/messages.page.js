@@ -1,12 +1,14 @@
-/* --- ДИАЛОГИ И СООБЩЕНИЯ (messages.page.js) --- */
+/* --- ДИАЛОГИ, ГРУППЫ И ДРУЗЬЯ (messages.page.js) --- */
 window.MessagesPage = {
-  activeChatUid: null,
+  activeChatId: null,
   unsubMessages: null,
   unsubThreads: null,
   threadsList: [],
+  friendsList: [],
   searchQuery: '',
+  showArchived: false,
 
-  getThreadId(uid1, uid2) {
+  getDirectThreadId(uid1, uid2) {
     return [uid1, uid2].sort().join('_');
   },
 
@@ -22,40 +24,68 @@ window.MessagesPage = {
     }
 
     if (params.uid && params.uid !== AppState.user.uid) {
-      this.activeChatUid = params.uid;
+      this.activeChatId = this.getDirectThreadId(AppState.user.uid, params.uid);
+      await window.fbDb.collection('threads').doc(this.activeChatId).set({
+        participants: [AppState.user.uid, params.uid],
+        isGroup: false
+      }, { merge: true });
+    } else if (params.threadId) {
+      this.activeChatId = params.threadId;
     }
 
+    const cols = this.activeChatId ? '280px 1fr 260px' : '1fr 280px';
+
     root.innerHTML =
-      '<div style="max-width:1160px; margin:16px auto; background:rgba(15,17,23,0.88); border:1px solid rgba(255,255,255,0.1); border-radius:8px; overflow:hidden; display:grid; grid-template-columns:290px 1fr 250px; min-height:74vh;">' +
-        /* 1. ЛЕВАЯ КОЛОНКА: СПИСОК ДИАЛОГОВ */
+      '<div id="msgMainGrid" style="max-width:1200px; margin:16px auto; background:rgba(15,17,23,0.9); border:1px solid rgba(255,255,255,0.1); border-radius:8px; overflow:hidden; display:grid; grid-template-columns:' + cols + '; min-height:76vh;">' +
+        /* 1. ЛЕВАЯ КОЛОНКА: ДИАЛОГИ И ГРУППЫ */
         '<div style="border-right:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; background:rgba(10,12,16,0.5);">' +
-          '<div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">' +
-            '<span style="font-weight:800; font-size:0.95rem; color:#fff;">Диалоги</span>' +
-            '<button class="lt-icon-btn" style="padding:3px 8px; font-size:0.75rem;" onclick="Router.go(\'friends\')">+ Новый</button>' +
+          '<div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+            '<span style="font-weight:800; font-size:0.95rem; color:#fff;">' + (this.showArchived ? 'Архив диалогов' : 'Диалоги') + '</span>' +
+            '<div style="display:flex; gap:5px;">' +
+              '<button class="lt-icon-btn" style="padding:3px 8px; font-size:0.74rem;" onclick="MessagesPage.toggleArchiveView()">' + (this.showArchived ? 'Активные' : 'Архив') + '</button>' +
+              '<button class="lt-icon-btn" style="padding:3px 8px; font-size:0.74rem;" onclick="MessagesPage.openCreateGroupModal()">+ Группа</button>' +
+            '</div>' +
           '</div>' +
-          '<div style="padding:10px;">' +
-            '<input type="text" class="lt-input" style="font-size:0.8rem; padding:7px 10px;" placeholder="Поиск по диалогам..." value="' + this.searchQuery + '" oninput="MessagesPage.filterThreads(this.value)">' +
+          '<div style="padding:10px; position:relative;">' +
+            '<input type="search" autocomplete="off" name="lt_dialog_search_' + Date.now() + '" class="lt-input" style="font-size:0.8rem; padding:7px 10px;" placeholder="Поиск диалога..." value="' + this.searchQuery + '" oninput="MessagesPage.filterThreads(this.value)">' +
           '</div>' +
           '<div id="msgThreadsList" style="flex:1; overflow-y:auto;">' +
             '<div style="padding:20px; text-align:center; color:#6b7280; font-size:0.82rem;">Загрузка диалогов...</div>' +
           '</div>' +
         '</div>' +
 
-        /* 2. ЦЕНТРАЛЬНАЯ КОЛОНКА: ОКНО ПЕРЕПИСКИ */
-        '<div id="msgChatArea" style="display:flex; flex-direction:column; background:rgba(18,20,28,0.4);">' +
-          '<div style="flex:1; display:flex; align-items:center; justify-content:center; color:#6b7280; font-size:0.88rem;">Выберите диалог слева или напишите другу</div>' +
-        '</div>' +
+        /* 2. ЦЕНТРАЛЬНАЯ КОЛОНКА: ОКНО ЧАТА (ПОКАЗЫВАЕТСЯ ТОЛЬКО ЕСЛИ ВЫБРАН ЧАТ) */
+        (this.activeChatId
+          ? '<div id="msgChatArea" style="display:flex; flex-direction:column; background:rgba(18,20,28,0.45); border-right:1px solid rgba(255,255,255,0.08);"></div>'
+          : '') +
 
-        /* 3. ПРАВАЯ КОЛОНКА: ИНФО О СОБЕСЕДНИКЕ */
-        '<div id="msgPeerInfo" style="border-left:1px solid rgba(255,255,255,0.08); padding:16px; background:rgba(10,12,16,0.35); display:flex; flex-direction:column; align-items:center; text-align:center;">' +
-          '<div style="color:#6b7280; font-size:0.8rem; margin-top:40px;">Информация о собеседнике</div>' +
+        /* 3. ПРАВАЯ КОЛОНКА: СПИСОК ДРУЗЕЙ */
+        '<div style="display:flex; flex-direction:column; background:rgba(10,12,16,0.35);">' +
+          '<div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">' +
+            '<span style="font-weight:700; font-size:0.86rem; color:#fff;">Друзья</span>' +
+            '<button class="lt-icon-btn" style="padding:2px 7px; font-size:0.72rem;" onclick="Router.go(\'friends\')">Все</button>' +
+          '</div>' +
+          '<div id="msgFriendsList" style="flex:1; overflow-y:auto; padding:8px;">' +
+            '<div style="padding:16px; text-align:center; color:#6b7280; font-size:0.78rem;">Загрузка друзей...</div>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
     this.listenThreads();
-    if (this.activeChatUid) {
-      await this.openChat(this.activeChatUid);
+    this.loadFriendsSidebar();
+    if (this.activeChatId) {
+      await this.openChat(this.activeChatId);
     }
+  },
+  toggleArchiveView() {
+    this.showArchived = !this.showArchived;
+    this.render(document.getElementById('appRoot'));
+  },
+
+  closeActiveChat() {
+    this.activeChatId = null;
+    if (this.unsubMessages) this.unsubMessages();
+    this.render(document.getElementById('appRoot'));
   },
 
   listenThreads() {
@@ -78,36 +108,55 @@ window.MessagesPage = {
     if (!box) return;
     const myUid = AppState.user.uid;
 
-    if (!this.threadsList.length) {
-      box.innerHTML = '<div style="padding:24px 14px; text-align:center; color:#6b7280; font-size:0.8rem;">Диалогов пока нет.<br>Нажмите «+ Новый» или перейдите в раздел Друзья.</div>';
+    const filtered = this.threadsList.filter(t => {
+      const archivedForMe = !!(t.archivedBy && t.archivedBy[myUid]);
+      return this.showArchived ? archivedForMe : !archivedForMe;
+    });
+
+    if (!filtered.length) {
+      box.innerHTML = '<div style="padding:24px 14px; text-align:center; color:#6b7280; font-size:0.8rem;">' +
+        (this.showArchived ? 'В архиве пока пусто.' : 'Активных диалогов нет.<br>Выберите друга справа или создайте группу.') +
+      '</div>';
       return;
     }
 
     let html = '';
-    for (const t of this.threadsList) {
-      const peerUid = (t.participants || []).find(u => u !== myUid) || myUid;
-      const peer = await this.getUserInfo(peerUid);
-      const nick = peer.nick || 'Ученик';
-      if (this.searchQuery && !nick.toLowerCase().includes(this.searchQuery.toLowerCase())) continue;
+    for (const t of filtered) {
+      let title = t.groupTitle || '';
+      let avatarHtml = '';
 
-      const isActive = this.activeChatUid === peerUid;
-      const isUnread = t.lastSender && t.lastSender !== myUid && !t.readBy?.[myUid];
-      const avatarHtml = peer.avatarUrl
-        ? '<img src="' + peer.avatarUrl + '" style="width:38px; height:38px; object-fit:cover; border-radius:4px; border:1px solid rgba(255,255,255,0.14);">'
-        : '<div style="width:38px; height:38px; background:#1f222d; border-radius:4px; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-weight:800;">' + nick.charAt(0).toUpperCase() + '</div>';
+      if (t.isGroup) {
+        title = title || 'Групповой чат (' + (t.participants?.length || 0) + ')';
+        avatarHtml = '<div style="width:40px; height:40px; background:rgba(220,38,38,0.2); border:1px solid rgba(220,38,38,0.45); border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fca5a5;">ГР</div>';
+      } else {
+        const peerUid = (t.participants || []).find(u => u !== myUid) || myUid;
+        const peer = await this.getUserInfo(peerUid);
+        title = peer.nick || 'Ученик';
+        avatarHtml = peer.avatarUrl
+          ? '<img src="' + peer.avatarUrl + '" style="width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.14);">'
+          : '<div style="width:40px; height:40px; background:#1f222d; border-radius:6px; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-weight:800;">' + title.charAt(0).toUpperCase() + '</div>';
+      }
+
+      if (this.searchQuery && !title.toLowerCase().includes(this.searchQuery.toLowerCase())) continue;
+
+      const isActive = this.activeChatId === t.id;
+      const isUnread = t.lastSender && t.lastSender !== myUid && !(t.readBy && t.readBy[myUid]);
 
       html +=
-        '<div onclick="MessagesPage.openChat(\'' + peerUid + '\')" style="display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.04); background:' + (isActive ? 'rgba(220,38,38,0.16)' : 'transparent') + ';">' +
-          avatarHtml +
-          '<div style="flex:1; min-width:0;">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-              '<span style="font-size:0.84rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + nick + '</span>' +
-              (isUnread ? '<span style="width:8px; height:8px; border-radius:50%; background:#ef4444; flex-shrink:0;"></span>' : '') +
-            '</div>' +
-            '<div style="font-size:0.75rem; color:' + (isUnread ? '#fff' : '#9ca3af') + '; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">' +
-              (t.lastText || 'Нет сообщений') +
+        '<div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.05); background:' + (isActive ? 'rgba(220,38,38,0.16)' : 'transparent') + ';">' +
+          '<div onclick="MessagesPage.openChat(\'' + t.id + '\')" style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; cursor:pointer;">' +
+            avatarHtml +
+            '<div style="flex:1; min-width:0;">' +
+              '<div style="display:flex; align-items:center; gap:6px;">' +
+                '<span style="font-size:0.85rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + title + '</span>' +
+                (isUnread ? '<span style="width:8px; height:8px; border-radius:50%; background:#ef4444; flex-shrink:0;"></span>' : '') +
+              '</div>' +
+              '<div style="font-size:0.75rem; color:' + (isUnread ? '#fff' : '#9ca3af') + '; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">' +
+                (t.lastText || 'Нет сообщений') +
+              '</div>' +
             '</div>' +
           '</div>' +
+          '<button class="lt-arrow-toggle" style="padding:3px 7px;" onclick="MessagesPage.openThreadMenu(this, \'' + t.id + '\', ' + !!t.isGroup + ')"><span class="lt-arr">▾</span></button>' +
         '</div>';
     }
     box.innerHTML = html || '<div style="padding:16px; text-align:center; color:#6b7280; font-size:0.8rem;">Ничего не найдено</div>';
@@ -117,7 +166,6 @@ window.MessagesPage = {
     this.searchQuery = val;
     this.renderThreadsList();
   },
-
   async getUserInfo(uid) {
     if (typeof AppState.usersMap !== 'undefined' && AppState.usersMap[uid]) {
       return AppState.usersMap[uid];
@@ -134,116 +182,311 @@ window.MessagesPage = {
     return { uid, nick: 'Ученик' };
   },
 
-  async openChat(peerUid) {
-    this.activeChatUid = peerUid;
+  async loadFriendsSidebar() {
+    const box = document.getElementById('msgFriendsList');
+    if (!box || !AppState.user) return;
+
+    try {
+      const myDoc = await window.fbDb.collection('users').doc(AppState.user.uid).get();
+      const friendsUids = (myDoc.exists && Array.isArray(myDoc.data().friends)) ? myDoc.data().friends : [];
+
+      if (!friendsUids.length) {
+        box.innerHTML = '<div style="padding:20px 10px; text-align:center; color:#6b7280; font-size:0.78rem;">У вас пока нет друзей.<br>Найдите учеников в разделе «Друзья».</div>';
+        return;
+      }
+
+      let html = '';
+      for (const fUid of friendsUids) {
+        const u = await this.getUserInfo(fUid);
+        const nick = u.nick || 'Ученик';
+        const ava = u.avatarUrl
+          ? '<img src="' + u.avatarUrl + '" style="width:34px; height:34px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.14);">'
+          : '<div style="width:34px; height:34px; background:#1f222d; border-radius:6px; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem;">' + nick.charAt(0).toUpperCase() + '</div>';
+
+        html +=
+          '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 8px; border-radius:6px; margin-bottom:4px; background:rgba(255,255,255,0.03);">' +
+            '<div onclick="Router.go(\'profile\', { uid: \'' + fUid + '\' })" style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1; min-width:0;">' +
+              ava +
+              '<span style="font-size:0.82rem; font-weight:700; color:#e5e7eb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + nick + '</span>' +
+            '</div>' +
+            '<button class="lt-arrow-toggle" style="padding:3px 7px;" onclick="MessagesPage.openFriendMenu(this, \'' + fUid + '\')"><span class="lt-arr">▾</span></button>' +
+          '</div>';
+      }
+      box.innerHTML = html;
+    } catch (e) {
+      box.innerHTML = '<div style="padding:12px; color:#f87171; font-size:0.78rem;">Ошибка загрузки друзей</div>';
+    }
+  },
+
+  openFriendMenu(btn, friendUid) {
+    GlassUI.toggleDropdown(btn, [
+      { title: 'Написать сообщение', onClick: () => Router.go('messages', { uid: friendUid }) },
+      { title: 'Добавить в группу', onClick: () => this.inviteToGroup(friendUid) },
+      { title: 'Перейти в профиль', onClick: () => Router.go('profile', { uid: friendUid }) },
+      { title: 'Отправить вложение', onClick: async () => {
+          await Router.go('messages', { uid: friendUid });
+          setTimeout(() => {
+            const attachBtn = document.getElementById('msgAttachBtn');
+            if (attachBtn) this.openAttachMenu(attachBtn);
+          }, 250);
+        }
+      }
+    ]);
+  },
+
+  openThreadMenu(btn, threadId, isGroup) {
+    const myUid = AppState.user.uid;
+    const items = [
+      {
+        title: this.showArchived ? 'Вернуть из архива' : 'Отправить в архив',
+        onClick: async () => {
+          await window.fbDb.collection('threads').doc(threadId).set({
+            archivedBy: { [myUid]: !this.showArchived }
+          }, { merge: true });
+          if (this.activeChatId === threadId) this.closeActiveChat();
+        }
+      },
+      {
+        title: 'Пригласить друга (Группа)',
+        onClick: () => this.promptInviteFriend(threadId)
+      }
+    ];
+
+    if (isGroup) {
+      items.push({
+        title: 'Покинуть группу',
+        danger: true,
+        onClick: async () => {
+          await window.fbDb.collection('threads').doc(threadId).update({
+            participants: firebase.firestore.FieldValue.arrayRemove(myUid)
+          });
+          if (this.activeChatId === threadId) this.closeActiveChat();
+        }
+      });
+    } else {
+      items.push({
+        title: 'Удалить диалог',
+        danger: true,
+        onClick: async () => {
+          await window.fbDb.collection('threads').doc(threadId).delete();
+          if (this.activeChatId === threadId) this.closeActiveChat();
+        }
+      });
+    }
+
+    GlassUI.toggleDropdown(btn, items);
+  },
+
+  async openChat(threadId) {
+    if (!this.activeChatId) {
+      this.activeChatId = threadId;
+      return this.render(document.getElementById('appRoot'));
+    }
+    this.activeChatId = threadId;
     this.renderThreadsList();
 
     const chatArea = document.getElementById('msgChatArea');
-    const peerBox = document.getElementById('msgPeerInfo');
     if (!chatArea) return;
 
-    const peer = await this.getUserInfo(peerUid);
-    const nick = peer.nick || 'Ученик';
-    const canSend = peer.allowMessages !== false;
+    const tDoc = await window.fbDb.collection('threads').doc(threadId).get();
+    const tData = tDoc.exists ? tDoc.data() : { participants: [AppState.user.uid] };
+    const myUid = AppState.user.uid;
 
-    /* Заполняем правую карточку собеседника */
-    if (peerBox) {
-      const bigAvatar = peer.avatarUrl
-        ? '<img src="' + peer.avatarUrl + '" style="width:76px; height:76px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.16); margin-bottom:10px;">'
-        : '<div style="width:76px; height:76px; background:#1f222d; border-radius:6px; border:1px solid rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:800; margin-bottom:10px;">' + nick.charAt(0).toUpperCase() + '</div>';
+    let chatTitle = tData.groupTitle || 'Групповой чат';
+    let subTitle = (tData.participants?.length || 1) + ' участн.';
+    let headerClick = '';
+    let canSend = true;
 
-      peerBox.innerHTML =
-        bigAvatar +
-        '<div style="font-weight:800; font-size:0.98rem; color:#fff; cursor:pointer;" onclick="Router.go(\'profile\', { uid: \'' + peerUid + '\' })">' + nick + '</div>' +
-        '<div style="font-size:0.75rem; color:#9ca3af; margin-bottom:10px;">' + (peer.handle || '') + '</div>' +
-        '<div style="font-size:0.78rem; color:#d1d5db; background:rgba(255,255,255,0.04); padding:8px; border-radius:6px; width:100%; margin-bottom:12px;">' +
-          (peer.status || 'Изучает языки на Lingvo Trainer') +
-        '</div>' +
-        '<div style="font-size:0.76rem; color:#9ca3af; margin-bottom:14px;">Опыт: <strong style="color:#fff;">' + (peer.xp || 0) + ' XP</strong></div>' +
-        '<button class="lt-btn-secondary" style="width:100%; font-size:0.78rem; padding:6px;" onclick="Router.go(\'profile\', { uid: \'' + peerUid + '\' })">Открыть профиль</button>';
+    if (!tData.isGroup) {
+      const peerUid = (tData.participants || []).find(u => u !== myUid) || myUid;
+      const peer = await this.getUserInfo(peerUid);
+      chatTitle = peer.nick || 'Ученик';
+      subTitle = 'Нажмите на имя, чтобы открыть профиль';
+      headerClick = 'onclick="Router.go(\'profile\', { uid: \'' + peerUid + '\' })" style="cursor:pointer;"';
+      canSend = peer.allowMessages !== false;
     }
 
-     /* Рисуем каркас центральной области чата */
     chatArea.innerHTML =
-      '<div style="padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; background:rgba(15,17,23,0.6);">' +
-        '<div style="cursor:pointer;" onclick="Router.go(\'profile\', { uid: \'' + peerUid + '\' })">' +
-          '<div style="font-weight:700; font-size:0.9rem; color:#fff;">' + nick + '</div>' +
-          '<div style="font-size:0.72rem; color:#9ca3af;">Нажмите, чтобы перейти в профиль</div>' +
+      '<div style="padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; background:rgba(15,17,23,0.65);">' +
+        '<div ' + headerClick + '>' +
+          '<div style="font-weight:800; font-size:0.95rem; color:#fff;">' + chatTitle + '</div>' +
+          '<div style="font-size:0.72rem; color:#9ca3af;">' + subTitle + '</div>' +
         '</div>' +
+        '<button class="lt-icon-btn" style="padding:4px 9px; font-weight:800; border-color:rgba(255,255,255,0.2);" title="Закрыть диалог" onclick="MessagesPage.closeActiveChat()">X</button>' +
       '</div>' +
-      '<div id="msgHistoryBox" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; max-height:54vh;">' +
+      '<div id="msgHistoryBox" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; max-height:52vh;">' +
         '<div style="text-align:center; color:#6b7280; font-size:0.8rem;">Загрузка истории...</div>' +
       '</div>' +
       (canSend
-        ? '<div style="padding:12px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:8px; background:rgba(15,17,23,0.7);">' +
-            '<input id="msgInputText" type="text" class="lt-input" style="flex:1;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\') MessagesPage.sendMessage()">' +
-            '<button class="lt-btn-primary" style="padding:8px 16px;" onclick="MessagesPage.sendMessage()">Отправить</button>' +
+        ? '<div style="padding:12px; border-top:1px solid rgba(255,255,255,0.08); display:flex; align-items:flex-end; gap:8px; background:rgba(15,17,23,0.75);">' +
+            '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }"></textarea>' +
+            '<div style="display:flex; flex-direction:column; gap:6px;">' +
+              '<button id="msgAttachBtn" type="button" class="lt-btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="MessagesPage.openAttachMenu(this)">Вложение ▾</button>' +
+              '<button type="button" class="lt-btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="MessagesPage.sendMessage()">Отправить</button>' +
+            '</div>' +
           '</div>'
-        : '<div style="padding:12px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; color:#9ca3af; font-size:0.8rem;">Пользователь ограничил круг лиц, которые могут присылать ему сообщения.</div>');
+        : '<div style="padding:14px; border-top:1px solid rgba(255,255,255,0.08); text-align:center; color:#9ca3af; font-size:0.8rem;">Пользователь ограничил отправку сообщений.</div>');
 
-    /* Слушаем сообщения в реальном времени */
     if (this.unsubMessages) this.unsubMessages();
-    const threadId = this.getThreadId(AppState.user.uid, peerUid);
 
-    /* Отмечаем диалог прочитанным */
     window.fbDb.collection('threads').doc(threadId).set({
-      readBy: { [AppState.user.uid]: true }
+      readBy: { [myUid]: true }
     }, { merge: true }).catch(() => {});
 
     this.unsubMessages = window.fbDb.collection('threads').doc(threadId).collection('messages')
       .orderBy('createdAt', 'asc')
-      .onSnapshot(snap => {
+      .onSnapshot(async snap => {
         const historyBox = document.getElementById('msgHistoryBox');
         if (!historyBox) return;
 
         if (snap.empty) {
-          historyBox.innerHTML = '<div style="margin:auto; color:#6b7280; font-size:0.82rem;">Начните диалог первым!</div>';
+          historyBox.innerHTML = '<div style="margin:auto; color:#6b7280; font-size:0.82rem;">Сообщений пока нет. Напишите первым!</div>';
           return;
         }
 
         let msgsHtml = '';
-        const myUid = AppState.user.uid;
-        snap.forEach(doc => {
+        for (const doc of snap.docs) {
           const m = doc.data();
           const isMe = m.senderUid === myUid;
           const timeStr = m.createdAt?.toDate
             ? m.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : '';
 
+          let senderLabel = '';
+          if (tData.isGroup && !isMe) {
+            const sInfo = await this.getUserInfo(m.senderUid);
+            senderLabel = '<div onclick="Router.go(\'profile\', { uid: \'' + m.senderUid + '\' })" style="font-size:0.7rem; font-weight:700; color:#fca5a5; cursor:pointer; margin-bottom:2px;">' + (sInfo.nick || 'Ученик') + '</div>';
+          }
+
+          let attachHtml = '';
+          if (m.imageUrl) {
+            attachHtml += '<img src="' + m.imageUrl + '" style="max-width:220px; border-radius:6px; margin-top:6px; display:block; border:1px solid rgba(255,255,255,0.14);">';
+          }
+          if (m.wordCard) {
+            attachHtml += '<div style="margin-top:6px; padding:7px 10px; background:rgba(0,0,0,0.35); border-left:3px solid #dc2626; border-radius:4px; font-size:0.8rem;"><strong>Слово:</strong> ' + m.wordCard + '</div>';
+          }
+
           msgsHtml +=
-            '<div style="align-self:' + (isMe ? 'flex-end' : 'flex-start') + '; max-width:72%; background:' + (isMe ? 'rgba(220,38,38,0.22)' : 'rgba(255,255,255,0.07)') + '; border:1px solid ' + (isMe ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.1)') + '; padding:8px 12px; border-radius:8px;">' +
-              '<div style="font-size:0.85rem; color:#fff; word-break:break-word;">' + (m.text || '') + '</div>' +
-              '<div style="font-size:0.66rem; color:#9ca3af; text-align:right; margin-top:3px;">' + timeStr + '</div>' +
+            '<div style="align-self:' + (isMe ? 'flex-end' : 'flex-start') + '; max-width:74%; background:' + (isMe ? 'rgba(220,38,38,0.22)' : 'rgba(255,255,255,0.07)') + '; border:1px solid ' + (isMe ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.1)') + '; padding:8px 12px; border-radius:8px;">' +
+              senderLabel +
+              (m.text ? '<div style="font-size:0.86rem; color:#fff; word-break:break-word; white-space:pre-wrap;">' + m.text + '</div>' : '') +
+              attachHtml +
+              '<div style="font-size:0.66rem; color:#9ca3af; text-align:right; margin-top:4px;">' + timeStr + '</div>' +
             '</div>';
-        });
+        }
         historyBox.innerHTML = msgsHtml;
         historyBox.scrollTop = historyBox.scrollHeight;
       });
   },
 
-  async sendMessage() {
-    const input = document.getElementById('msgInputText');
-    if (!input || !this.activeChatUid || !AppState.user) return;
-    const text = input.value.trim();
-    if (!text) return;
+  openAttachMenu(btn) {
+    GlassUI.toggleDropdown(btn, [
+      {
+        title: 'Карточка слова',
+        onClick: () => {
+          const word = prompt('Введите слово и перевод (например: 사과 — яблоко):');
+          if (word && word.trim()) this.sendMessage({ wordCard: word.trim() });
+        }
+      },
+      {
+        title: 'Фотография по ссылке',
+        onClick: () => {
+          const url = prompt('Вставьте ссылку на изображение:');
+          if (url && url.trim()) this.sendMessage({ imageUrl: url.trim() });
+        }
+      }
+    ]);
+  },
 
-    input.value = '';
+  async openCreateGroupModal() {
+    const title = prompt('Введите название новой группы:');
+    if (!title || !title.trim()) return;
     const myUid = AppState.user.uid;
-    const peerUid = this.activeChatUid;
-    const threadId = this.getThreadId(myUid, peerUid);
+    const ref = await window.fbDb.collection('threads').add({
+      isGroup: true,
+      groupTitle: title.trim(),
+      participants: [myUid],
+      lastText: 'Группа создана',
+      lastSender: myUid,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      readBy: { [myUid]: true }
+    });
+    this.openChat(ref.id);
+  },
+
+  async promptInviteFriend(threadId) {
+    const myDoc = await window.fbDb.collection('users').doc(AppState.user.uid).get();
+    const friends = (myDoc.exists && Array.isArray(myDoc.data().friends)) ? myDoc.data().friends : [];
+    if (!friends.length) return alert('У вас пока нет друзей для приглашения.');
+
+    const names = [];
+    for (const uid of friends) {
+      const u = await this.getUserInfo(uid);
+      names.push(u.nick + ' (' + uid + ')');
+    }
+    const chosen = prompt('Введите UID друга из списка, чтобы добавить в группу:\n' + names.join('\n'));
+    if (!chosen) return;
+    const foundUid = friends.find(id => chosen.includes(id));
+    if (!foundUid) return alert('Друг не найден.');
+
+    await window.fbDb.collection('threads').doc(threadId).update({
+      isGroup: true,
+      participants: firebase.firestore.FieldValue.arrayUnion(foundUid)
+    });
+    alert('Друг добавлен в диалог!');
+  },
+
+  async inviteToGroup(friendUid) {
+    const groups = this.threadsList.filter(t => t.isGroup);
+    if (!groups.length) {
+      const title = prompt('У вас ещё нет групп. Введите название новой группы для вас и друга:');
+      if (!title || !title.trim()) return;
+      const myUid = AppState.user.uid;
+      const ref = await window.fbDb.collection('threads').add({
+        isGroup: true,
+        groupTitle: title.trim(),
+        participants: [myUid, friendUid],
+        lastText: 'Группа создана',
+        lastSender: myUid,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        readBy: { [myUid]: true, [friendUid]: false }
+      });
+      return Router.go('messages', { threadId: ref.id });
+    }
+    const targetGroup = groups;
+    await window.fbDb.collection('threads').doc(targetGroup.id).update({
+      participants: firebase.firestore.FieldValue.arrayUnion(friendUid)
+    });
+    Router.go('messages', { threadId: targetGroup.id });
+  },
+
+  async sendMessage(extra = {}) {
+    const input = document.getElementById('msgInputText');
+    if (!this.activeChatId || !AppState.user) return;
+    const text = input ? input.value.trim() : '';
+    if (!text && !extra.imageUrl && !extra.wordCard) return;
+
+    if (input) input.value = '';
+    const myUid = AppState.user.uid;
+    const threadId = this.activeChatId;
     const now = firebase.firestore.FieldValue.serverTimestamp();
 
+    const tDoc = await window.fbDb.collection('threads').doc(threadId).get();
+    const participants = tDoc.exists ? (tDoc.data().participants || [myUid]) : [myUid];
+    const readBy = {};
+    participants.forEach(u => { readBy[u] = (u === myUid); });
+
     await window.fbDb.collection('threads').doc(threadId).set({
-      participants: [myUid, peerUid],
-      lastText: text,
+      lastText: text || (extra.wordCard ? 'Карточка слова' : 'Фотография'),
       lastSender: myUid,
       updatedAt: now,
-      readBy: { [myUid]: true, [peerUid]: false }
+      readBy
     }, { merge: true });
 
     await window.fbDb.collection('threads').doc(threadId).collection('messages').add({
       senderUid: myUid,
-      text: text,
+      text,
+      ...extra,
       createdAt: now
     });
   }
