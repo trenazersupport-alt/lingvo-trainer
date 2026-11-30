@@ -105,7 +105,6 @@ window.HomePage = {
           '</div>' +
           '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
             switcherHtml +
-            '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="Router.go(\'home\')">На витрину</button>' +
           '</div>' +
         '</div>' +
         renderGroup('Обучение', learnItems) +
