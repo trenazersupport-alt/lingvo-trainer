@@ -55,10 +55,12 @@ window.HomePage = {
 
     const learnItems = [
       { title: 'База слов', desc: 'Карточки с озвучкой, примерами и начислением +10 XP' },
-      { title: 'Личный словарь', desc: 'Ваши сохранённые слова и сложные термины' }
+      { title: 'Личный словарь', desc: 'Твои сохранённые слова и сложные термины' }
     ];
     if (isKo) {
       learnItems.push({ title: 'Корни слов (Ханча)', desc: 'Иероглифическая основа корейской лексики' });
+    } else {
+      learnItems.push({ title: 'Фразовые глаголы и идиомы', desc: 'Устойчивые выражения и живой разговорный английский' });
     }
     learnItems.push(
       { title: 'Грамматика', desc: 'Конструкции, частицы и живые примеры' },
@@ -67,31 +69,44 @@ window.HomePage = {
 
     const practiceItems = [
       { title: 'Игра: Вопрос-Ответ', desc: 'Быстрая проверка памяти на время (+5 XP)' },
-      { title: 'Повторение голосом', desc: 'Аудиотренажёр на слух' },
+      { title: 'Аудио-книги', desc: 'Тренировка восприятия на слух' },
       { title: 'Видеоразборы', desc: 'Скоро', soon: true },
       { title: 'Чаты и ИИ-помощник', desc: 'Практика диалогов и разбор ошибок' },
-      { title: 'Рейтинг учеников', desc: 'Ваша позиция в общей лиге', onClick: "Router.go('rating')" }
+      { title: 'Рейтинг учеников', desc: 'Твоя позиция в общей лиге', onClick: "Router.go('rating')" }
     ];
 
     const renderGroup = (heading, list) =>
       '<div style="margin-bottom:20px;">' +
-        '<div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:1px; color:#f87171; font-weight:700; margin-bottom:8px;">' + heading + '</div>' +
+        '<div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-weight:700; margin-bottom:8px;">' + heading + '</div>' +
         '<div style="display:flex; flex-direction:column; gap:7px;">' +
           list.map(it =>
-            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); padding:12px 15px;" ' +
+            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:12px 15px;" ' +
               (it.onClick ? 'onclick="' + it.onClick + '"' : '') + '>' +
-              '<span class="lt-glass-drop-title">' + it.title + (it.soon ? ' <span style="color:#f87171; font-size:0.72rem;">[Скоро]</span>' : '') + '</span>' +
+              '<span class="lt-glass-drop-title">' + it.title + (it.soon ? ' <span style="color:#9ca3af; font-size:0.72rem;">(скоро)</span>' : '') + '</span>' +
               '<span class="lt-glass-drop-sub">' + it.desc + '</span>' +
             '</button>'
           ).join('') +
         '</div>' +
       '</div>';
 
+    const switcherHtml =
+      '<div style="display:inline-flex; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.14); border-radius:6px; padding:3px; gap:3px;">' +
+        '<button type="button" onclick="Router.go(\'course\', { lang: \'ko\' })" style="padding:5px 11px; border:none; border-radius:4px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:0.18s; ' +
+          (isKo ? 'background:#dc2626; color:#fff;' : 'background:transparent; color:#9ca3af;') + '">KR Корейский</button>' +
+        '<button type="button" onclick="Router.go(\'course\', { lang: \'en\' })" style="padding:5px 11px; border:none; border-radius:4px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:0.18s; ' +
+          (!isKo ? 'background:#dc2626; color:#fff;' : 'background:transparent; color:#9ca3af;') + '">GB Английский</button>' +
+      '</div>';
+
     root.innerHTML =
       '<div style="width:100%; max-width:580px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; background:rgba(12,14,20,0.82); padding:12px 16px; border:1px solid rgba(220,38,38,0.5);">' +
-          '<h2 style="font-size:1.2rem;">' + title + '</h2>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="Router.go(\'home\')">На витрину</button>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px; background:rgba(12,14,20,0.84); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
+          '<div>' +
+            '<h2 style="font-size:1.15rem; margin:0;">' + title + '</h2>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+            switcherHtml +
+            '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="Router.go(\'home\')">На витрину</button>' +
+          '</div>' +
         '</div>' +
         renderGroup('Обучение', learnItems) +
         renderGroup('Практика и сообщество', practiceItems) +
