@@ -720,7 +720,7 @@ window.MessagesPage = {
     inp.type = 'file';
     inp.accept = 'image/*';
     inp.onchange = (e) => {
-      const file = e.target.files?.at(0);
+      const file = e.target.files?.item(0);
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -759,7 +759,7 @@ window.MessagesPage = {
   submitMedia(type) {
     const url = document.getElementById('ltMediaUrl')?.value.trim();
     const title = document.getElementById('ltMediaTitle')?.value.trim() || '';
-    const file = document.getElementById('ltMediaFile')?.files?.at(0);
+   const file = document.getElementById('ltMediaFile')?.files?.item(0);
 
     if (url) {
       this.closeGlassModal();
