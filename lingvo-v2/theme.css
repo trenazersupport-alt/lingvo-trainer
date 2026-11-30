@@ -652,5 +652,19 @@ body.theme-en {
   max-width: 1600px !important;
   width: 100% !important;
 }
+/* Уникальные фоны для курсов KR и GB */
+body.theme-ko {
+  background-image: linear-gradient(rgba(10, 12, 18, 0.58), rgba(10, 12, 18, 0.72)), url('bg_ko.jpg') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-attachment: fixed !important;
+}
+
+body.theme-en {
+  background-image: linear-gradient(rgba(10, 12, 18, 0.58), rgba(10, 12, 18, 0.72)), url('bg_en.jpg') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-attachment: fixed !important;
+}
 
 
