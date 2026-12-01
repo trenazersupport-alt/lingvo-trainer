@@ -55,9 +55,14 @@ window.Router = {
     const root = document.getElementById('appRoot');
     if (!root) return;
     const { page, params } = this.currentRoute;
+    document.body.classList.remove('theme-ko', 'theme-en');
 
     if (page === 'home' && window.HomePage) return HomePage.render(root);
-    if (page === 'courses' && window.HomePage) return HomePage.renderCourseHub(root, params.lang || AppState.selectedLang || 'ko');
+    if ((page === 'courses' || page === 'course') && window.HomePage) {
+      const targetLang = params.lang || AppState.selectedLang || 'ko';
+      AppState.selectedLang = targetLang;
+      return HomePage.renderCourseHub(root, targetLang);
+    }
     if (page === 'rating' && window.RatingPage) return RatingPage.render(root);
     if (page === 'support' && window.SupportPage) return SupportPage.render(root, params);
     if (page === 'profile' && window.ProfilePage) return ProfilePage.render(root, params);
