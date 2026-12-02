@@ -194,32 +194,112 @@ window.WordsPage = {
     window.speechSynthesis.speak(u);
   },
 
+   showToast(text, isSuccess = true) {
+    const old = document.getElementById('ltWordsToast');
+    if (old) old.remove();
+    const t = document.createElement('div');
+    t.id = 'ltWordsToast';
+    t.style.cssText = 'position:fixed; bottom:24px; right:24px; z-index:9999; background:rgba(15,17,23,0.95); backdrop-filter:blur(12px); border:1px solid ' +
+      (isSuccess ? '#10b981' : '#dc2626') + '; color:#fff; padding:11px 16px; border-radius:8px; font-size:0.86rem; box-shadow:0 10px 30px rgba(0,0,0,0.55); transition:opacity 0.3s;';
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2400);
+  },
+
   checkSpeech(expected) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      alert('Ваш браузер не поддерживает распознавание речи. Попробуйте Chrome или Edge.');
+      this.showToast('Распознавание речи поддерживается в Chrome или Edge.', false);
       return;
     }
+
+    const old = document.getElementById('ltSpeechModal');
+    if (old) old.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'ltSpeechModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.68); backdrop-filter:blur(4px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div id="ltSpeechBox" style="width:100%; max-width:420px; background:rgba(15,17,23,0.96); border:1px solid rgba(220,38,38,0.55); border-radius:10px; padding:22px 20px; text-align:center; box-shadow:0 16px 40px rgba(0,0,0,0.65); transition:all 0.25s;">' +
+        '<div id="ltSpeechBadge" style="display:inline-flex; align-items:center; gap:8px; font-size:0.82rem; font-weight:700; color:#f87171; background:rgba(220,38,38,0.14); border:1px solid rgba(220,38,38,0.35); padding:5px 12px; border-radius:20px; margin-bottom:14px;">' +
+          '<span style="width:8px; height:8px; border-radius:50%; background:#ef4444; display:inline-block;"></span>' +
+          '<span id="ltSpeechStatus">Говорите...</span>' +
+        '</div>' +
+        '<div id="ltSpeechTarget" style="font-size:1.25rem; font-weight:800; color:#fff; margin-bottom:8px; word-break:break-word;">' + expected + '</div>' +
+        '<div id="ltSpeechSub" style="font-size:0.84rem; color:#9ca3af; min-height:20px; margin-bottom:16px;">Произнесите фразу в микрофон</div>' +
+        '<div id="ltSpeechActions" style="display:flex; justify-content:center; gap:8px;">' +
+          '<button id="ltSpeechCancel" class="lt-btn-secondary" style="padding:6px 14px;">Отмена</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+
     const rec = new SR();
     rec.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
+
+    const closeModal = () => {
+      try { rec.abort(); } catch (e) {}
+      modal.remove();
+    };
+    document.getElementById('ltSpeechCancel').onclick = closeModal;
+
     rec.onresult = (e) => {
-      const said = e.results[0][0].transcript.trim();
-      const cleanExp = expected.replace(/[.,!?;:]/g, '').toLowerCase();
-      const cleanSaid = said.replace(/[.,!?;:]/g, '').toLowerCase();
-      if (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid)) {
-        alert('Отлично! Распознано: «' + said + '» (+5 XP)');
+      const said = (e.results?.[0]?.[0]?.transcript || '').trim();
+      const cleanExp = expected.replace(/[.,!?;:"'()]/g, '').toLowerCase();
+      const cleanSaid = said.replace(/[.,!?;:"'()]/g, '').toLowerCase();
+      const isMatch = cleanSaid.length > 0 && (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid));
+
+      const box = document.getElementById('ltSpeechBox');
+      const badge = document.getElementById('ltSpeechBadge');
+      const status = document.getElementById('ltSpeechStatus');
+      const target = document.getElementById('ltSpeechTarget');
+      const sub = document.getElementById('ltSpeechSub');
+      const actions = document.getElementById('ltSpeechActions');
+      if (!box) return;
+
+      if (isMatch) {
+        box.style.borderColor = '#10b981';
+        badge.style.color = '#6ee7b7';
+        badge.style.background = 'rgba(16,185,129,0.16)';
+        badge.style.borderColor = 'rgba(16,185,129,0.45)';
+        status.textContent = 'Верно! (+5 XP)';
+        target.style.color = '#34d399';
+        sub.textContent = 'Распознано: «' + said + '»';
+        actions.innerHTML = '';
+
         if (AppState.user && window.fbDb) {
           window.fbDb.collection('users').doc(AppState.user.uid).update({
             xp: firebase.firestore.FieldValue.increment(5)
           }).catch(() => {});
         }
+        setTimeout(() => { if (document.getElementById('ltSpeechModal')) modal.remove(); }, 1600);
       } else {
-        alert('Вы сказали: «' + said + '»\nОжидалось: «' + expected + '»\nПопробуйте ещё раз!');
+        box.style.borderColor = '#ef4444';
+        badge.style.color = '#fca5a5';
+        status.textContent = 'Неверно — попробуйте ещё раз';
+        target.style.color = '#f87171';
+        sub.textContent = 'Вы сказали: «' + (said || 'тишина') + '»';
+        actions.innerHTML =
+          '<button class="lt-btn-primary" style="padding:6px 14px;" onclick="WordsPage.checkSpeech(\'' + expected.replace(/'/g, "\\'") + '\')">Повторить</button>' +
+          '<button class="lt-btn-secondary" style="padding:6px 14px;" onclick="document.getElementById(\'ltSpeechModal\').remove()">Закрыть</button>';
       }
     };
-    rec.onerror = () => alert('Не удалось расслышать голос. Проверьте доступ к микрофону.');
+
+    rec.onerror = () => {
+      const box = document.getElementById('ltSpeechBox');
+      const status = document.getElementById('ltSpeechStatus');
+      const sub = document.getElementById('ltSpeechSub');
+      const actions = document.getElementById('ltSpeechActions');
+      if (!box) return;
+      box.style.borderColor = '#ef4444';
+      status.textContent = 'Не удалось распознать';
+      sub.textContent = 'Проверьте микрофон и попробуйте снова';
+      actions.innerHTML =
+        '<button class="lt-btn-primary" style="padding:6px 14px;" onclick="WordsPage.checkSpeech(\'' + expected.replace(/'/g, "\\'") + '\')">Повторить</button>' +
+        '<button class="lt-btn-secondary" style="padding:6px 14px;" onclick="document.getElementById(\'ltSpeechModal\').remove()">Закрыть</button>';
+    };
+
     rec.start();
   },
 
@@ -230,15 +310,15 @@ window.WordsPage = {
     GlassUI.toggleDropdown(btn, [
       {
         title: 'Личный словарь',
-        onClick: () => this.toggleWordFlag(wordObj, 'personalDict', 'dict', 'Слово добавлено в Личный словарь!')
+        onClick: () => this.toggleWordFlag(wordObj, 'personalDict', 'dict', 'Добавлено в Личный словарь')
       },
       {
         title: 'Повторить позже',
-        onClick: () => this.toggleWordFlag(wordObj, 'repeatWords', 'repeat', 'Отправлено в раздел «Тренировка голоса → Слова для повторения»!')
+        onClick: () => this.toggleWordFlag(wordObj, 'repeatWords', 'repeat', 'Отправлено в «Слова для повторения»')
       },
       {
         title: 'Выучено (+10 XP)',
-        onClick: () => this.toggleWordFlag(wordObj, 'learnedWords', 'learned', 'Слово отмечено как выученное (+10 XP)!', 10)
+        onClick: () => this.toggleWordFlag(wordObj, 'learnedWords', 'learned', 'Слово выучено (+10 XP)', 10)
       },
       {
         title: 'Сообщить об ошибке',
@@ -249,7 +329,10 @@ window.WordsPage = {
   },
 
   async toggleWordFlag(wordObj, dbField, localKey, msg, xpBonus = 0) {
-    if (!AppState.user || !window.fbDb) return alert('Войдите в аккаунт, чтобы сохранять прогресс.');
+    if (!AppState.user || !window.fbDb) {
+      this.showToast('Войдите в аккаунт, чтобы сохранять прогресс.', false);
+      return;
+    }
     const uid = AppState.user.uid;
     const ref = window.fbDb.collection('users').doc(uid);
 
@@ -259,7 +342,7 @@ window.WordsPage = {
       if (xpBonus > 0) upd.xp = firebase.firestore.FieldValue.increment(xpBonus);
       await ref.set(upd, { merge: true });
     }
-    alert(msg);
+    this.showToast(msg, true);
     const root = document.getElementById('appRoot');
     if (root) this.renderWordList(root);
   },
