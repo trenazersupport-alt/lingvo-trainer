@@ -58,7 +58,7 @@ window.HomePage = {
       { title: 'Личный словарь', desc: 'Твои сохранённые слова и сложные термины', onClick: "Router.go('dictionary', { lang: '" + lang + "' })" },
     ];
        if (isKo) {
-      learnItems.push({ title: 'Корни слов (Ханча)', desc: 'Иероглифическая основа корейской лексики' });
+     learnItems.push({ title: 'Корни слов (Ханча)', desc: 'Иероглифическая основа корейской лексики', onClick: "Router.go('hanja')" });
     }
     learnItems.push(
       { title: 'Грамматика', desc: 'Конструкции, частицы и живые примеры' },
