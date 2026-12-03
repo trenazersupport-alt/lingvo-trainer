@@ -54,8 +54,8 @@ window.HomePage = {
     const title = isKo ? 'Курс корейского языка (KR)' : 'Курс английского языка (GB)';
 
     const learnItems = [
-            { title: 'База слов', desc: 'Карточки с озвучкой, примерами и начислением +10 XP', onClick: "Router.go('words', { lang: '" + lang + "' })" },
-      { title: 'Личный словарь', desc: 'Твои сохранённые слова и сложные термины' }
+      { title: 'База слов', desc: 'Карточки с озвучкой, примерами и начислением +10 XP', onClick: "Router.go('words', { lang: '" + lang + "' })" },
+      { title: 'Личный словарь', desc: 'Твои сохранённые слова и сложные термины', onClick: "Router.go('dictionary', { lang: '" + lang + "' })" },
     ];
        if (isKo) {
       learnItems.push({ title: 'Корни слов (Ханча)', desc: 'Иероглифическая основа корейской лексики' });
