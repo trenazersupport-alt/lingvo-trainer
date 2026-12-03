@@ -105,8 +105,10 @@ window.DictionaryPage = {
     const cats = window.WordsDatabase?.categories || [];
     const folderWords = this.getWordsInFolder(this.folder);
 
-    const renderGroup = (heading, groupKey) => {
-      const list = cats.filter(c => c.group === groupKey);
+      const renderGroup = (heading, groupKey) => {
+      const list = cats.filter(c => c.group === groupKey && folderWords.some(w => w.cat === c.id));
+      if (!list.length) return '';
+
       return '<div style="margin-bottom:22px;">' +
         '<div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-weight:700; margin-bottom:8px;">' + heading + '</div>' +
         '<div style="display:flex; flex-direction:column; gap:8px;">' +
@@ -117,7 +119,7 @@ window.DictionaryPage = {
                 '<div class="lt-glass-drop-title">' + c.title + ' <span style="font-size:0.72rem; color:#f87171; border:1px solid rgba(220,38,38,0.45); padding:1px 6px; border-radius:4px; margin-left:6px;">' + c.posBadge + '</span></div>' +
                 '<div class="lt-glass-drop-sub">' + c.desc + '</div>' +
               '</div>' +
-              '<span style="font-size:0.8rem; color:' + (cnt > 0 ? '#6ee7b7' : '#9ca3af') + '; font-weight:700; white-space:nowrap; margin-left:12px;">' + cnt + ' сл.</span>' +
+              '<span style="font-size:0.8rem; color:#6ee7b7; font-weight:700; white-space:nowrap; margin-left:12px;">' + cnt + ' сл.</span>' +
             '</button>';
           }).join('') +
         '</div>' +
@@ -128,6 +130,9 @@ window.DictionaryPage = {
       ? '<button class="lt-btn-primary" style="padding:6px 12px;" onclick="DictionaryPage.openAddWordModal()">+ Добавить слово</button>'
       : '';
 
+    const contentHtml = (renderGroup('Смысловые категории', 'meaning') + renderGroup('По сфере употребления и стилистике (лексика)', 'style')) ||
+      '<div style="padding:26px; text-align:center; color:#9ca3af; background:rgba(12,14,20,0.84); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); border-radius:6px;">В этой папке пока нет добавленных слов</div>';
+
     root.innerHTML =
       '<div style="width:100%; max-width:680px; margin:0 auto;">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px; background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
@@ -137,11 +142,9 @@ window.DictionaryPage = {
           '</div>' +
           addBtn +
         '</div>' +
-        renderGroup('Смысловые категории', 'meaning') +
-        renderGroup('По сфере употребления и стилистике (лексика)', 'style') +
+        contentHtml +
       '</div>';
   },
-
   openCategory(catId) {
     this.cat = catId;
     const root = document.getElementById('appRoot');
