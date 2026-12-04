@@ -61,7 +61,7 @@ window.HomePage = {
      learnItems.push({ title: 'Корни слов (Ханча)', desc: 'Иероглифическая основа корейской лексики', onClick: "Router.go('hanja')" });
     }
     learnItems.push(
-      { title: 'Грамматика', desc: 'Конструкции, частицы и живые примеры' },
+      { title: 'Грамматика', desc: 'Конструкции, частицы и живые примеры', onClick: "Router.go('grammar', { lang: '" + lang + "' })" },
       { title: 'Тренировка голоса', desc: 'Проверка произношения через микрофон (+5 XP)' }
     );
 
