@@ -67,8 +67,11 @@ window.VoicePage = {
     if (this.mode === 'alphabet') {
       return window.VoiceDatabase?.alphabet?.[this.lang] || [];
     }
-    if (this.mode === 'numbers') {
-      return window.VoiceDatabase?.numbers?.[this.lang] || [];
+        if (this.mode === 'numbers') {
+      if (this.lang === 'ko') {
+        return window.VoiceDatabase?.numbers?.[this.numSystem || 'koNative'] || [];
+      }
+      return window.VoiceDatabase?.numbers?.en || [];
     }
     if (this.mode === 'custom') {
       return this.userData.customVoice || [];
@@ -134,13 +137,47 @@ window.VoicePage = {
       '</div>';
   },
 
-  selectMode(modeId) {
+   selectMode(modeId) {
     this.mode = modeId;
     this.selectedCat = null;
+    this.numSystem = null;
     const root = document.getElementById('appRoot');
     if (!root) return;
     if (modeId === 'categories') this.renderCategorySelect(root);
+    else if (modeId === 'numbers' && this.lang === 'ko') this.renderNumSystemSelect(root);
     else this.renderGroupSelect(root);
+  },
+
+  renderNumSystemSelect(root) {
+    root.innerHTML =
+      '<div style="width:100%; max-width:680px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; background:rgba(10,12,18,0.9); backdrop-filter:blur(14px); padding:12px 16px; border:1px solid rgba(220,38,38,0.5); border-radius:6px;">' +
+          '<h2 style="font-size:1.1rem; margin:0;">Числа в корейском языке</h2>' +
+          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="VoicePage.render(document.getElementById(\'appRoot\'), { lang: \'ko\' })">← К режимам</button>' +
+        '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:10px;">' +
+          '<button class="lt-glass-drop-item" style="background:rgba(10,12,18,0.88); border:1px solid rgba(220,38,38,0.42); padding:16px 18px; display:flex; justify-content:space-between; align-items:center;" onclick="VoicePage.openNumSystem(\'koNative\')">' +
+            '<div>' +
+              '<div class="lt-glass-drop-title" style="font-size:1.02rem;">Корейские числительные (하나, 둘, 셋...)</div>' +
+              '<div class="lt-glass-drop-sub" style="margin-top:4px;">Для возраста, часов и подсчёта предметов • 10 групп по 10 чисел (1–100)</div>' +
+            '</div>' +
+            '<span style="font-size:0.76rem; color:#fca5a5; font-weight:700;">1–100 →</span>' +
+          '</button>' +
+          '<button class="lt-glass-drop-item" style="background:rgba(10,12,18,0.88); border:1px solid rgba(220,38,38,0.42); padding:16px 18px; display:flex; justify-content:space-between; align-items:center;" onclick="VoicePage.openNumSystem(\'koSino\')">' +
+            '<div>' +
+              '<div class="lt-glass-drop-title" style="font-size:1.02rem;">Китайские числительные (일, 이, 삼...)</div>' +
+              '<div class="lt-glass-drop-sub" style="margin-top:4px;">Для дат, денег, минут и номеров • 10 групп по 10 чисел (1–100)</div>' +
+            '</div>' +
+            '<span style="font-size:0.76rem; color:#fca5a5; font-weight:700;">1–100 →</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+  },
+
+  openNumSystem(sys) {
+    this.numSystem = sys;
+    const root = document.getElementById('appRoot');
+    if (root) this.renderGroupSelect(root);
   },
 
   renderCategorySelect(root) {
