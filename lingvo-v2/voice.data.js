@@ -59,35 +59,48 @@ window.VoiceDatabase = {
     ]
   },
 
-  numbers: {
-    ko: [
-      { id: 'v_ko_n1', word: '하나', mean: 'Один (корейское)' },
-      { id: 'v_ko_n2', word: '둘', mean: 'Два (корейское)' },
-      { id: 'v_ko_n3', word: '셋', mean: 'Три (корейское)' },
-      { id: 'v_ko_n4', word: '넷', mean: 'Четыре (корейское)' },
-      { id: 'v_ko_n5', word: '다섯', mean: 'Пять (корейское)' },
-      { id: 'v_ko_n6', word: '여섯', mean: 'Шесть (корейское)' },
-      { id: 'v_ko_n7', word: '일곱', mean: 'Семь (корейское)' },
-      { id: 'v_ko_n8', word: '여덟', mean: 'Восемь (корейское)' },
-      { id: 'v_ko_n9', word: '아홉', mean: 'Девять (корейское)' },
-      { id: 'v_ko_n10', word: '열', mean: 'Десять (корейское)' },
-      { id: 'v_ko_n11', word: '일', mean: 'Один (китайское)' },
-      { id: 'v_ko_n12', word: '이', mean: 'Два (китайское)' },
-      { id: 'v_ko_n13', word: '삼', mean: 'Три (китайское)' },
-      { id: 'v_ko_n14', word: '사', mean: 'Четыре (китайское)' },
-      { id: 'v_ko_n15', word: '오', mean: 'Пять (китайское)' },
-      { id: 'v_ko_n16', word: '육', mean: 'Шесть (китайское)' },
-      { id: 'v_ko_n17', word: '칠', mean: 'Семь (китайское)' },
-      { id: 'v_ko_n18', word: '팔', mean: 'Восемь (китайское)' },
-      { id: 'v_ko_n19', word: '구', mean: 'Девять (китайское)' },
-      { id: 'v_ko_n20', word: '십', mean: 'Десять (китайское)' },
-      { id: 'v_ko_n21', word: '백', mean: 'Сто (100)' },
-      { id: 'v_ko_n22', word: '천', mean: 'Тысяча (1 000)' },
-      { id: 'v_ko_n23', word: '만', mean: 'Десять тысяч (10 000)' },
-      { id: 'v_ko_n24', word: '스물', mean: 'Двадцать (корейское)' },
-      { id: 'v_ko_n25', word: '서른', mean: 'Тридцать (корейское)' },
-      { id: 'v_ko_n26', word: '영', mean: 'Ноль (0)' }
-    ],
+   numbers: (() => {
+    const koNativeUnits = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
+    const koNativeTens = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+    const koNative = [];
+    for (let n = 1; n <= 100; n++) {
+      let w = '';
+      if (n === 100) w = '온';
+      else w = koNativeTens[Math.floor(n / 10)] + koNativeUnits[n % 10];
+      koNative.push({ id: 'v_kon_' + n, word: w, mean: 'Число ' + n + ' (корейское)' });
+    }
+
+    const koSinoUnits = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+    const koSino = [];
+    for (let n = 1; n <= 100; n++) {
+      let w = '';
+      if (n === 100) w = '백';
+      else {
+        const t = Math.floor(n / 10);
+        const u = n % 10;
+        w = (t > 0 ? (t === 1 ? '십' : koSinoUnits[t] + '십') : '') + koSinoUnits[u];
+      }
+      koSino.push({ id: 'v_kos_' + n, word: w, mean: 'Число ' + n + ' (китайское)' });
+    }
+
+    const en1to19 = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const enTens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const enNums = [];
+    for (let n = 1; n <= 100; n++) {
+      let w = '';
+      if (n === 100) w = 'One hundred';
+      else if (n < 20) w = en1to19[n];
+      else {
+        const t = Math.floor(n / 10);
+        const u = n % 10;
+        w = enTens[t] + (u > 0 ? '-' + en1to19[u].toLowerCase() : '');
+      }
+      enNums.push({ id: 'v_enn_' + n, word: w, mean: 'Число ' + n });
+    }
+
+    return { koNative, koSino, en: enNums };
+  })()
+};
     en: [
       { id: 'v_en_n1', word: 'One', mean: 'Один (1)' },
       { id: 'v_en_n2', word: 'Two', mean: 'Два (2)' },
