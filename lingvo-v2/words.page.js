@@ -254,45 +254,50 @@ window.WordsPage = {
     };
     document.getElementById('ltSpeechCancel').onclick = closeModal;
 
-    rec.onresult = (e) => {
-      const said = (e.results?.[0]?.[0]?.transcript || '').trim();
-      const cleanExp = expected.replace(/[.,!?;:"'()]/g, '').toLowerCase();
-      const cleanSaid = said.replace(/[.,!?;:"'()]/g, '').toLowerCase();
-      const isMatch = cleanSaid.length > 0 && (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid));
+       rec.onresult = (e) => {
+      if (answered) return;
+      answered = true;
+      this.stopAudio();
 
-      const box = document.getElementById('ltSpeechBox');
-      const badge = document.getElementById('ltSpeechBadge');
-      const status = document.getElementById('ltSpeechStatus');
-      const target = document.getElementById('ltSpeechTarget');
-      const sub = document.getElementById('ltSpeechSub');
-      const actions = document.getElementById('ltSpeechActions');
-      if (!box) return;
+      const said = (e.results?.[0]?.[0]?.transcript || '').trim();
+      const cleanExp = cur.word.replace(/[.,!?;:"'()]/g, '').toLowerCase();
+      const cleanSaid = said.replace(/[.,!?;:"'()]/g, '').toLowerCase();
+
+      const letterAliases = {
+        a: ['a', 'hey', 'ay', 'eh'], b: ['b', 'be', 'bee'], c: ['c', 'see', 'sea'],
+        d: ['d', 'dee'], e: ['e', 'ee'], f: ['f', 'ef', 'eff'], g: ['g', 'gee'],
+        h: ['h', 'aitch', 'age'], i: ['i', 'eye', 'ay'], j: ['j', 'jay'],
+        k: ['k', 'kay', 'okay'], l: ['l', 'el', 'ell'], m: ['m', 'em'],
+        n: ['n', 'en'], o: ['o', 'oh', 'owe'], p: ['p', 'pee', 'pea'],
+        q: ['q', 'queue', 'cue'], r: ['r', 'are', 'ar'], s: ['s', 'ess'],
+        t: ['t', 'tea', 'tee'], u: ['u', 'you', 'ewe'], v: ['v', 'vee'],
+        w: ['w', 'double u', 'double you'], x: ['x', 'ex'], y: ['y', 'why'],
+        z: ['z', 'zee', 'zed']
+      };
+      const aliases = letterAliases[cleanExp] || [];
+      const isMatch = cleanSaid.length > 0 && (
+        cleanSaid === cleanExp ||
+        aliases.includes(cleanSaid) ||
+        (cleanExp.length > 1 && (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid)))
+      );
 
       if (isMatch) {
-        box.style.borderColor = '#10b981';
-        badge.style.color = '#6ee7b7';
-        badge.style.background = 'rgba(16,185,129,0.16)';
-        badge.style.borderColor = 'rgba(16,185,129,0.45)';
-        status.textContent = 'Верно! (+5 XP)';
-        target.style.color = '#34d399';
-        sub.textContent = 'Распознано: «' + said + '»';
-        actions.innerHTML = '';
+        s.cardState = 'correct';
+        s.revealWord = cur.word;
+        s.statusText = 'Верно! Распознано: «' + said + '»';
+        s.passedCount += 1;
+        if (root) this.renderTrainer(root);
 
-        if (AppState.user && window.fbDb) {
-          window.fbDb.collection('users').doc(AppState.user.uid).update({
-            xp: firebase.firestore.FieldValue.increment(5)
-          }).catch(() => {});
-        }
-        setTimeout(() => { if (document.getElementById('ltSpeechModal')) modal.remove(); }, 1600);
+        setTimeout(() => {
+          s.queue.shift();
+          if (s.queue.length > 0) {
+            this.handleSpeakClick();
+          } else if (root) {
+            this.renderTrainer(root);
+          }
+        }, 1200);
       } else {
-        box.style.borderColor = '#ef4444';
-        badge.style.color = '#fca5a5';
-        status.textContent = 'Неверно — попробуйте ещё раз';
-        target.style.color = '#f87171';
-        sub.textContent = 'Вы сказали: «' + (said || 'тишина') + '»';
-        actions.innerHTML =
-          '<button class="lt-btn-primary" style="padding:6px 14px;" onclick="WordsPage.checkSpeech(\'' + expected.replace(/'/g, "\\'") + '\')">Повторить</button>' +
-          '<button class="lt-btn-secondary" style="padding:6px 14px;" onclick="document.getElementById(\'ltSpeechModal\').remove()">Закрыть</button>';
+        this.processSpeakFail('Неверно (вы сказали: «' + (said || 'тишина') + '»)');
       }
     };
 
