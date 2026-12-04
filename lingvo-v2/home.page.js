@@ -62,7 +62,7 @@ window.HomePage = {
     }
     learnItems.push(
       { title: 'Грамматика', desc: 'Конструкции, частицы и живые примеры', onClick: "Router.go('grammar', { lang: '" + lang + "' })" },
-      { title: 'Тренировка голоса', desc: 'Проверка произношения через микрофон (+5 XP)' }
+      { title: 'Тренировка голоса', desc: 'Проверка произношения через микрофон (+5 XP)', onClick: "Router.go('voice', { lang: '" + lang + "' })" }
     );
 
     const practiceItems = [
