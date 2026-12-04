@@ -4,9 +4,9 @@ window.VoicePage = {
   lang: 'ko',
   mode: null, // 'repeat' | 'categories' | 'alphabet' | 'numbers' | 'custom'
   selectedCat: null,
-  numSystem: null, // 'koNative' | 'koSino'
-  userData: { repeat: [], learned: [], customVoice: [] },
-  session: null,
+    numSystem: null, // 'koNative' | 'koSino'
+  expandedGroup: null,
+  userData: { repeat: [], learned: [], customVoice: [], overrides: {} },
   timerId: null,
   recObj: null,
 
@@ -42,43 +42,42 @@ window.VoicePage = {
       this.userData = {
         repeat: d.repeatWords || [],
         learned: d.learnedWords || [],
-        customVoice: (d.customVoiceCards || []).filter(w => w.lang === this.lang)
+        customVoice: (d.customVoiceCards || []).filter(w => w.lang === this.lang),
+        overrides: d.voiceOverrides || {}
       };
     } catch (e) {}
   },
 
   chunkBy13(list) {
+    const size = this.mode === 'numbers' ? 10 : 13;
     const res = [];
-    for (let i = 0; i < list.length; i += 13) {
-      res.push(list.slice(i, i + 13));
+    for (let i = 0; i < list.length; i += size) {
+      res.push(list.slice(i, i + size));
     }
     return res;
   },
 
   getPoolForMode() {
     const baseWords = window.WordsDatabase?.words?.[this.lang] || [];
+    let raw = [];
     if (this.mode === 'repeat') {
       const ids = [...new Set([...this.userData.repeat, ...this.userData.learned])];
-      return baseWords.filter(w => ids.includes(w.id));
+      raw = baseWords.filter(w => ids.includes(w.id));
+    } else if (this.mode === 'categories') {
+      raw = baseWords.filter(w => w.cat === this.selectedCat);
+    } else if (this.mode === 'alphabet') {
+      raw = window.VoiceDatabase?.alphabet?.[this.lang] || [];
+    } else if (this.mode === 'numbers') {
+      raw = this.lang === 'ko'
+        ? (window.VoiceDatabase?.numbers?.[this.numSystem || 'koNative'] || [])
+        : (window.VoiceDatabase?.numbers?.en || []);
+    } else if (this.mode === 'custom') {
+      raw = this.userData.customVoice || [];
     }
-    if (this.mode === 'categories') {
-      return baseWords.filter(w => w.cat === this.selectedCat);
-    }
-    if (this.mode === 'alphabet') {
-      return window.VoiceDatabase?.alphabet?.[this.lang] || [];
-    }
-        if (this.mode === 'numbers') {
-      if (this.lang === 'ko') {
-        return window.VoiceDatabase?.numbers?.[this.numSystem || 'koNative'] || [];
-      }
-      return window.VoiceDatabase?.numbers?.en || [];
-    }
-    if (this.mode === 'custom') {
-      return this.userData.customVoice || [];
-    }
-    return [];
-  },
 
+    const ov = this.userData.overrides || {};
+    return raw.map(item => ov[item.id] ? { ...item, word: ov[item.id].word, mean: ov[item.id].mean, isEdited: true } : item);
+  },
   renderModes(root) {
     const isKo = this.lang === 'ko';
     const modes = [
@@ -210,15 +209,25 @@ window.VoicePage = {
     const root = document.getElementById('appRoot');
     if (root) this.renderGroupSelect(root);
   },
+   toggleGroupExpand(idx) {
+    this.expandedGroup = this.expandedGroup === idx ? null : idx;
+    const root = document.getElementById('appRoot');
+    if (root) this.renderGroupSelect(root);
+  },
+
   renderGroupSelect(root) {
     const modeNames = {
       repeat: 'Повторение (выученные и отложенные)',
       categories: 'Наборы по категории',
       alphabet: this.lang === 'ko' ? 'Хангыль (блоки по 13)' : 'Алфавит (блоки по 13)',
-      numbers: 'Числа (блоки по 13)',
+      numbers: this.lang === 'ko'
+        ? (this.numSystem === 'koSino' ? 'Китайские числительные (по 10)' : 'Корейские числительные (по 10)')
+        : 'Английские числительные (по 10)',
       custom: 'Личные карточки (наборы по 13)'
     };
 
+    const isNum = this.mode === 'numbers';
+    const chunkSize = isNum ? 10 : 13;
     const pool = this.getPoolForMode();
     const groups = this.chunkBy13(pool);
 
@@ -228,17 +237,46 @@ window.VoicePage = {
 
     const backAction = this.mode === 'categories'
       ? "VoicePage.selectMode('categories')"
-      : "VoicePage.render(document.getElementById('appRoot'), { lang: '" + this.lang + "' })";
+      : (isNum && this.lang === 'ko')
+        ? "VoicePage.selectMode('numbers')"
+        : "VoicePage.render(document.getElementById('appRoot'), { lang: '" + this.lang + "' })";
 
-    const groupsHtml = groups.length ? groups.map((grp, idx) =>
-      '<div style="background:rgba(10,12,18,0.88); backdrop-filter:blur(14px); border:1px solid rgba(220,38,38,0.4); border-radius:6px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:12px;">' +
-        '<div>' +
-          '<div style="font-size:1rem; font-weight:800; color:#fff;">Группа #' + (idx + 1) + ' <span style="font-size:0.78rem; color:#f87171; font-weight:600;">(' + grp.length + ' из 13 слов)</span></div>' +
-          '<div style="font-size:0.8rem; color:#9ca3af; margin-top:3px;">' + grp.slice(0, 4).map(x => x.mean).join(', ') + (grp.length > 4 ? '...' : '') + '</div>' +
+    const groupsHtml = groups.length ? groups.map((grp, idx) => {
+      const isOpen = this.expandedGroup === idx;
+      const grpTitle = isNum
+        ? ('Числа ' + (idx * 10 + 1) + '–' + (idx * 10 + grp.length))
+        : ('Группа #' + (idx + 1) + ' (' + grp.length + ' из ' + chunkSize + ')');
+
+      const itemsListHtml = isOpen
+        ? '<div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:6px;">' +
+            grp.map(it => {
+              const safeW = (it.word || '').replace(/'/g, "\\'");
+              return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; background:rgba(255,255,255,0.04); border-radius:5px;">' +
+                '<div style="cursor:pointer; flex:1; min-width:0;" title="Нажмите, чтобы прослушать" onclick="WordsPage.lang=\'' + this.lang + '\'; WordsPage.speak(\'' + safeW + '\')">' +
+                  '<span style="font-weight:800; color:#fff; font-size:0.95rem;">' + it.word + '</span>' +
+                  '<span style="color:#9ca3af; font-size:0.84rem; margin-left:8px;">— ' + it.mean + '</span>' +
+                  (it.isEdited ? '<span style="font-size:0.7rem; color:#60a5fa; margin-left:6px;">(изменено)</span>' : '') +
+                '</div>' +
+                '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
+                  '<button class="lt-icon-btn" style="padding:3px 7px; font-size:0.74rem;" onclick="WordsPage.lang=\'' + this.lang + '\'; WordsPage.speak(\'' + safeW + '\')">Звук</button>' +
+                  '<button class="lt-arrow-toggle" style="padding:3px 7px;" onclick="VoicePage.openCardItemMenu(this, \'' + it.id + '\')"><span class="lt-arr">▾</span></button>' +
+                '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>'
+        : '';
+
+      return '<div style="background:rgba(10,12,18,0.88); backdrop-filter:blur(14px); border:1px solid rgba(220,38,38,0.4); border-radius:6px; padding:13px 16px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">' +
+          '<div style="cursor:pointer; flex:1;" onclick="VoicePage.toggleGroupExpand(' + idx + ')">' +
+            '<div style="font-size:1rem; font-weight:800; color:#fff;">' + grpTitle + ' <span style="font-size:0.78rem; color:#f87171; margin-left:6px;">' + (isOpen ? '▲ Свернуть' : '▼ Показать список') + '</span></div>' +
+            '<div style="font-size:0.8rem; color:#9ca3af; margin-top:3px;">' + grp.slice(0, 4).map(x => x.mean).join(', ') + (grp.length > 4 ? '...' : '') + '</div>' +
+          '</div>' +
+          '<button class="lt-btn-primary" style="padding:7px 14px; flex-shrink:0;" onclick="VoicePage.startSession(' + idx + ')">Запустить →</button>' +
         '</div>' +
-        '<button class="lt-btn-primary" style="padding:7px 14px;" onclick="VoicePage.startSession(' + idx + ')">Запустить →</button>' +
-      '</div>'
-    ).join('') : '<div style="padding:26px; text-align:center; color:#9ca3af; background:rgba(10,12,18,0.85); border-radius:6px; border:1px solid rgba(255,255,255,0.12);">' +
+        itemsListHtml +
+      '</div>';
+    }).join('') : '<div style="padding:26px; text-align:center; color:#9ca3af; background:rgba(10,12,18,0.85); border-radius:6px; border:1px solid rgba(255,255,255,0.12);">' +
       (this.mode === 'repeat'
         ? 'Пока нет слов для повторения. Отметьте слова в «Базе слов» как «Выучено» или «Повторить позже»!'
         : this.mode === 'custom'
@@ -257,6 +295,73 @@ window.VoicePage = {
         '</div>' +
         '<div style="display:flex; flex-direction:column; gap:10px;">' + groupsHtml + '</div>' +
       '</div>';
+  },
+
+  openCardItemMenu(btn, itemId) {
+    const item = this.getPoolForMode().find(x => x.id === itemId);
+    if (!item) return;
+
+    const actions = [
+      {
+        title: 'Редактировать (для себя)',
+        onClick: () => this.openEditCardModal(item)
+      }
+    ];
+    if (this.mode === 'custom') {
+      actions.push({
+        title: 'Удалить карточку',
+        danger: true,
+        onClick: async () => {
+          const orig = (this.userData.customVoice || []).find(c => c.id === itemId);
+          if (!orig || !AppState.user) return;
+          await window.fbDb.collection('users').doc(AppState.user.uid).update({
+            customVoiceCards: firebase.firestore.FieldValue.arrayRemove(orig)
+          });
+          WordsPage.showToast('Карточка удалена', true);
+          await this.loadUserData();
+          this.renderGroupSelect(document.getElementById('appRoot'));
+        }
+      });
+    }
+    GlassUI.toggleDropdown(btn, actions);
+  },
+
+  openEditCardModal(item) {
+    const old = document.getElementById('ltEditVoiceCardModal');
+    if (old) old.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'ltEditVoiceCardModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div style="width:100%; max-width:440px; background:rgba(12,14,20,0.97); border:1px solid rgba(220,38,38,0.55); border-radius:8px; padding:18px;">' +
+        '<h3 style="margin:0 0 10px 0; font-size:1.05rem;">Редактировать карточку (только для вас)</h3>' +
+        '<label style="display:block; font-size:0.78rem; color:#9ca3af; margin-bottom:4px;">Перевод / задание</label>' +
+        '<input id="ltEvMean" type="text" class="lt-input" style="margin-bottom:10px;" value="' + (item.mean || '').replace(/"/g, '&quot;') + '">' +
+        '<label style="display:block; font-size:0.78rem; color:#9ca3af; margin-bottom:4px;">Слово на изучаемом языке</label>' +
+        '<input id="ltEvWord" type="text" class="lt-input" style="margin-bottom:14px;" value="' + (item.word || '').replace(/"/g, '&quot;') + '">' +
+        '<div style="display:flex; justify-content:flex-end; gap:8px;">' +
+          '<button class="lt-btn-secondary" onclick="document.getElementById(\'ltEditVoiceCardModal\').remove()">Отмена</button>' +
+          '<button class="lt-btn-primary" onclick="VoicePage.saveCardOverride(\'' + item.id + '\')">Сохранить</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+  },
+
+  async saveCardOverride(itemId) {
+    if (!AppState.user || !window.fbDb) return WordsPage.showToast('Войдите в аккаунт', false);
+    const mean = document.getElementById('ltEvMean')?.value.trim();
+    const word = document.getElementById('ltEvWord')?.value.trim();
+    if (!mean || !word) return WordsPage.showToast('Заполните оба поля', false);
+
+    await window.fbDb.collection('users').doc(AppState.user.uid).set({
+      voiceOverrides: { [itemId]: { word, mean } }
+    }, { merge: true });
+
+    document.getElementById('ltEditVoiceCardModal')?.remove();
+    WordsPage.showToast('Изменения сохранены для вашего аккаунта!', true);
+    await this.loadUserData();
+    this.renderGroupSelect(document.getElementById('appRoot'));
   },
 
   openCreateCustomModal() {
