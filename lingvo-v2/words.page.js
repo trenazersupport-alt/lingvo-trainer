@@ -185,12 +185,22 @@ window.WordsPage = {
     const root = document.getElementById('appRoot');
     if (root) this.renderWordList(root);
   },
-  speak(text) {
+   speak(text) {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
-    u.rate = 0.92;
+    const targetLang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
+    u.lang = targetLang;
+    u.rate = 0.9;
+
+    const voices = window.speechSynthesis.getVoices();
+    const prefix = this.lang === 'ko' ? 'ko' : 'en';
+    const langVoices = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+    const bestVoice =
+      langVoices.find(v => /google|natural|neural|online|premium|heami|yuna|aria|jenny|zira/i.test(v.name)) ||
+      langVoices[0];
+    if (bestVoice) u.voice = bestVoice;
+
     window.speechSynthesis.speak(u);
   },
 
