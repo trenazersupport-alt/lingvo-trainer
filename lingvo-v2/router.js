@@ -72,6 +72,7 @@ window.Router = {
     if (page === 'settings' && window.SettingsPage) return SettingsPage.render(root, params);
     if (page === 'words' && window.WordsPage) return WordsPage.render(root, params);
     if (page === 'dictionary' && window.DictionaryPage) return DictionaryPage.render(root, params);
+    if (page === 'grammar' && window.GrammarPage) return GrammarPage.render(root, params);
     if (page === 'hanja' && window.HanjaPage) return HanjaPage.render(root);
     root.innerHTML =
       '<div class="lt-glass-modal" style="max-width:560px; margin:20px auto;">' +
