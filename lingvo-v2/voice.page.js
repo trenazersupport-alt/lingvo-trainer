@@ -1,12 +1,12 @@
 /* --- СТУДИЯ ТРЕНИРОВКИ ГОЛОСА KR / GB (voice.page.js) --- */
 window.VoicePage = {
- window.VoicePage = {
   lang: 'ko',
   mode: null, // 'repeat' | 'categories' | 'alphabet' | 'numbers' | 'custom'
   selectedCat: null,
-    numSystem: null, // 'koNative' | 'koSino'
+  numSystem: null, // 'koNative' | 'koSino'
   expandedGroup: null,
   userData: { repeat: [], learned: [], customVoice: [], overrides: {} },
+  session: null,
   timerId: null,
   recObj: null,
 
