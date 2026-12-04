@@ -526,7 +526,41 @@ window.VoicePage = {
         '</div>' +
       '</div>';
   },
+  handleSpeakClick() {
+    const s = this.session;
+    if (!s || !s.queue.length) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      if (window.WordsPage) WordsPage.showToast('Распознавание речи поддерживается в Chrome или Edge.', false);
+      return;
+    }
 
+    this.stopAudio();
+    const cur = s.queue[0];
+    s.cardState = 'listening';
+    s.timeLeft = 5.0;
+    s.statusText = 'Слушаю... У вас есть 5 секунд';
+    const root = document.getElementById('appRoot');
+    if (root) this.renderTrainer(root);
+
+    const rec = new SR();
+    rec.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    this.recObj = rec;
+
+    let answered = false;
+
+    this.timerId = setInterval(() => {
+      s.timeLeft = Math.max(0, +(s.timeLeft - 0.1).toFixed(1));
+      const bar = document.getElementById('ltVoiceTimerBar');
+      if (bar) bar.style.width = ((s.timeLeft / 5) * 100) + '%';
+      if (s.timeLeft <= 0 && !answered) {
+        answered = true;
+        this.stopAudio();
+        this.processSpeakFail('Время (5 сек) вышло!');
+      }
+    }, 100);
       rec.onresult = (e) => {
       if (answered) return;
       answered = true;
