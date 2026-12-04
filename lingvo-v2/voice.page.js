@@ -445,7 +445,7 @@ window.VoicePage = {
     cur.speakAttempts += 1;
     s.cardState = 'wrong';
     s.revealWord = cur.word;
-    if (window.WordsPage) WordsPage.speak(cur.word);
+    if (window.WordsPage) { WordsPage.lang = this.lang; WordsPage.speak(cur.word); }
 
     if (cur.speakAttempts >= 3) {
       cur.failed = true;
