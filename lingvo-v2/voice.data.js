@@ -101,33 +101,4 @@ window.VoiceDatabase = {
     return { koNative, koSino, en: enNums };
   })()
 };
-    en: [
-      { id: 'v_en_n1', word: 'One', mean: 'Один (1)' },
-      { id: 'v_en_n2', word: 'Two', mean: 'Два (2)' },
-      { id: 'v_en_n3', word: 'Three', mean: 'Три (3)' },
-      { id: 'v_en_n4', word: 'Four', mean: 'Четыре (4)' },
-      { id: 'v_en_n5', word: 'Five', mean: 'Пять (5)' },
-      { id: 'v_en_n6', word: 'Six', mean: 'Шесть (6)' },
-      { id: 'v_en_n7', word: 'Seven', mean: 'Семь (7)' },
-      { id: 'v_en_n8', word: 'Eight', mean: 'Восемь (8)' },
-      { id: 'v_en_n9', word: 'Nine', mean: 'Девять (9)' },
-      { id: 'v_en_n10', word: 'Ten', mean: 'Десять (10)' },
-      { id: 'v_en_n11', word: 'Eleven', mean: 'Одиннадцать (11)' },
-      { id: 'v_en_n12', word: 'Twelve', mean: 'Двенадцать (12)' },
-      { id: 'v_en_n13', word: 'Thirteen', mean: 'Тринадцать (13)' },
-      { id: 'v_en_n14', word: 'Fourteen', mean: 'Четырнадцать (14)' },
-      { id: 'v_en_n15', word: 'Fifteen', mean: 'Пятнадцать (15)' },
-      { id: 'v_en_n16', word: 'Twenty', mean: 'Двадцать (20)' },
-      { id: 'v_en_n17', word: 'Thirty', mean: 'Тридцать (30)' },
-      { id: 'v_en_n18', word: 'Forty', mean: 'Сорок (40)' },
-      { id: 'v_en_n19', word: 'Fifty', mean: 'Пятьдесят (50)' },
-      { id: 'v_en_n20', word: 'Sixty', mean: 'Шестьдесят (60)' },
-      { id: 'v_en_n21', word: 'Seventy', mean: 'Семьдесят (70)' },
-      { id: 'v_en_n22', word: 'Eighteen', mean: 'Восемнадцать (18)' },
-      { id: 'v_en_n23', word: 'Ninety', mean: 'Девяносто (90)' },
-      { id: 'v_en_n24', word: 'Hundred', mean: 'Сто (100)' },
-      { id: 'v_en_n25', word: 'Thousand', mean: 'Тысяча (1 000)' },
-      { id: 'v_en_n26', word: 'Zero', mean: 'Ноль (0)' }
-    ]
-  }
-};
+  
