@@ -380,43 +380,7 @@ window.VoicePage = {
       '</div>';
   },
 
-  handleSpeakClick() {
-    const s = this.session;
-    if (!s || !s.queue.length) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      if (window.WordsPage) WordsPage.showToast('Распознавание речи поддерживается в Chrome или Edge.', false);
-      return;
-    }
-
-    this.stopAudio();
-    const cur = s.queue[0];
-    s.cardState = 'listening';
-    s.timeLeft = 5.0;
-    s.statusText = 'Слушаю... У вас есть 5 секунд';
-    const root = document.getElementById('appRoot');
-    if (root) this.renderTrainer(root);
-
-    const rec = new SR();
-    rec.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    this.recObj = rec;
-
-    let answered = false;
-
-    this.timerId = setInterval(() => {
-      s.timeLeft = Math.max(0, +(s.timeLeft - 0.1).toFixed(1));
-      const bar = document.getElementById('ltVoiceTimerBar');
-      if (bar) bar.style.width = ((s.timeLeft / 5) * 100) + '%';
-      if (s.timeLeft <= 0 && !answered) {
-        answered = true;
-        this.stopAudio();
-        this.processSpeakFail('Время (5 сек) вышло!');
-      }
-    }, 100);
-
-    rec.onresult = (e) => {
+      rec.onresult = (e) => {
       if (answered) return;
       answered = true;
       this.stopAudio();
@@ -424,7 +388,24 @@ window.VoicePage = {
       const said = (e.results?.[0]?.[0]?.transcript || '').trim();
       const cleanExp = cur.word.replace(/[.,!?;:"'()]/g, '').toLowerCase();
       const cleanSaid = said.replace(/[.,!?;:"'()]/g, '').toLowerCase();
-      const isMatch = cleanSaid.length > 0 && (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid));
+
+      const letterAliases = {
+        a: ['a', 'hey', 'ay', 'eh'], b: ['b', 'be', 'bee'], c: ['c', 'see', 'sea'],
+        d: ['d', 'dee'], e: ['e', 'ee'], f: ['f', 'ef', 'eff'], g: ['g', 'gee'],
+        h: ['h', 'aitch', 'age'], i: ['i', 'eye', 'ay'], j: ['j', 'jay'],
+        k: ['k', 'kay', 'okay'], l: ['l', 'el', 'ell'], m: ['m', 'em'],
+        n: ['n', 'en'], o: ['o', 'oh', 'owe'], p: ['p', 'pee', 'pea'],
+        q: ['q', 'queue', 'cue'], r: ['r', 'are', 'ar'], s: ['s', 'ess'],
+        t: ['t', 'tea', 'tee'], u: ['u', 'you', 'ewe'], v: ['v', 'vee'],
+        w: ['w', 'double u', 'double you'], x: ['x', 'ex'], y: ['y', 'why'],
+        z: ['z', 'zee', 'zed']
+      };
+      const aliases = letterAliases[cleanExp] || [];
+      const isMatch = cleanSaid.length > 0 && (
+        cleanSaid === cleanExp ||
+        aliases.includes(cleanSaid) ||
+        (cleanExp.length > 1 && (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid)))
+      );
 
       if (isMatch) {
         s.cardState = 'correct';
@@ -435,17 +416,16 @@ window.VoicePage = {
 
         setTimeout(() => {
           s.queue.shift();
-          s.cardState = 'idle';
-          s.revealWord = '';
-          s.timeLeft = 5.0;
-          s.statusText = 'Нажмите «Говорите» (5 сек) или «Повторить»';
-          if (root) this.renderTrainer(root);
-        }, 1300);
+          if (s.queue.length > 0) {
+            this.handleSpeakClick();
+          } else if (root) {
+            this.renderTrainer(root);
+          }
+        }, 1200);
       } else {
         this.processSpeakFail('Неверно (вы сказали: «' + (said || 'тишина') + '»)');
       }
     };
-
     rec.onerror = () => {
       if (answered) return;
       answered = true;
