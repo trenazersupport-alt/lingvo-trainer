@@ -1,8 +1,10 @@
 /* --- СТУДИЯ ТРЕНИРОВКИ ГОЛОСА KR / GB (voice.page.js) --- */
 window.VoicePage = {
+ window.VoicePage = {
   lang: 'ko',
   mode: null, // 'repeat' | 'categories' | 'alphabet' | 'numbers' | 'custom'
   selectedCat: null,
+  numSystem: null, // 'koNative' | 'koSino'
   userData: { repeat: [], learned: [], customVoice: [] },
   session: null,
   timerId: null,
@@ -14,6 +16,7 @@ window.VoicePage = {
     AppState.selectedLang = this.lang;
     this.mode = params.mode || null;
     this.selectedCat = params.cat || null;
+    this.numSystem = params.numSystem || null;
 
     document.body.classList.remove('theme-ko', 'theme-en');
     document.body.classList.add(this.lang === 'ko' ? 'theme-ko' : 'theme-en');
@@ -24,6 +27,8 @@ window.VoicePage = {
       this.renderModes(root);
     } else if (this.mode === 'categories' && !this.selectedCat) {
       this.renderCategorySelect(root);
+    } else if (this.mode === 'numbers' && this.lang === 'ko' && !this.numSystem) {
+      this.renderNumSystemSelect(root);
     } else {
       this.renderGroupSelect(root);
     }
