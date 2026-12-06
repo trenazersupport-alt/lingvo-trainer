@@ -4,6 +4,7 @@ window.GhostGame = {
   skin: 'green', // 'green' | 'orange' | 'ninja'
   rafId: null,
   paused: false,
+  soundEnabled: true,
   wordsSolved: 0,
   targetObj: null,
   slots: [],
@@ -77,7 +78,8 @@ window.GhostGame = {
         '<div id="ltGhostArena" style="display:none; background:rgba(10,12,18,0.94); backdrop-filter:blur(14px); border:1px solid rgba(220,38,38,0.5); border-radius:8px; padding:14px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
             '<div id="ltGhostHudLeft" style="font-size:0.88rem; font-weight:700; color:#6ee7b7;">Собрано слов: 0</div>' +
-            '<div style="display:flex; gap:6px;">' +
+                        '<div style="display:flex; gap:6px;">' +
+              '<button type="button" id="ltGhostSoundBtn" class="lt-icon-btn" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.toggleSound()">' + (this.soundEnabled ? 'Звук: Вкл' : 'Звук: Выкл') + '</button>' +
               '<button type="button" class="lt-icon-btn" style="padding:4px 10px; font-weight:800;" onclick="GhostGame.togglePause()">|| Пауза</button>' +
               '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.render(document.getElementById(\'appRoot\'), \'' + lang + '\')">Сменить призрака</button>' +
             '</div>' +
@@ -106,7 +108,12 @@ window.GhostGame = {
       if (el) el.style.borderColor = id === skinId ? '#dc2626' : 'rgba(255,255,255,0.12)';
     });
   },
-
+  toggleSound() {
+    this.soundEnabled = !this.soundEnabled;
+    if (!this.soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    const btn = document.getElementById('ltGhostSoundBtn');
+    if (btn) btn.textContent = this.soundEnabled ? 'Звук: Вкл' : 'Звук: Выкл';
+  },
   nextWord() {
     const pool = (window.WordsDatabase?.words?.[this.lang] || []).filter(w => w.word.length >= 2 && w.word.length <= 6);
     const pick = pool[Math.floor(Math.random() * pool.length)] || { word: this.lang === 'ko' ? '친구' : 'CAT', mean: this.lang === 'ko' ? 'Друг' : 'Кошка' };
@@ -278,12 +285,14 @@ window.GhostGame = {
           this.flashTimer = 10;
           this.updateSlotsHud();
 
-          if (this.filled.every(Boolean)) {
+                   if (this.filled.every(Boolean)) {
             this.wordsSolved += 1;
             this.speed = Math.min(7.2, this.speed + 0.2);
             if (window.WordsPage) {
-              WordsPage.lang = this.lang;
-              WordsPage.speak(this.targetObj.word);
+              if (this.soundEnabled) {
+                WordsPage.lang = this.lang;
+                WordsPage.speak(this.targetObj.word);
+              }
               WordsPage.showToast('Слово собрано: ' + this.targetObj.word + ' (+15 XP)!', true);
             }
             if (AppState.user && window.fbDb) {
@@ -292,6 +301,9 @@ window.GhostGame = {
               }).catch(() => {});
             }
             this.nextWord();
+          } else if (this.soundEnabled && window.WordsPage) {
+            WordsPage.lang = this.lang;
+            WordsPage.speak(b.char);
           }
         } else {
           this.flashColor = 'rgba(239,68,68,0.28)';
