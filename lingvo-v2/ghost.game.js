@@ -4,8 +4,6 @@ window.GhostGame = {
   skin: 'green', // 'green' | 'orange' | 'ninja'
   rafId: null,
   paused: false,
-  gameOver: false,
-  lives: 3,
   wordsSolved: 0,
   targetObj: null,
   slots: [],
@@ -14,9 +12,34 @@ window.GhostGame = {
   obstacles: [],
   orbs: [],
   frame: 0,
-  speed: 4.4,
+  nextSpawnFrame: 50,
+  speed: 4.3,
   flashColor: '',
   flashTimer: 0,
+
+  splitToLetters(word, lang) {
+    const clean = (word || '').replace(/\s+/g, '');
+    if (lang !== 'ko') return Array.from(clean.toUpperCase());
+
+    const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    const JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+    const JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+    const letters = [];
+    for (const ch of clean) {
+      const code = ch.charCodeAt(0) - 0xAC00;
+      if (code >= 0 && code <= 11171) {
+        const c = Math.floor(code / 588);
+        const j = Math.floor((code % 588) / 28);
+        const f = code % 28;
+        letters.push(CHO[c], JUNG[j]);
+        if (f > 0) letters.push(JONG[f]);
+      } else {
+        letters.push(ch);
+      }
+    }
+    return letters;
+  },
 
   render(root, lang = 'ko') {
     this.stop();
@@ -32,7 +55,7 @@ window.GhostGame = {
         '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.5); border-radius:6px;">' +
           '<div>' +
             '<h2 style="font-size:1.12rem; margin:0;">Призрачный забег (' + (lang === 'ko' ? 'KR' : 'GB') + ')</h2>' +
-            '<div style="font-size:0.78rem; color:#9ca3af; margin-top:2px;">Прыгай (Пробел / ↑ / Клик) и собирай нужные буквы в слоты</div>' +
+            '<div style="font-size:0.78rem; color:#9ca3af; margin-top:2px;">Прыгай (Пробел / ↑ / Клик) и собирай слово по буквам</div>' +
           '</div>' +
           '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="GamesPage.render(document.getElementById(\'appRoot\'), { lang: \'' + lang + '\' })">← К играм</button>' +
         '</div>' +
@@ -53,7 +76,7 @@ window.GhostGame = {
 
         '<div id="ltGhostArena" style="display:none; background:rgba(10,12,18,0.94); backdrop-filter:blur(14px); border:1px solid rgba(220,38,38,0.5); border-radius:8px; padding:14px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
-            '<div id="ltGhostHudLeft" style="font-size:0.88rem; font-weight:700; color:#fff;">Жизни: ❤️❤️❤️ • Собрано слов: 0</div>' +
+            '<div id="ltGhostHudLeft" style="font-size:0.88rem; font-weight:700; color:#6ee7b7;">Собрано слов: 0</div>' +
             '<div style="display:flex; gap:6px;">' +
               '<button type="button" class="lt-icon-btn" style="padding:4px 10px; font-weight:800;" onclick="GhostGame.togglePause()">|| Пауза</button>' +
               '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.render(document.getElementById(\'appRoot\'), \'' + lang + '\')">Сменить призрака</button>' +
@@ -62,10 +85,10 @@ window.GhostGame = {
 
           '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:10px 14px; margin-bottom:10px;">' +
             '<div>' +
-              '<div style="font-size:0.72rem; color:#9ca3af; text-transform:uppercase;">Соберите слово:</div>' +
+              '<div style="font-size:0.72rem; color:#9ca3af; text-transform:uppercase;">Соберите слово по буквам:</div>' +
               '<div id="ltGhostTargetMean" style="font-size:1.05rem; font-weight:800; color:#fcd34d;">—</div>' +
             '</div>' +
-            '<div id="ltGhostSlots" style="display:flex; gap:6px; flex-wrap:wrap;"></div>' +
+            '<div id="ltGhostSlots" style="display:flex; gap:5px; flex-wrap:wrap;"></div>' +
           '</div>' +
 
           '<div style="position:relative; width:100%; border-radius:6px; overflow:hidden; border:1px solid rgba(255,255,255,0.14);">' +
@@ -85,11 +108,10 @@ window.GhostGame = {
   },
 
   nextWord() {
-    const pool = (window.WordsDatabase?.words?.[this.lang] || []).filter(w => w.word.length >= 2 && w.word.length <= 7);
+    const pool = (window.WordsDatabase?.words?.[this.lang] || []).filter(w => w.word.length >= 2 && w.word.length <= 6);
     const pick = pool[Math.floor(Math.random() * pool.length)] || { word: this.lang === 'ko' ? '친구' : 'CAT', mean: this.lang === 'ko' ? 'Друг' : 'Кошка' };
-    const cleanWord = pick.word.replace(/\s+/g, '').toUpperCase();
-    this.targetObj = { word: cleanWord, mean: pick.mean };
-    this.slots = Array.from(cleanWord);
+    this.targetObj = { word: pick.word, mean: pick.mean };
+    this.slots = this.splitToLetters(pick.word, this.lang);
     this.filled = this.slots.map(() => false);
     this.updateSlotsHud();
   },
@@ -99,13 +121,10 @@ window.GhostGame = {
     const slotsEl = document.getElementById('ltGhostSlots');
     const hudEl = document.getElementById('ltGhostHudLeft');
     if (meanEl && this.targetObj) meanEl.textContent = this.targetObj.mean;
-    if (hudEl) {
-      const hearts = '❤️'.repeat(Math.max(0, this.lives)) + '🖤'.repeat(Math.max(0, 3 - this.lives));
-      hudEl.textContent = 'Жизни: ' + hearts + ' • Собрано слов: ' + this.wordsSolved;
-    }
+    if (hudEl) hudEl.textContent = 'Собрано слов: ' + this.wordsSolved;
     if (slotsEl) {
       slotsEl.innerHTML = this.slots.map((ch, i) =>
-        '<span style="min-width:32px; height:34px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-weight:800; font-size:1rem; border:1px solid ' +
+        '<span style="min-width:28px; height:32px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-weight:800; font-size:0.95rem; border:1px solid ' +
           (this.filled[i] ? '#10b981' : 'rgba(220,38,38,0.55)') + '; background:' +
           (this.filled[i] ? 'rgba(16,185,129,0.22)' : 'rgba(0,0,0,0.45)') + '; color:' +
           (this.filled[i] ? '#6ee7b7' : '#9ca3af') + ';">' + (this.filled[i] ? ch : '_') + '</span>'
@@ -122,11 +141,10 @@ window.GhostGame = {
     if (ov) ov.style.display = 'none';
 
     this.paused = false;
-    this.gameOver = false;
-    this.lives = 3;
     this.wordsSolved = 0;
     this.frame = 0;
-    this.speed = 4.4;
+    this.nextSpawnFrame = 45;
+    this.speed = 4.3;
     this.obstacles = [];
     this.orbs = [];
     this.player = { x: 64, y: 172, w: 32, h: 36, vy: 0, grounded: true };
@@ -134,7 +152,7 @@ window.GhostGame = {
     this.nextWord();
 
     const jumpFn = () => {
-      if (this.paused || this.gameOver) return;
+      if (this.paused) return;
       if (this.player && this.player.grounded) {
         this.player.vy = -11.4;
         this.player.grounded = false;
@@ -148,7 +166,7 @@ window.GhostGame = {
       }
     };
     this._visHandler = () => {
-      if (document.hidden && !this.paused && !this.gameOver) this.togglePause();
+      if (document.hidden && !this.paused) this.togglePause();
     };
 
     window.addEventListener('keydown', this._keyHandler);
@@ -159,7 +177,7 @@ window.GhostGame = {
     const loop = () => {
       this.update();
       this.draw();
-      if (!this.gameOver) this.rafId = requestAnimationFrame(loop);
+      this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
   },
@@ -180,7 +198,6 @@ window.GhostGame = {
   },
 
   togglePause() {
-    if (this.gameOver) return;
     this.paused = !this.paused;
     const ov = document.getElementById('ltGhostOverlay');
     if (!ov) return;
@@ -195,25 +212,30 @@ window.GhostGame = {
   },
 
   spawnEntities() {
-    if (this.frame % 95 === 0) {
+    if (this.frame < this.nextSpawnFrame) return;
+
+    /* Спавним ЛИБО шип, ЛИБО одну букву — никогда одновременно в одном месте */
+    const spawnSpike = Math.random() < 0.35;
+    if (spawnSpike) {
       this.obstacles.push({ x: 700, y: 184, w: 22, h: 24 });
-    }
-    if (this.frame % 68 === 34 && this.slots.length) {
+      this.nextSpawnFrame = this.frame + 75;
+    } else if (this.slots.length) {
       const missing = this.slots.filter((_, i) => !this.filled[i]);
       const fakePool = this.lang === 'ko'
-        ? ['가', '나', '다', '라', '마', '바', '사', '아', '자', '하', '고', '수', '문']
-        : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T'];
-      const wantGood = Math.random() < 0.65 && missing.length > 0;
+        ? ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','ㅏ','ㅓ','ㅗ','ㅜ','ㅡ','ㅣ']
+        : ['A','B','C','D','E','F','G','H','K','L','M','N','O','P','R','S','T','U','W'];
+      const wantGood = Math.random() < 0.68 && missing.length > 0;
       const char = wantGood
         ? missing[Math.floor(Math.random() * missing.length)]
         : fakePool[Math.floor(Math.random() * fakePool.length)];
-      const orbY = Math.random() < 0.55 ? 112 : 164;
+      const orbY = Math.random() < 0.5 ? 114 : 168;
       this.orbs.push({ x: 700, y: orbY, r: 16, char });
+      this.nextSpawnFrame = this.frame + 68;
     }
   },
 
   update() {
-    if (this.paused || this.gameOver) return;
+    if (this.paused) return;
     this.frame += 1;
     if (this.flashTimer > 0) this.flashTimer -= 1;
 
@@ -238,7 +260,8 @@ window.GhostGame = {
       const o = this.obstacles[i];
       if (p.x + 6 < o.x + o.w && p.x + p.w - 6 > o.x && p.y + p.h - 4 > o.y) {
         this.obstacles.splice(i, 1);
-        this.loseLife();
+        this.flashColor = 'rgba(239,68,68,0.28)';
+        this.flashTimer = 14;
       }
     }
 
@@ -257,7 +280,7 @@ window.GhostGame = {
 
           if (this.filled.every(Boolean)) {
             this.wordsSolved += 1;
-            this.speed = Math.min(7.5, this.speed + 0.25);
+            this.speed = Math.min(7.2, this.speed + 0.2);
             if (window.WordsPage) {
               WordsPage.lang = this.lang;
               WordsPage.speak(this.targetObj.word);
@@ -271,27 +294,9 @@ window.GhostGame = {
             this.nextWord();
           }
         } else {
-          this.loseLife();
+          this.flashColor = 'rgba(239,68,68,0.28)';
+          this.flashTimer = 14;
         }
-      }
-    }
-  },
-
-  loseLife() {
-    this.lives -= 1;
-    this.flashColor = 'rgba(239,68,68,0.28)';
-    this.flashTimer = 14;
-    this.updateSlotsHud();
-
-    if (this.lives <= 0) {
-      this.gameOver = true;
-      const ov = document.getElementById('ltGhostOverlay');
-      if (ov) {
-        ov.style.display = 'flex';
-        ov.innerHTML =
-          '<div style="font-size:1.3rem; font-weight:800; color:#f87171; margin-bottom:6px;">Забег окончен!</div>' +
-          '<div style="font-size:0.9rem; color:#e5e7eb; margin-bottom:14px;">Собрано слов: ' + this.wordsSolved + ' (+' + (this.wordsSolved * 15) + ' XP)</div>' +
-          '<button class="lt-btn-primary" style="padding:8px 18px;" onclick="GhostGame.start()">Сыграть снова</button>';
       }
     }
   },
@@ -368,3 +373,4 @@ window.GhostGame = {
     });
   }
 };
+
