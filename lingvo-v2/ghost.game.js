@@ -301,13 +301,16 @@ window.GhostGame = {
         '<button type="button" class="lt-icon-btn" style="padding:2px 8px; font-size:0.75rem; margin-left:8px; vertical-align:middle;" onclick="WordsPage.lang=\'' + this.lang + '\'; WordsPage.speak(\'' + safeW + '\')">Звук</button>';
     }
     if (hudEl) hudEl.textContent = 'Уровень ' + (this.levelIdx + 1) + ' • Собрано: ' + this.wordsSolved + ' из ' + this.totalInRun;
-    if (slotsEl) {
-      slotsEl.innerHTML = this.slots.map((ch, i) =>
-        '<span style="min-width:28px; height:32px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-weight:800; font-size:0.95rem; border:1px solid ' +
-          (this.filled[i] ? '#10b981' : 'rgba(220,38,38,0.55)') + '; background:' +
-          (this.filled[i] ? 'rgba(16,185,129,0.22)' : 'rgba(0,0,0,0.45)') + '; color:' +
-          (this.filled[i] ? '#6ee7b7' : '#9ca3af') + ';">' + (this.filled[i] ? ch : '_') + '</span>'
-      ).join('');
+       if (slotsEl) {
+      const nextIdx = this.filled.indexOf(false);
+      slotsEl.innerHTML = this.slots.map((ch, i) => {
+        const isDone = this.filled[i];
+        const isNext = i === nextIdx;
+        const border = isDone ? '#10b981' : isNext ? '#fcd34d' : 'rgba(220,38,38,0.45)';
+        const bg = isDone ? 'rgba(16,185,129,0.22)' : isNext ? 'rgba(252,211,77,0.12)' : 'rgba(0,0,0,0.45)';
+        const color = isDone ? '#6ee7b7' : isNext ? '#fcd34d' : '#9ca3af';
+        return '<span style="min-width:28px; height:32px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-weight:800; font-size:0.95rem; border:1px solid ' + border + '; background:' + bg + '; color:' + color + ';">' + (isDone ? ch : '_') + '</span>';
+      }).join('');
     }
   },
 
@@ -444,13 +447,14 @@ window.GhostGame = {
       this.obstacles.push({ x: 700, y: 184, w: 22, h: 24 });
       this.nextSpawnFrame = this.frame + 75;
     } else if (this.slots.length) {
-      const missing = this.slots.filter((_, i) => !this.filled[i]);
+           const nextIdx = this.filled.indexOf(false);
+      const nextChar = nextIdx !== -1 ? this.slots[nextIdx] : '';
       const fakePool = this.lang === 'ko'
         ? ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','ㅏ','ㅓ','ㅗ','ㅜ','ㅡ','ㅣ']
         : ['A','B','C','D','E','F','G','H','K','L','M','N','O','P','R','S','T','U','W'];
-      const wantGood = Math.random() < 0.68 && missing.length > 0;
+      const wantGood = Math.random() < 0.65 && nextChar;
       const char = wantGood
-        ? missing[Math.floor(Math.random() * missing.length)]
+        ? nextChar
         : fakePool[Math.floor(Math.random() * fakePool.length)];
       const orbY = Math.random() < 0.5 ? 114 : 168;
       this.orbs.push({ x: 700, y: orbY, r: 16, char });
@@ -494,9 +498,10 @@ window.GhostGame = {
       const dx = (p.x + p.w / 2) - b.x;
       const dy = (p.y + p.h / 2) - b.y;
       if (Math.hypot(dx, dy) < b.r + 16) {
-        this.orbs.splice(i, 1);
-        const slotIdx = this.slots.findIndex((ch, idx) => ch === b.char && !this.filled[idx]);
-        if (slotIdx !== -1) {
+      this.orbs.splice(i, 1);
+      const nextIdx = this.filled.indexOf(false);
+      const slotIdx = (nextIdx !== -1 && this.slots[nextIdx] === b.char) ? nextIdx : -1;
+      if (slotIdx !== -1) {
           this.filled[slotIdx] = true;
           this.flashColor = 'rgba(16,185,129,0.22)';
           this.flashTimer = 10;
