@@ -127,7 +127,13 @@ window.GhostGame = {
     const meanEl = document.getElementById('ltGhostTargetMean');
     const slotsEl = document.getElementById('ltGhostSlots');
     const hudEl = document.getElementById('ltGhostHudLeft');
-    if (meanEl && this.targetObj) meanEl.textContent = this.targetObj.mean;
+    if (meanEl && this.targetObj) {
+    const safeW = (this.targetObj.word || '').replace(/'/g, "\\'");
+    meanEl.innerHTML =
+        '<span>' + this.targetObj.mean + '</span>' +
+        '<span style="color:#fff; margin-left:10px; padding:2px 8px; background:rgba(220,38,38,0.22); border:1px solid rgba(220,38,38,0.5); border-radius:5px; font-size:1.1rem;">' + this.targetObj.word + '</span>' +
+        '<button type="button" class="lt-icon-btn" style="padding:2px 8px; font-size:0.75rem; margin-left:8px; vertical-align:middle;" onclick="WordsPage.lang=\'' + this.lang + '\'; WordsPage.speak(\'' + safeW + '\')">Звук</button>';
+    }
     if (hudEl) hudEl.textContent = 'Собрано слов: ' + this.wordsSolved;
     if (slotsEl) {
       slotsEl.innerHTML = this.slots.map((ch, i) =>
