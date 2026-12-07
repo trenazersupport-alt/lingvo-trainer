@@ -319,7 +319,7 @@ window.GhostGame = {
   },
 
   start(levelIdx = 0) {
-    this.stop();
+       this.stop();
     const levels = this.getLevels();
     const chosen = levels[levelIdx] || levels[0] || [];
     if (!chosen.length) return;
