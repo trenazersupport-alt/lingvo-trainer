@@ -48,7 +48,7 @@ window.GamesPage = {
     if (root) this.render(root, { lang: newLang, view: 'menu' });
   },
 
-  renderMenu(root) {
+   renderMenu(root) {
     const isKo = this.lang === 'ko';
     const switcherHtml =
       '<div style="display:inline-flex; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.14); border-radius:6px; padding:3px; gap:3px;">' +
@@ -70,23 +70,63 @@ window.GamesPage = {
 
         '<div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-weight:700; margin-bottom:8px;">Обучение в игровой форме</div>' +
         '<div style="display:flex; flex-direction:column; gap:10px;">' +
-          '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.42); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="GamesPage.openQuizModes()">' +
-            '<div>' +
+          '<div class="lt-glass-drop-item" style="position:relative; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.42); padding:16px 18px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; cursor:pointer;" onclick="GamesPage.openQuizModes()">' +
+            '<div style="flex:1;">' +
               '<div class="lt-glass-drop-title" style="font-size:1.05rem;">Вопрос — ответ</div>' +
               '<div class="lt-glass-drop-sub" style="margin-top:4px;">Серии по 13 вопросов на основе изученной лексики и грамматики (+5 XP за ответ)</div>' +
+              '<span style="display:inline-block; margin-top:8px; font-size:0.74rem; font-weight:700; color:#fca5a5; background:rgba(220,38,38,0.16); border:1px solid rgba(220,38,38,0.45); padding:3px 9px; border-radius:4px;">13 вопросов</span>' +
             '</div>' +
-            '<span style="font-size:0.76rem; font-weight:700; color:#fca5a5; background:rgba(220,38,38,0.16); border:1px solid rgba(220,38,38,0.45); padding:4px 10px; border-radius:4px; white-space:nowrap;">13 вопросов</span>' +
-          '</button>' +
+            '<button type="button" class="lt-icon-btn" style="padding:4px 9px; font-size:0.74rem; color:#fcd34d; border-color:rgba(252,211,77,0.4); flex-shrink:0;" onclick="event.stopPropagation(); GamesPage.openRulesModal(\'quiz\')">? Правила</button>' +
+          '</div>' +
 
-          '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.42); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="GamesPage.openGhostGame()">' +
-            '<div>' +
+          '<div class="lt-glass-drop-item" style="position:relative; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.42); padding:16px 18px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; cursor:pointer;" onclick="GamesPage.openGhostGame()">' +
+            '<div style="flex:1;">' +
               '<div class="lt-glass-drop-title" style="font-size:1.05rem;">Призрачный забег (Ghost Runner)</div>' +
-              '<div class="lt-glass-drop-sub" style="margin-top:4px;">Аркадный забег с привидениями: перепрыгивай препятствия и собирай буквы в слово (+15 XP)</div>' +
+              '<div class="lt-glass-drop-sub" style="margin-top:4px;">Аркадный забег с привидениями: перепрыгивай препятствия и собирай буквы по порядку (+15 XP)</div>' +
+              '<span style="display:inline-block; margin-top:8px; font-size:0.74rem; font-weight:700; color:#6ee7b7; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); padding:3px 9px; border-radius:4px;">Аркада</span>' +
             '</div>' +
-            '<span style="font-size:0.76rem; font-weight:700; color:#6ee7b7; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); padding:4px 10px; border-radius:4px; white-space:nowrap;">Аркада</span>' +
-          '</button>' +
+            '<button type="button" class="lt-icon-btn" style="padding:4px 9px; font-size:0.74rem; color:#fcd34d; border-color:rgba(252,211,77,0.4); flex-shrink:0;" onclick="event.stopPropagation(); GamesPage.openRulesModal(\'ghost\')">? Правила</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
+  },
+
+  openRulesModal(type) {
+    const old = document.getElementById('ltGameRulesModal');
+    if (old) old.remove();
+
+    const isQuiz = type === 'quiz';
+    const title = isQuiz ? 'Правила: Вопрос — ответ' : 'Правила и ранги: Призрачный забег';
+    const bodyHtml = isQuiz
+      ? '<div style="font-size:0.86rem; color:#d1d5db; line-height:1.55; text-align:left;">' +
+          '<p style="margin:0 0 10px 0;">В каждом раунде — <b>13 вопросов</b> с 4 вариантами ответа. За каждый верный ответ начисляется <b>+5 XP</b>.</p>' +
+          '<div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:6px; padding:10px 12px;">' +
+            '<div style="font-weight:700; color:#fcd34d; margin-bottom:6px;">Очки в общий рейтинг за пройденный раунд:</div>' +
+            '<div>• По пройденному материалу — <b style="color:#6ee7b7;">+6 рейтинг</b></div>' +
+            '<div>• Проверка грамматики и правил — <b style="color:#6ee7b7;">+13 рейтинг</b></div>' +
+            '<div>• Карточки по категориям — <b style="color:#6ee7b7;">+13 рейтинг</b></div>' +
+          '</div>' +
+        '</div>'
+      : '<div style="font-size:0.86rem; color:#d1d5db; line-height:1.55; text-align:left;">' +
+          '<p style="margin:0 0 10px 0;">Перепрыгивайте шипы и собирайте буквы слова <b>строго по порядку</b>. Игра не прерывается при ошибках — уровень продолжается до полной сборки всех слов.</p>' +
+          '<div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:6px; padding:10px 12px;">' +
+            '<div style="font-weight:700; color:#fcd34d; margin-bottom:6px;">Ранги игрока и награда в рейтинг за уровень:</div>' +
+            '<div>• <b style="color:#34d399;">Титан</b> (до 3 ошибок за уровень) — <b style="color:#fcd34d;">+26 рейтинг</b></div>' +
+            '<div>• <b style="color:#60a5fa;">Чемпион</b> (от 4 до 12 ошибок) — <b style="color:#fcd34d;">+13 рейтинг</b></div>' +
+            '<div>• <b style="color:#f87171;">Претендент</b> (13 и более ошибок) — <b style="color:#fcd34d;">+3 рейтинг</b></div>' +
+          '</div>' +
+        '</div>';
+
+    const modal = document.createElement('div');
+    modal.id = 'ltGameRulesModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div style="width:100%; max-width:460px; background:rgba(14,16,23,0.97); border:1px solid rgba(220,38,38,0.55); border-radius:10px; padding:20px; text-align:center;">' +
+        '<h3 style="margin:0 0 12px 0; font-size:1.1rem; color:#fff;">' + title + '</h3>' +
+        bodyHtml +
+        '<button type="button" class="lt-btn-primary" style="margin-top:16px; padding:8px 22px;" onclick="document.getElementById(\'ltGameRulesModal\').remove()">Понятно</button>' +
+      '</div>';
+    document.body.appendChild(modal);
   },
 
     openGhostGame() {
@@ -159,9 +199,10 @@ window.GamesPage = {
     return questions.sort(() => Math.random() - 0.5).slice(0, 13);
   },
 
-  renderQuizModes(root) {
+   renderQuizModes(root) {
     const cats = window.WordsDatabase?.categories || [];
     const learnedCount = [...new Set([...this.userData.learned, ...this.userData.repeat])].length;
+    const badgeStyle = 'font-size:0.74rem; font-weight:800; color:#fcd34d; background:rgba(252,211,77,0.12); border:1px solid rgba(252,211,77,0.4); padding:3px 8px; border-radius:4px; white-space:nowrap;';
 
     root.innerHTML =
       '<div style="width:100%; max-width:680px; margin:0 auto;">' +
@@ -172,32 +213,32 @@ window.GamesPage = {
 
         '<div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-weight:700; margin-bottom:8px;">Адаптивные режимы (по 13 вопросов)</div>' +
         '<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;">' +
-          '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); border:1px solid rgba(220,38,38,0.45); padding:14px 16px; display:flex; justify-content:space-between; align-items:center;" onclick="GamesPage.startQuiz(\'learned\')">' +
+          '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); border:1px solid rgba(220,38,38,0.45); padding:14px 16px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;" onclick="GamesPage.startQuiz(\'learned\')">' +
             '<div>' +
               '<div class="lt-glass-drop-title">По пройденному материалу</div>' +
               '<div class="lt-glass-drop-sub">Слова из вашего прогресса (' + learnedCount + ') и пройденные уроки грамматики</div>' +
             '</div>' +
-            '<span style="font-size:0.78rem; color:#6ee7b7; font-weight:700;">Старт →</span>' +
+            '<span style="' + badgeStyle + '">+6 рейтинг</span>' +
           '</button>' +
 
-          '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); border:1px solid rgba(255,255,255,0.16); padding:14px 16px; display:flex; justify-content:space-between; align-items:center;" onclick="GamesPage.startQuiz(\'grammar\')">' +
+          '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); border:1px solid rgba(255,255,255,0.16); padding:14px 16px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;" onclick="GamesPage.startQuiz(\'grammar\')">' +
             '<div>' +
               '<div class="lt-glass-drop-title">Проверка грамматики и правил</div>' +
               '<div class="lt-glass-drop-sub">Вопросы по алфавиту, числам, частицам и временам</div>' +
             '</div>' +
-            '<span style="font-size:0.78rem; color:#fcd34d; font-weight:700;">Старт →</span>' +
+            '<span style="' + badgeStyle + '">+13 рейтинг</span>' +
           '</button>' +
         '</div>' +
 
         '<div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-weight:700; margin-bottom:8px;">Карточки по категориям</div>' +
         '<div style="display:flex; flex-direction:column; gap:8px;">' +
           cats.map(c =>
-            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.84); border:1px solid rgba(255,255,255,0.14); padding:12px 16px; display:flex; justify-content:space-between; align-items:center;" onclick="GamesPage.startQuiz(\'category\', \'' + c.id + '\')">' +
+            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.84); border:1px solid rgba(255,255,255,0.14); padding:12px 16px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;" onclick="GamesPage.startQuiz(\'category\', \'' + c.id + '\')">' +
               '<div>' +
                 '<div class="lt-glass-drop-title">' + c.title + '</div>' +
                 '<div class="lt-glass-drop-sub">' + c.desc + '</div>' +
               '</div>' +
-              '<span style="font-size:0.76rem; color:#9ca3af;">13 вопр. →</span>' +
+              '<span style="' + badgeStyle + '">+13 рейтинг</span>' +
             '</button>'
           ).join('') +
         '</div>' +
@@ -246,13 +287,20 @@ window.GamesPage = {
     const qz = this.quiz;
     if (!qz) return;
 
-    if (qz.index >= qz.questions.length) {
+       if (qz.index >= qz.questions.length) {
       this.cleanupEvents();
+      const ratingGain = qz.sourceType === 'learned' ? 6 : 13;
+      if (AppState.user && window.fbDb) {
+        window.fbDb.collection('users').doc(AppState.user.uid).set({
+          ratingPoints: firebase.firestore.FieldValue.increment(ratingGain)
+        }, { merge: true }).catch(() => {});
+      }
+
       root.innerHTML =
         '<div style="width:100%; max-width:520px; margin:24px auto; background:rgba(12,14,20,0.94); backdrop-filter:blur(14px); border:1px solid #10b981; border-radius:8px; padding:26px 22px; text-align:center;">' +
           '<div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:1px; color:#6ee7b7; font-weight:700; margin-bottom:8px;">Раунд завершён!</div>' +
           '<h2 style="font-size:1.35rem; margin:0 0 10px 0;">Верных ответов: ' + qz.score + ' из ' + qz.questions.length + '</h2>' +
-          '<div style="font-size:0.88rem; color:#fcd34d; margin-bottom:18px;">Заработано за раунд: +' + (qz.score * 5) + ' XP</div>' +
+          '<div style="font-size:0.9rem; color:#fcd34d; margin-bottom:18px;">Опыт: +' + (qz.score * 5) + ' XP • Рейтинг: <b>+' + ratingGain + '</b></div>' +
           '<div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">' +
             '<button class="lt-btn-primary" style="padding:8px 16px;" onclick="GamesPage.startQuiz(\'' + qz.sourceType + '\', ' + (qz.catId ? '\'' + qz.catId + '\'' : 'null') + ')">Сыграть ещё раз</button>' +
             '<button class="lt-btn-secondary" style="padding:8px 16px;" onclick="GamesPage.openQuizModes()">К выбору тем</button>' +
