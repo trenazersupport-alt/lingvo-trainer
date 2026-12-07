@@ -184,10 +184,11 @@ window.GhostGame = {
       }
     };
 
-    this._keyHandler = (e) => {
+        this._keyHandler = (e) => {
       if (e.code === 'Space' || e.code === 'ArrowUp') {
         e.preventDefault();
-        jumpFn();
+        if (this.paused) this.beginRun();
+        else jumpFn();
       }
     };
     this._visHandler = () => {
@@ -198,6 +199,7 @@ window.GhostGame = {
     document.addEventListener('visibilitychange', this._visHandler);
     const canvas = document.getElementById('ltGhostCanvas');
     if (canvas) canvas.onclick = jumpFn;
+    if (ov) ov.onclick = () => this.beginRun();
 
     const loop = () => {
       this.update();
