@@ -144,16 +144,20 @@ window.GhostGame = {
       ).join('');
     }
   },
-  start() {
+    beginRun() {
+    this.paused = false;
+    const ov = document.getElementById('ltGhostOverlay');
+    if (ov) ov.style.display = 'none';
+  },
+   start() {
     this.stop();
     const lobby = document.getElementById('ltGhostLobby');
     const arena = document.getElementById('ltGhostArena');
     const ov = document.getElementById('ltGhostOverlay');
     if (lobby) lobby.style.display = 'none';
     if (arena) arena.style.display = 'block';
-    if (ov) ov.style.display = 'none';
 
-    this.paused = false;
+    this.paused = true;
     this.wordsSolved = 0;
     this.frame = 0;
     this.nextSpawnFrame = 45;
@@ -163,7 +167,15 @@ window.GhostGame = {
     this.player = { x: 64, y: 172, w: 32, h: 36, vy: 0, grounded: true };
 
     this.nextWord();
+    this.draw();
 
+    if (ov) {
+      ov.style.display = 'flex';
+      ov.innerHTML =
+        '<div style="font-size:1.2rem; font-weight:800; color:#fff; margin-bottom:6px;">Призрак готов к старту!</div>' +
+        '<div style="font-size:0.84rem; color:#9ca3af; margin-bottom:14px;">Собирайте буквы слова сверху • Прыжок: Пробел, ↑ или клик</div>' +
+        '<button class="lt-btn-primary" style="padding:9px 22px; font-size:0.95rem;" onclick="GhostGame.beginRun()">Начать забег</button>';
+    }
     const jumpFn = () => {
       if (this.paused) return;
       if (this.player && this.player.grounded) {
