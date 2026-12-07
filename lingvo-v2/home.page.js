@@ -67,7 +67,6 @@ window.HomePage = {
 
     const practiceItems = [
       { title: 'Игры', desc: 'Вопрос-ответ и аркадный призрачный забег (+15 XP)', onClick: "Router.go('games', { lang: '" + lang + "' })" },
-      { title: 'Игры', desc: 'Вопрос-ответ и аркадный призрачный забег (+15 XP)', onClick: "Router.go('games', { lang: '" + lang + "' })" },
       { title: 'Аудио-книги', desc: 'Тренировка восприятия на слух' },
       { title: 'Видеоразборы', desc: 'Скоро', soon: true },
       { title: 'Чаты и ИИ-помощник', desc: 'Практика диалогов и разбор ошибок' },
