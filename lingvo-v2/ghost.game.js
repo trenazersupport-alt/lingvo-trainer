@@ -254,8 +254,22 @@ window.GhostGame = {
     }
   },
 
-   start() {
+    beginRun() {
+    this.paused = false;
+    const ov = document.getElementById('ltGhostOverlay');
+    if (ov) ov.style.display = 'none';
+  },
+
+  start(levelIdx = 0) {
     this.stop();
+    const levels = this.getLevels();
+    const chosen = levels[levelIdx] || levels[0] || [];
+    if (!chosen.length) return;
+
+    this.levelIdx = levelIdx;
+    this.wordQueue = chosen.slice().sort(() => Math.random() - 0.5);
+    this.totalInRun = this.wordQueue.length;
+
     const lobby = document.getElementById('ltGhostLobby');
     const arena = document.getElementById('ltGhostArena');
     const ov = document.getElementById('ltGhostOverlay');
@@ -273,7 +287,6 @@ window.GhostGame = {
 
     this.nextWord();
     this.draw();
-
     if (ov) {
       ov.style.display = 'flex';
       ov.innerHTML =
