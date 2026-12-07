@@ -268,16 +268,37 @@ window.GhostGame = {
   },
 
   nextWord() {
-    if (!this.wordQueue.length) {
+      if (!this.wordQueue.length) {
       this.paused = true;
       this.stop();
+
+      let rankName = 'Претендент';
+      let rankColor = '#f87171';
+      let ratingGain = 3;
+      if (this.mistakesCount <= 3) {
+        rankName = 'Титан';
+        rankColor = '#34d399';
+        ratingGain = 26;
+      } else if (this.mistakesCount <= 12) {
+        rankName = 'Чемпион';
+        rankColor = '#60a5fa';
+        ratingGain = 13;
+      }
+
+      if (AppState.user && window.fbDb) {
+        window.fbDb.collection('users').doc(AppState.user.uid).set({
+          ratingPoints: firebase.firestore.FieldValue.increment(ratingGain)
+        }, { merge: true }).catch(() => {});
+      }
+
       const ov = document.getElementById('ltGhostOverlay');
       if (ov) {
         ov.style.display = 'flex';
         ov.innerHTML =
-          '<div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:1px; color:#6ee7b7; font-weight:700; margin-bottom:6px;">Уровень ' + (this.levelIdx + 1) + ' пройден!</div>' +
-          '<div style="font-size:1.3rem; font-weight:800; color:#fff; margin-bottom:6px;">Собрано ' + this.wordsSolved + ' из ' + this.totalInRun + '</div>' +
-          '<div style="font-size:0.88rem; color:#fcd34d; margin-bottom:16px;">Начислено за уровень: +' + (this.wordsSolved * 15) + ' XP</div>' +
+          '<div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:1.2px; color:' + rankColor + '; font-weight:800; margin-bottom:4px;">Ранг забега: ' + rankName + '</div>' +
+          '<div style="font-size:1.28rem; font-weight:800; color:#fff; margin-bottom:6px;">Уровень ' + (this.levelIdx + 1) + ' пройден!</div>' +
+          '<div style="font-size:0.86rem; color:#d1d5db; margin-bottom:4px;">Собрано: ' + this.wordsSolved + ' из ' + this.totalInRun + ' • Ошибок: ' + this.mistakesCount + '</div>' +
+          '<div style="font-size:0.9rem; color:#fcd34d; margin-bottom:16px;">Опыт: +' + (this.wordsSolved * 15) + ' XP • Рейтинг: <b>+' + ratingGain + '</b></div>' +
           '<div style="display:flex; gap:10px; justify-content:center;">' +
             '<button class="lt-btn-primary" style="padding:9px 18px;" onclick="GhostGame.start(' + this.levelIdx + ')">Пройти ещё раз</button>' +
             '<button class="lt-btn-secondary" style="padding:9px 16px;" onclick="GhostGame.renderLevels(document.getElementById(\'appRoot\'))">К уровням</button>' +
@@ -305,7 +326,7 @@ window.GhostGame = {
         '<button type="button" class="lt-icon-btn" style="padding:2px 8px; font-size:0.75rem; margin-left:8px; vertical-align:middle;" onclick="WordsPage.lang=\'' + this.lang + '\'; WordsPage.speak(\'' + safeW + '\')">Звук</button>';
     }
     if (hudEl) hudEl.textContent = 'Уровень ' + (this.levelIdx + 1) + ' • Собрано: ' + this.wordsSolved + ' из ' + this.totalInRun;
-       if (slotsEl) {
+          if (slotsEl) {
       const nextIdx = this.filled.indexOf(false);
       slotsEl.innerHTML = this.slots.map((ch, i) => {
         const isDone = this.filled[i];
@@ -364,6 +385,7 @@ window.GhostGame = {
     const ov = document.getElementById('ltGhostOverlay');
     this.paused = true;
     this.wordsSolved = 0;
+    this.mistakesCount = 0;
     this.frame = 0;
     this.nextSpawnFrame = 45;
     this.speed = 4.3;
@@ -451,7 +473,7 @@ window.GhostGame = {
       this.obstacles.push({ x: 700, y: 184, w: 22, h: 24 });
       this.nextSpawnFrame = this.frame + 75;
     } else if (this.slots.length) {
-           const nextIdx = this.filled.indexOf(false);
+      const nextIdx = this.filled.indexOf(false);
       const nextChar = nextIdx !== -1 ? this.slots[nextIdx] : '';
       const fakePool = this.lang === 'ko'
         ? ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ','ㅏ','ㅓ','ㅗ','ㅜ','ㅡ','ㅣ']
@@ -531,7 +553,8 @@ window.GhostGame = {
             WordsPage.lang = this.lang;
             WordsPage.speak(b.char);
           }
-        } else {
+                     } else {
+          this.mistakesCount += 1;
           this.flashColor = 'rgba(239,68,68,0.28)';
           this.flashTimer = 14;
         }
