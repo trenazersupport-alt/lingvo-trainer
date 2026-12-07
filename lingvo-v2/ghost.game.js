@@ -198,24 +198,25 @@ window.GhostGame = {
     else this.renderLevels(root);
   },
 
-  renderDiffs(root) {
+    renderDiffs(root) {
     const diffs = [
       { id: 'easy', title: 'Лёгкий уровень', desc: 'Отдельные слова по 13 в группе — от самых коротких к длинным' },
       { id: 'medium', title: 'Средний уровень', desc: 'Короткие простые предложения для тренировки сборки фраз' },
       { id: 'hard', title: 'Сложный уровень', desc: 'Длинные предложения и выражения посложнее' }
     ];
+    const badge = '<span style="font-size:0.72rem; font-weight:800; color:#fcd34d; background:rgba(252,211,77,0.12); border:1px solid rgba(252,211,77,0.4); padding:3px 8px; border-radius:4px; white-space:nowrap;">+3 / +13 / +26</span>';
 
     root.innerHTML =
       '<div style="width:100%; max-width:660px; margin:0 auto;">' +
         this.renderHeader('Случайные слова — сложность', 'Выберите подходящий уровень сложности', "GhostGame.renderModes(document.getElementById('appRoot'))") +
         '<div style="display:flex; flex-direction:column; gap:10px;">' +
           diffs.map(d =>
-            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:15px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="GhostGame.chooseDiff(\'' + d.id + '\')">' +
+            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:15px 18px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;" onclick="GhostGame.chooseDiff(\'' + d.id + '\')">' +
               '<div>' +
                 '<div class="lt-glass-drop-title" style="font-size:1.02rem;">' + d.title + '</div>' +
                 '<div class="lt-glass-drop-sub" style="margin-top:4px;">' + d.desc + '</div>' +
               '</div>' +
-              '<span style="font-size:0.82rem; color:#6ee7b7; font-weight:700;">→</span>' +
+              badge +
             '</button>'
           ).join('') +
         '</div>' +
@@ -228,7 +229,7 @@ window.GhostGame = {
     const root = document.getElementById('appRoot');
     if (root) this.renderLevels(root);
   },
-  renderLevels(root) {
+   renderLevels(root) {
     const modeNames = {
       random: 'Случайные слова (' + (this.diff === 'easy' ? 'Лёгкий' : this.diff === 'medium' ? 'Средний' : 'Сложный') + ')',
       learned_words: 'Изученные слова',
@@ -237,16 +238,17 @@ window.GhostGame = {
     const backFn = this.mode === 'random'
       ? "GhostGame.renderDiffs(document.getElementById('appRoot'))"
       : "GhostGame.renderModes(document.getElementById('appRoot'))";
+    const badge = '<span style="font-size:0.72rem; font-weight:800; color:#fcd34d; background:rgba(252,211,77,0.12); border:1px solid rgba(252,211,77,0.4); padding:3px 8px; border-radius:4px; white-space:nowrap;">+3 / +13 / +26</span>';
 
     const levels = this.getLevels();
     const levelsHtml = levels.length
       ? levels.map((lvl, idx) =>
-          '<button type="button" class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.4); padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="GhostGame.start(' + idx + ')">' +
+          '<button type="button" class="lt-glass-drop-item" style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.4); padding:14px 16px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;" onclick="GhostGame.start(' + idx + ')">' +
             '<div>' +
               '<div class="lt-glass-drop-title">Уровень ' + (idx + 1) + ' <span style="color:#f87171; font-size:0.8rem;">(' + lvl.length + ' шт.)</span></div>' +
               '<div class="lt-glass-drop-sub" style="margin-top:3px;">' + lvl.slice(0, 3).map(x => x.word).join(', ') + (lvl.length > 3 ? '...' : '') + '</div>' +
             '</div>' +
-            '<span class="lt-btn-primary" style="padding:6px 14px; font-size:0.82rem;">Играть →</span>' +
+            badge +
           '</button>'
         ).join('')
       : '<div style="padding:20px; text-align:center; background:rgba(12,14,20,0.84); border-radius:6px; color:#9ca3af;">В этом разделе пока нет изученных материалов. Отметьте слова в «Базе слов» как «Выучено»!</div>';
