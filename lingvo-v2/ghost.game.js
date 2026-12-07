@@ -9,6 +9,7 @@ window.GhostGame = {
   paused: false,
   soundEnabled: true,
   wordsSolved: 0,
+  mistakesCount: 0,
   totalInRun: 0,
   wordQueue: [],
   targetObj: null,
@@ -109,8 +110,9 @@ window.GhostGame = {
     const modal = document.createElement('div');
     modal.id = 'ltGhostCharModal';
     modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
-    modal.innerHTML =
-      '<div style="width:100%; max-width:500px; background:rgba(14,16,23,0.97); border:1px solid rgba(220,38,38,0.55); border-radius:10px; padding:22px 20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.75);">' +
+        modal.innerHTML =
+      '<div style="position:relative; width:100%; max-width:500px; background:rgba(14,16,23,0.97); border:1px solid rgba(220,38,38,0.55); border-radius:10px; padding:22px 20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.75);">' +
+        '<span style="position:absolute; top:14px; right:14px; font-size:0.74rem; font-weight:800; color:#fcd34d; background:rgba(252,211,77,0.12); border:1px solid rgba(252,211,77,0.4); padding:3px 8px; border-radius:4px;">+3 / +13 / +26</span>' +
         '<div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700; margin-bottom:4px;">Призрачный забег • ' + (lang === 'ko' ? 'KR' : 'GB') + '</div>' +
         '<h3 style="margin:0 0 16px 0; font-size:1.18rem; color:#fff;">Выберите персонажа</h3>' +
         '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">' +
