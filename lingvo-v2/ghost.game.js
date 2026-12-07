@@ -2,10 +2,15 @@
 window.GhostGame = {
   lang: 'ko',
   skin: 'green', // 'green' | 'orange' | 'ninja'
+  mode: 'random', // 'random' | 'learned_words' | 'learned_sentences'
+  diff: 'easy', // 'easy' | 'medium' | 'hard'
+  levelIdx: 0,
   rafId: null,
   paused: false,
   soundEnabled: true,
   wordsSolved: 0,
+  totalInRun: 0,
+  wordQueue: [],
   targetObj: null,
   slots: [],
   filled: [],
@@ -18,8 +23,8 @@ window.GhostGame = {
   flashColor: '',
   flashTimer: 0,
 
-  splitToLetters(word, lang) {
-    const clean = (word || '').replace(/\s+/g, '');
+  splitToLetters(text, lang) {
+    const clean = (text || '').replace(/[.,!?;:"'()\-]/g, '').replace(/\s+/g, '');
     if (lang !== 'ko') return Array.from(clean.toUpperCase());
 
     const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -42,52 +47,123 @@ window.GhostGame = {
     return letters;
   },
 
+  getLevels() {
+    const allWords = window.WordsDatabase?.words?.[this.lang] || [];
+    const learnedIds = [...new Set([...(GamesPage.userData?.learned || []), ...(GamesPage.userData?.repeat || [])])];
+    let items = [];
+
+    if (this.mode === 'learned_words') {
+      items = allWords
+        .filter(w => learnedIds.includes(w.id))
+        .map(w => ({ word: w.word, mean: w.mean }));
+    } else if (this.mode === 'learned_sentences') {
+      items = allWords
+        .filter(w => learnedIds.includes(w.id) && w.ex)
+        .map(w => ({ word: w.ex, mean: w.exTr || w.mean }));
+    } else {
+      if (this.diff === 'easy') {
+        items = allWords.map(w => ({ word: w.word, mean: w.mean }));
+      } else if (this.diff === 'medium') {
+        items = allWords
+          .filter(w => w.ex && w.ex.replace(/\s+/g, '').length <= 20)
+          .map(w => ({ word: w.ex, mean: w.exTr || w.mean }));
+        if (!items.length) items = allWords.filter(w => w.ex).map(w => ({ word: w.ex, mean: w.exTr || w.mean }));
+      } else {
+        items = allWords
+          .filter(w => w.ex && w.ex.replace(/\s+/g, '').length > 20)
+          .map(w => ({ word: w.ex, mean: w.exTr || w.mean }));
+        if (!items.length) items = allWords.filter(w => w.ex).map(w => ({ word: w.ex, mean: w.exTr || w.mean }));
+      }
+    }
+
+    items.sort((a, b) => a.word.replace(/\s+/g, '').length - b.word.replace(/\s+/g, '').length);
+
+    const levels = [];
+    for (let i = 0; i < items.length; i += 13) {
+      levels.push(items.slice(i, i + 13));
+    }
+    return levels;
+  },
+
   render(root, lang = 'ko') {
     this.stop();
     this.lang = lang;
     const skins = [
-      { id: 'green', name: 'Неон', color: '#34d399', desc: 'Быстрый зелёный призрак' },
-      { id: 'orange', name: 'Огонёк', color: '#fb923c', desc: 'Оранжевый призрак со звёздами' },
-      { id: 'ninja', name: 'Шиноби', color: '#f3f4f6', desc: 'Белый призрак с повязкой' }
+      { id: 'green', name: 'Неон', color: '#34d399', desc: 'Быстрый зелёный' },
+      { id: 'orange', name: 'Огонёк', color: '#fb923c', desc: 'Со звёздами' },
+      { id: 'ninja', name: 'Шиноби', color: '#f3f4f6', desc: 'С повязкой' }
     ];
+    const modes = [
+      { id: 'random', title: 'Случайные задания' },
+      { id: 'learned_words', title: 'Изученные слова' },
+      { id: 'learned_sentences', title: 'Изученные предложения' }
+    ];
+    const diffs = [
+      { id: 'easy', title: 'Лёгкий (слова)' },
+      { id: 'medium', title: 'Средний (фразы)' },
+      { id: 'hard', title: 'Сложный (предложения)' }
+    ];
+
+    const levels = this.getLevels();
+    if (this.levelIdx >= levels.length) this.levelIdx = 0;
+
+    const levelsHtml = levels.length
+      ? levels.map((lvl, idx) =>
+          '<button type="button" onclick="GhostGame.start(' + idx + ')" style="display:flex; justify-content:space-between; align-items:center; padding:11px 14px; border-radius:6px; background:rgba(255,255,255,0.04); border:1px solid rgba(220,38,38,0.4); color:#fff; cursor:pointer; text-align:left;">' +
+            '<div>' +
+              '<div style="font-weight:800; font-size:0.94rem;">Уровень ' + (idx + 1) + ' <span style="color:#f87171; font-size:0.8rem;">(' + lvl.length + ' шт.)</span></div>' +
+              '<div style="font-size:0.76rem; color:#9ca3af; margin-top:2px;">' + lvl.slice(0, 3).map(x => x.word).join(', ') + (lvl.length > 3 ? '...' : '') + '</div>' +
+            '</div>' +
+            '<span class="lt-btn-primary" style="padding:5px 12px; font-size:0.8rem;">Играть →</span>' +
+          '</button>'
+        ).join('')
+      : '<div style="padding:16px; background:rgba(255,255,255,0.04); border-radius:6px; color:#9ca3af; font-size:0.84rem;">В этом разделе пока нет изученных материалов. Отметьте слова в «Базе слов» как «Выучено» или выберите «Случайные задания»!</div>';
 
     root.innerHTML =
       '<div style="width:100%; max-width:720px; margin:0 auto;">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.5); border-radius:6px;">' +
           '<div>' +
             '<h2 style="font-size:1.12rem; margin:0;">Призрачный забег (' + (lang === 'ko' ? 'KR' : 'GB') + ')</h2>' +
-            '<div style="font-size:0.78rem; color:#9ca3af; margin-top:2px;">Прыгай (Пробел / ↑ / Клик) и собирай слово по буквам</div>' +
+            '<div style="font-size:0.78rem; color:#9ca3af; margin-top:2px;">Прыгай (Пробел / ↑ / Тап) и собирай слово или фразу по буквам</div>' +
           '</div>' +
           '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="GamesPage.render(document.getElementById(\'appRoot\'), { lang: \'' + lang + '\' })">← К играм</button>' +
         '</div>' +
 
-        '<div id="ltGhostLobby" style="background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:18px; text-align:center;">' +
-          '<div style="font-size:0.84rem; font-weight:700; color:#fcd34d; margin-bottom:12px;">Выберите привидение для забега:</div>' +
-          '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:16px;">' +
+        '<div id="ltGhostLobby" style="background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:18px;">' +
+          '<div style="font-size:0.8rem; font-weight:700; color:#fcd34d; margin-bottom:8px; text-transform:uppercase;">1. Выберите привидение:</div>' +
+          '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:16px;">' +
             skins.map(s =>
-              '<button type="button" id="ltSkin_' + s.id + '" onclick="GhostGame.pickSkin(\'' + s.id + '\')" style="padding:12px 8px; border-radius:8px; cursor:pointer; background:rgba(255,255,255,0.04); border:2px solid ' + (this.skin === s.id ? '#dc2626' : 'rgba(255,255,255,0.12)') + '; color:#fff;">' +
-                '<div style="width:28px; height:28px; border-radius:50% 50% 4px 4px; background:' + s.color + '; margin:0 auto 8px auto;"></div>' +
-                '<div style="font-weight:800; font-size:0.92rem;">' + s.name + '</div>' +
-                '<div style="font-size:0.74rem; color:#9ca3af; margin-top:3px;">' + s.desc + '</div>' +
+              '<button type="button" id="ltSkin_' + s.id + '" onclick="GhostGame.pickSkin(\'' + s.id + '\')" style="padding:10px 8px; border-radius:6px; cursor:pointer; background:rgba(255,255,255,0.04); border:2px solid ' + (this.skin === s.id ? '#dc2626' : 'rgba(255,255,255,0.12)') + '; color:#fff; text-align:center;">' +
+                '<div style="width:24px; height:24px; border-radius:50% 50% 4px 4px; background:' + s.color + '; margin:0 auto 6px auto;"></div>' +
+                '<div style="font-weight:800; font-size:0.88rem;">' + s.name + '</div>' +
               '</button>'
             ).join('') +
           '</div>' +
-          '<button class="lt-btn-primary" style="padding:10px 24px; font-size:0.96rem;" onclick="GhostGame.start()">Начать забег →</button>' +
+
+          '<div style="font-size:0.8rem; font-weight:700; color:#fcd34d; margin-bottom:8px; text-transform:uppercase;">2. Выберите режим:</div>' +
+          '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">' +
+            modes.map(m =>
+              '<button type="button" onclick="GhostGame.setMode(\'' + m.id + '\')" style="padding:9px 8px; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:700; background:' + (this.mode === m.id ? 'rgba(220,38,38,0.85)' : 'rgba(255,255,255,0.05)') + '; border:1px solid ' + (this.mode === m.id ? '#dc2626' : 'rgba(255,255,255,0.14)') + '; color:#fff;">' + m.title + '</button>'
+            ).join('') +
+          '</div>' +
+
+          (this.mode === 'random'
+            ? '<div style="font-size:0.8rem; font-weight:700; color:#fcd34d; margin-bottom:8px; text-transform:uppercase;">Сложность:</div>' +
+              '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">' +
+                diffs.map(d =>
+                  '<button type="button" onclick="GhostGame.setDiff(\'' + d.id + '\')" style="padding:8px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:700; background:' + (this.diff === d.id ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.04)') + '; border:1px solid ' + (this.diff === d.id ? '#10b981' : 'rgba(255,255,255,0.12)') + '; color:#fff;">' + d.title + '</button>'
+                ).join('') +
+              '</div>'
+            : '') +
+
+          '<div style="font-size:0.8rem; font-weight:700; color:#fcd34d; margin-bottom:8px; text-transform:uppercase;">3. Выберите уровень (по 13 заданий):</div>' +
+          '<div style="display:flex; flex-direction:column; gap:8px;">' + levelsHtml + '</div>' +
         '</div>' +
 
         '<div id="ltGhostArena" style="display:none; background:rgba(10,12,18,0.94); backdrop-filter:blur(14px); border:1px solid rgba(220,38,38,0.5); border-radius:8px; padding:14px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
-            '<div id="ltGhostHudLeft" style="font-size:0.88rem; font-weight:700; color:#6ee7b7;">Собрано слов: 0</div>' +
-                        '<div style="display:flex; gap:6px;">' +
-              '<button type="button" id="ltGhostSoundBtn" class="lt-icon-btn" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.toggleSound()">' + (this.soundEnabled ? 'Звук: Вкл' : 'Звук: Выкл') + '</button>' +
-              '<button type="button" class="lt-icon-btn" style="padding:4px 10px; font-weight:800;" onclick="GhostGame.togglePause()">|| Пауза</button>' +
-              '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.render(document.getElementById(\'appRoot\'), \'' + lang + '\')">Сменить призрака</button>' +
-            '</div>' +
-          '</div>' +
-
-          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:10px 14px; margin-bottom:10px;">' +
+                   '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:10px 14px; margin-bottom:10px;">' +
             '<div>' +
-              '<div style="font-size:0.72rem; color:#9ca3af; text-transform:uppercase;">Соберите слово по буквам:</div>' +
+              '<div style="font-size:0.72rem; color:#9ca3af; text-transform:uppercase;">Соберите по буквам:</div>' +
               '<div id="ltGhostTargetMean" style="font-size:1.05rem; font-weight:800; color:#fcd34d;">—</div>' +
             '</div>' +
             '<div id="ltGhostSlots" style="display:flex; gap:5px; flex-wrap:wrap;"></div>' +
@@ -108,15 +184,48 @@ window.GhostGame = {
       if (el) el.style.borderColor = id === skinId ? '#dc2626' : 'rgba(255,255,255,0.12)';
     });
   },
+
+  setMode(m) {
+    this.mode = m;
+    this.levelIdx = 0;
+    const root = document.getElementById('appRoot');
+    if (root) this.render(root, this.lang);
+  },
+
+  setDiff(d) {
+    this.diff = d;
+    this.levelIdx = 0;
+    const root = document.getElementById('appRoot');
+    if (root) this.render(root, this.lang);
+  },
+
   toggleSound() {
     this.soundEnabled = !this.soundEnabled;
     if (!this.soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     const btn = document.getElementById('ltGhostSoundBtn');
     if (btn) btn.textContent = this.soundEnabled ? 'Звук: Вкл' : 'Звук: Выкл';
   },
+
   nextWord() {
-    const pool = (window.WordsDatabase?.words?.[this.lang] || []).filter(w => w.word.length >= 2 && w.word.length <= 6);
-    const pick = pool[Math.floor(Math.random() * pool.length)] || { word: this.lang === 'ko' ? '친구' : 'CAT', mean: this.lang === 'ko' ? 'Друг' : 'Кошка' };
+    if (!this.wordQueue.length) {
+      this.paused = true;
+      this.stop();
+      const ov = document.getElementById('ltGhostOverlay');
+      if (ov) {
+        ov.style.display = 'flex';
+        ov.innerHTML =
+          '<div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:1px; color:#6ee7b7; font-weight:700; margin-bottom:6px;">Уровень ' + (this.levelIdx + 1) + ' пройден!</div>' +
+          '<div style="font-size:1.3rem; font-weight:800; color:#fff; margin-bottom:6px;">Собрано ' + this.wordsSolved + ' из ' + this.totalInRun + '</div>' +
+          '<div style="font-size:0.88rem; color:#fcd34d; margin-bottom:16px;">Начислено за уровень: +' + (this.wordsSolved * 15) + ' XP</div>' +
+          '<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">' +
+            '<button class="lt-btn-primary" style="padding:9px 18px;" onclick="GhostGame.start(' + this.levelIdx + ')">Пройти ещё раз</button>' +
+            '<button class="lt-btn-secondary" style="padding:9px 18px;" onclick="GhostGame.render(document.getElementById(\'appRoot\'), \'' + this.lang + '\')">К уровням</button>' +
+          '</div>';
+      }
+      return;
+    }
+
+    const pick = this.wordQueue.shift();
     this.targetObj = { word: pick.word, mean: pick.mean };
     this.slots = this.splitToLetters(pick.word, this.lang);
     this.filled = this.slots.map(() => false);
@@ -128,13 +237,13 @@ window.GhostGame = {
     const slotsEl = document.getElementById('ltGhostSlots');
     const hudEl = document.getElementById('ltGhostHudLeft');
     if (meanEl && this.targetObj) {
-    const safeW = (this.targetObj.word || '').replace(/'/g, "\\'");
-    meanEl.innerHTML =
+      const safeW = (this.targetObj.word || '').replace(/'/g, "\\'");
+      meanEl.innerHTML =
         '<span>' + this.targetObj.mean + '</span>' +
         '<span style="color:#fff; margin-left:10px; padding:2px 8px; background:rgba(220,38,38,0.22); border:1px solid rgba(220,38,38,0.5); border-radius:5px; font-size:1.1rem;">' + this.targetObj.word + '</span>' +
         '<button type="button" class="lt-icon-btn" style="padding:2px 8px; font-size:0.75rem; margin-left:8px; vertical-align:middle;" onclick="WordsPage.lang=\'' + this.lang + '\'; WordsPage.speak(\'' + safeW + '\')">Звук</button>';
     }
-    if (hudEl) hudEl.textContent = 'Собрано слов: ' + this.wordsSolved;
+    if (hudEl) hudEl.textContent = 'Уровень ' + (this.levelIdx + 1) + ' • Собрано: ' + this.wordsSolved + ' из ' + this.totalInRun;
     if (slotsEl) {
       slotsEl.innerHTML = this.slots.map((ch, i) =>
         '<span style="min-width:28px; height:32px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-weight:800; font-size:0.95rem; border:1px solid ' +
@@ -144,11 +253,7 @@ window.GhostGame = {
       ).join('');
     }
   },
-    beginRun() {
-    this.paused = false;
-    const ov = document.getElementById('ltGhostOverlay');
-    if (ov) ov.style.display = 'none';
-  },
+
    start() {
     this.stop();
     const lobby = document.getElementById('ltGhostLobby');
