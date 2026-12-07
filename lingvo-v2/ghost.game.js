@@ -318,22 +318,43 @@ window.GhostGame = {
     if (ov) ov.style.display = 'none';
   },
 
-  start(levelIdx = 0) {
-       this.stop();
+   start(levelIdx = 0) {
+    this.stop();
+    const root = document.getElementById('appRoot');
     const levels = this.getLevels();
     const chosen = levels[levelIdx] || levels[0] || [];
-    if (!chosen.length) return;
+    if (!chosen.length || !root) return;
 
     this.levelIdx = levelIdx;
     this.wordQueue = chosen.slice().sort(() => Math.random() - 0.5);
     this.totalInRun = this.wordQueue.length;
 
-    const lobby = document.getElementById('ltGhostLobby');
-    const arena = document.getElementById('ltGhostArena');
-    const ov = document.getElementById('ltGhostOverlay');
-    if (lobby) lobby.style.display = 'none';
-    if (arena) arena.style.display = 'block';
+    root.innerHTML =
+      '<div style="width:100%; max-width:720px; margin:0 auto;">' +
+        '<div id="ltGhostArena" style="background:rgba(10,12,18,0.94); backdrop-filter:blur(14px); border:1px solid rgba(220,38,38,0.5); border-radius:8px; padding:14px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
+            '<div id="ltGhostHudLeft" style="font-size:0.88rem; font-weight:700; color:#6ee7b7;">Уровень ' + (levelIdx + 1) + '</div>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<button type="button" id="ltGhostSoundBtn" class="lt-icon-btn" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.toggleSound()">' + (this.soundEnabled ? 'Звук: Вкл' : 'Звук: Выкл') + '</button>' +
+              '<button type="button" class="lt-icon-btn" style="padding:4px 10px; font-weight:800;" onclick="GhostGame.togglePause()">|| Пауза</button>' +
+              '<button type="button" class="lt-btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="GhostGame.stop(); GhostGame.renderLevels(document.getElementById(\'appRoot\'))">К уровням</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:10px 14px; margin-bottom:10px;">' +
+            '<div>' +
+              '<div style="font-size:0.72rem; color:#9ca3af; text-transform:uppercase;">Соберите по буквам:</div>' +
+              '<div id="ltGhostTargetMean" style="font-size:1.05rem; font-weight:800; color:#fcd34d;">—</div>' +
+            '</div>' +
+            '<div id="ltGhostSlots" style="display:flex; gap:5px; flex-wrap:wrap;"></div>' +
+          '</div>' +
+          '<div style="position:relative; width:100%; border-radius:6px; overflow:hidden; border:1px solid rgba(255,255,255,0.14);">' +
+            '<canvas id="ltGhostCanvas" width="680" height="240" style="display:block; width:100%; height:240px; background:#090b10; cursor:pointer;"></canvas>' +
+            '<div id="ltGhostOverlay" style="display:none; position:absolute; inset:0; background:rgba(10,12,18,0.9); align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:16px;"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
 
+    const ov = document.getElementById('ltGhostOverlay');
     this.paused = true;
     this.wordsSolved = 0;
     this.frame = 0;
