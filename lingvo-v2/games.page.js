@@ -89,14 +89,11 @@ window.GamesPage = {
       '</div>';
   },
 
-  openGhostGame() {
-    const root = document.getElementById('appRoot');
-    if (!root) return;
+    openGhostGame() {
     if (window.GhostGame) {
-      this.view = 'ghost';
-      GhostGame.render(root, this.lang);
+      GhostGame.openCharacterModal(this.lang);
     } else if (window.WordsPage) {
-      WordsPage.showToast('Аркада с привидениями подключится следующим шагом!', true);
+      WordsPage.showToast('Аркада с привидениями загружается!', true);
     }
   },
   openQuizModes() {
