@@ -1,17 +1,17 @@
 window.AudiobooksPage = {
   state: { bookId: null, showRu: false },
 
-  getLang() {
-    const lang = window.AppState?.lang || localStorage.getItem('lang') || 'ko';
+   getLang(params) {
+    const lang = params?.lang || window.AppState?.selectedLang || localStorage.getItem('lang') || 'ko';
     return lang === 'en' ? 'en' : 'ko';
   },
 
-  speak(text) {
-    if (window.WordsPage?.speak) window.WordsPage.speak(text, this.getLang());
+  speak(text, params) {
+    if (window.WordsPage?.speak) window.WordsPage.speak(text, this.getLang(params));
   },
 
-  render(root) {
-    const lang = this.getLang();
+  render(root, params = {}) {
+    const lang = this.getLang(params);
     const list = window.AudiobooksData?.[lang] || [];
     const current = list.find((b) => b.id === this.state.bookId) || list[0];
     if (!current) {
@@ -56,7 +56,7 @@ window.AudiobooksPage = {
       this.render(root);
     };
     root.querySelectorAll('[data-play]').forEach((btn) => {
-      btn.onclick = () => this.speak(current.lines[Number(btn.dataset.play)].text);
+        btn.onclick = () => this.speak(current.lines[Number(btn.dataset.play)].text, params);
     });
   }
 };
