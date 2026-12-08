@@ -456,8 +456,8 @@ window.MessagesPage = {
           if (m.replyTo && m.replyTo.text) {
             replyHtml =
               '<div style="margin-bottom:5px; padding:4px 8px; background:rgba(0,0,0,0.28); border-left:2px solid #f87171; border-radius:4px; font-size:0.74rem; color:#d1d5db;">' +
-                '<div style="font-weight:700; color:#fca5a5; font-size:0.7rem;">' + (m.replyTo.nick || 'Ответ') + '</div>' +
-                '<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px;">' + m.replyTo.text + '</div>' +
+                `<div style="font-weight:700; color:#fca5a5; font-size:0.7rem;">${this.escHtml(m.replyTo.nick || 'Ответ')}</div>` +
+             `<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px;">${this.escHtml(m.replyTo.text)}</div>` +
               '</div>';
           }
 
@@ -506,7 +506,7 @@ window.MessagesPage = {
               '<button type="button" class="lt-msg-menu-btn" title="Действия" onclick="MessagesPage.openMessageMenu(this, \'' + msgId + '\', ' + isMe + ', ' + !!isGroupAdmin + ', \'' + safeNick + '\', \'' + safeText + '\')">▾</button>' +
               senderLabel +
               replyHtml +
-              (m.text ? '<div style="font-size:0.86rem; color:#fff; word-break:break-word; white-space:pre-wrap;">' + m.text + '</div>' : '') +
+              (m.text ? `<div style="font-size:0.86rem; color:#fff; word-break:break-word; white-space:pre-wrap;">${this.escHtml(m.text)}</div>` : '') +
               attachHtml +
               reactionsRow +
               '<div style="font-size:0.66rem; color:#9ca3af; text-align:right; margin-top:4px;">' +
