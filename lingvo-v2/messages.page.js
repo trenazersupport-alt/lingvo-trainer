@@ -12,7 +12,14 @@ window.MessagesPage = {
    getDirectThreadId(uid1, uid2) {
     return [uid1, uid2].sort().join('_');
   },
-
+  escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
   async render(root, params = {}) {
     if (!AppState.user) {
       root.innerHTML =
