@@ -194,7 +194,7 @@ window.MiniChatDock = {
 
     let title = tData.groupTitle || 'Групповой чат';
     if (!tData.isGroup) {
-      const peerUid = (t.participants || []).find(u => u !== myUid) || myUid;
+        const peerUid = (tData.participants || []).find(u => u !== myUid) || myUid;
       const peer = await this.getUser(peerUid);
       title = peer.nick || 'Ученик';
     }
