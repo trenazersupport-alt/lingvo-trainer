@@ -84,6 +84,14 @@ window.MiniChatDock = {
       badge.remove();
     }
   },
+  escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
 
   async showToastNotification(threadData) {
     let senderName = threadData.groupTitle || 'Новое сообщение';
