@@ -233,7 +233,7 @@ window.MiniChatDock = {
           const isMe = m.senderUid === myUid;
           html +=
             '<div style="align-self:' + (isMe ? 'flex-end' : 'flex-start') + '; max-width:80%; background:' + (isMe ? 'rgba(220,38,38,0.24)' : 'rgba(255,255,255,0.08)') + '; border:1px solid ' + (isMe ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.1)') + '; padding:6px 9px; border-radius:6px; font-size:0.8rem; color:#fff; word-break:break-word;">' +
-              (m.text || (m.wordCard ? 'Слово: ' + m.wordCard : 'Фотография')) +
+                        (m.text ? this.escHtml(m.text) : (m.wordCard ? `Слово: ${this.escHtml(m.wordCard)}` : 'Фотография')) +
             '</div>';
         });
         box.innerHTML = html;
