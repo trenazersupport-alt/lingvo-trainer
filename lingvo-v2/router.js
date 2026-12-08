@@ -73,6 +73,7 @@ window.Router = {
     if (page === 'words' && window.WordsPage) return WordsPage.render(root, params);
     if (page === 'dictionary' && window.DictionaryPage) return DictionaryPage.render(root, params);
     if (page === 'grammar' && window.GrammarPage) return GrammarPage.render(root, params);
+    if (page === 'audiobooks' && window.AudiobooksPage) return AudiobooksPage.render(root, params);
     if (page === 'hanja' && window.HanjaPage) return HanjaPage.render(root);
     if (page === 'voice' && window.VoicePage) return VoicePage.render(root, params);
     if (page === 'games' && window.GamesPage) return GamesPage.render(root, params);
