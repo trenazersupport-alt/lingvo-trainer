@@ -43,19 +43,7 @@ window.HomePage = {
       '</div>'
     ).join('');
 
-        root.innerHTML =
-      '<div style="width:100%; max-width:960px; margin:0 auto;">' +
-        '<div class="lt-showcase-grid">' + cardsHtml + '</div>' +
-        '<div style="margin-top:16px; display:flex; justify-content:center;">' +
-          '<button type="button" class="lt-glass-drop-item" style="max-width:460px; background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); padding:13px 18px; display:flex; justify-content:space-between; align-items:center;" onclick="Router.go(\'rating\')">' +
-            '<div>' +
-              '<div class="lt-glass-drop-title">Рейтинг учеников</div>' +
-              '<div class="lt-glass-drop-sub">Топ 100 / 500 / 1000 и кардиограмма достижений</div>' +
-            '</div>' +
-            '<span style="color:#fcd34d; font-weight:800;">✦ →</span>' +
-          '</button>' +
-        '</div>' +
-      '</div>';
+         root.innerHTML = '<div class="lt-showcase-grid">' + cardsHtml + '</div>';
   },
 
   renderCourseHub(root, lang) {
