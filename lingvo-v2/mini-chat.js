@@ -1,13 +1,21 @@
 /* --- ПЛАВАЮЩИЙ ДОК-БАР БЫСТРЫХ ЧАТОВ И УВЕДОМЛЕНИЯ (mini-chat.js) --- */
+function readHiddenThreads() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem('lt_hidden_dock_threads') || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
 window.MiniChatDock = {
   isCollapsed: false,
   activeThreadId: null,
-  hiddenThreads: JSON.parse(sessionStorage.getItem('lt_hidden_dock_threads') || '[]'),
+  hiddenThreads: readHiddenThreads(),
   unsubGlobal: null,
   unsubChat: null,
   threads: [],
   knownLastTimestamps: {},
-
   init() {
     if (document.getElementById('ltMiniChatDockRoot')) return;
     const host = document.createElement('div');
@@ -53,9 +61,11 @@ window.MiniChatDock = {
 
         list.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
         this.threads = list;
-        this.updateTopBadge(unreadTotal);
-        this.renderDock();
-      });
+            this.updateTopBadge(unreadTotal);
+      this.renderDock();
+    }, err => {
+      console.error('MiniChatDock threads error:', err);
+    });
   },
 
   updateTopBadge(count) {
