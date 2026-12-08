@@ -22,6 +22,11 @@ window.AudiobooksPage = {
 
     root.innerHTML = `
       <div class="glass-card">
+              <div style="margin-bottom:10px;">
+          <button data-back-course style="padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#fff;cursor:pointer;">
+            ← К курсу
+          </button>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           ${list.map((b) => `
             <button data-book="${b.id}" style="padding:6px 10px;border-radius:10px;border:1px solid ${b.id === current.id ? '#dc2626' : 'rgba(255,255,255,.15)'};background:transparent;color:#fff;cursor:pointer;">
@@ -58,5 +63,8 @@ window.AudiobooksPage = {
     root.querySelectorAll('[data-play]').forEach((btn) => {
         btn.onclick = () => this.speak(current.lines[Number(btn.dataset.play)].text, params);
     });
+        root.querySelector('[data-back-course]').onclick = () => {
+      Router.go('courses', { lang });
+    };
   }
 };
