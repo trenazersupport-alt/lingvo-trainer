@@ -48,12 +48,12 @@ window.AudiobooksPage = {
       </div>
     `;
 
-    root.querySelectorAll('[data-book]').forEach((btn) => {
-      btn.onclick = () => { this.state.bookId = btn.dataset.book; this.render(root); };
+       root.querySelectorAll('[data-book]').forEach((btn) => {
+      btn.onclick = () => { this.state.bookId = btn.dataset.book; this.render(root, params); };
     });
     root.querySelector('[data-toggle-ru]').onclick = () => {
       this.state.showRu = !this.state.showRu;
-      this.render(root);
+      this.render(root, params);
     };
     root.querySelectorAll('[data-play]').forEach((btn) => {
         btn.onclick = () => this.speak(current.lines[Number(btn.dataset.play)].text, params);
