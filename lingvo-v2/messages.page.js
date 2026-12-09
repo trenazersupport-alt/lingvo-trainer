@@ -389,7 +389,7 @@ window.MessagesPage = {
               '<button type="button" class="lt-icon-btn" style="padding:1px 6px; font-size:0.72rem;" onclick="MessagesPage.cancelMsgAction()">X</button>' +
             '</div>' +
             '<div style="padding:10px 12px; display:flex; align-items:flex-end; gap:8px;">' +
-              '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }"></textarea>' +
+            '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }" onpaste="MessagesPage.handlePaste(event)"></textarea>' ++
               '<div style="display:flex; flex-direction:column; gap:6px;">' +
                 '<button id="msgAttachBtn" type="button" class="lt-btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="MessagesPage.openAttachMenu(this)">Вложение ▾</button>' +
                 '<button id="msgSubmitBtn" type="button" class="lt-btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="MessagesPage.sendMessage()">Отправить</button>' +
