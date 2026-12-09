@@ -226,10 +226,11 @@ window.MiniChatDock = {
         '<div id="ltMiniHistory" style="flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:6px;">' +
           '<div style="margin:auto; color:#6b7280; font-size:0.76rem;">Загрузка...</div>' +
         '</div>' +
-        '<div style="padding:8px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:6px; background:rgba(10,12,16,0.7);">' +
-          '<input id="ltMiniInput" type="text" class="lt-input" style="flex:1; padding:6px 9px; font-size:0.8rem;" placeholder="Сообщение..." onkeydown="if(event.key===\'Enter\') MiniChatDock.sendMiniMessage()">' +
-          '<button type="button" class="lt-btn-primary" style="padding:6px 11px; font-size:0.78rem;" onclick="MiniChatDock.sendMiniMessage()">➤</button>' +
-        '</div>' +
+             '<div id="ltMiniPending" style="display:none; padding:6px 8px 0; gap:6px; flex-wrap:wrap; background:rgba(10,12,16,0.7); border-top:1px solid rgba(255,255,255,0.08);"></div>' +
+      '<div style="padding:8px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:6px; background:rgba(10,12,16,0.7);">' +
+        '<input id="ltMiniInput" type="text" class="lt-input" style="flex:1; padding:6px 9px; font-size:0.8rem;" placeholder="Сообщение..." onpaste="MiniChatDock.handleMiniPaste(event)" onkeydown="if(event.key===\'Enter\') MiniChatDock.sendMiniMessage()">' +
+        '<button type="button" class="lt-btn-primary" style="padding:6px 11px; font-size:0.78rem;" onclick="MiniChatDock.sendMiniMessage()">➤</button>' +
+      '</div>' +
       '</div>';
 
     if (this.unsubChat) this.unsubChat();
@@ -251,7 +252,8 @@ window.MiniChatDock = {
           const isMe = m.senderUid === myUid;
           html +=
             '<div style="align-self:' + (isMe ? 'flex-end' : 'flex-start') + '; max-width:80%; background:' + (isMe ? 'rgba(220,38,38,0.24)' : 'rgba(255,255,255,0.08)') + '; border:1px solid ' + (isMe ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.1)') + '; padding:6px 9px; border-radius:6px; font-size:0.8rem; color:#fff; word-break:break-word;">' +
-                        (m.text ? this.escHtml(m.text) : (m.wordCard ? `Слово: ${this.escHtml(m.wordCard)}` : 'Фотография')) +
+          (m.text ? this.escHtml(m.text) : (m.wordCard ? `Слово: ${this.escHtml(m.wordCard)}` : (m.imageUrl ? '' : 'Фотография'))) +
+          (m.imageUrl ? '<img src="' + m.imageUrl + '" onclick="MessagesPage.openImageViewer(this.currentSrc || this.src)" style="max-width:190px; border-radius:6px; margin-top:' + (m.text ? '6px' : '0') + '; display:block; border:1px solid rgba(255,255,255,0.14); cursor:zoom-in;">' : '') +
             '</div>';
         });
         box.innerHTML = html;
@@ -267,12 +269,131 @@ window.MiniChatDock = {
     this.renderDock();
   },
 
+   handleMiniPaste(e) {
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (!it.type || !it.type.startsWith('image/')) continue;
+      e.preventDefault();
+      const file = it.getAsFile();
+      if (!file) continue;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (!Array.isArray(this.pendingImages)) this.pendingImages = [];
+          this.pendingImages.push(canvas.toDataURL('image/jpeg', 0.82));
+          this.renderMiniPending();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  },
+
+  renderMiniPending() {
+    const box = document.getElementById('ltMiniPending');
+    if (!box) return;
+    const list = Array.isArray(this.pendingImages) ? this.pendingImages : [];
+    if (!list.length) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    box.style.display = 'flex';
+    box.innerHTML = list.map((src, i) =>
+      '<div style="position:relative; width:54px; height:54px; border-radius:5px; overflow:hidden; border:1px solid rgba(255,255,255,0.2);">' +
+        '<img src="' + src + '" onclick="MiniChatDock.cropMiniPending(' + i + ')" title="Обрезать" style="width:100%; height:100%; object-fit:cover; cursor:pointer;">' +
+        '<button type="button" onclick="MiniChatDock.removeMiniPending(' + i + ')" style="position:absolute; top:1px; right:1px; width:16px; height:16px; border:none; border-radius:50%; background:rgba(0,0,0,0.75); color:#fff; font-size:10px; line-height:16px; padding:0; cursor:pointer;">×</button>' +
+      '</div>'
+    ).join('');
+  },
+
+  removeMiniPending(i) {
+    if (!Array.isArray(this.pendingImages)) return;
+    this.pendingImages.splice(i, 1);
+    this.renderMiniPending();
+  },
+
+  cropMiniPending(i) {
+    const src = this.pendingImages?.[i];
+    if (!src) return;
+    const old = document.getElementById('ltMiniCropModal');
+    if (old) old.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'ltMiniCropModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div style="background:#10131c; border:1px solid rgba(255,255,255,0.18); border-radius:8px; padding:14px; max-width:92vw;">' +
+        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:8px;">Протяните рамку по картинке</div>' +
+        '<div id="ltMiniCropStage" style="position:relative; display:inline-block; user-select:none; touch-action:none;">' +
+          '<img id="ltMiniCropImg" src="' + src + '" style="max-width:82vw; max-height:65vh; display:block;">' +
+          '<div id="ltMiniCropBox" style="display:none; position:absolute; border:2px solid #dc2626; background:rgba(220,38,38,0.18); pointer-events:none;"></div>' +
+        '</div>' +
+        '<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">' +
+          '<button type="button" id="ltMiniCropReset" class="lt-btn-secondary" style="padding:5px 10px;">Сбросить</button>' +
+          '<button type="button" id="ltMiniCropApply" class="lt-btn-primary" style="padding:5px 12px;">Обрезать</button>' +
+          '<button type="button" id="ltMiniCropClose" class="lt-btn-secondary" style="padding:5px 10px;">Закрыть</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    const stage = modal.querySelector('#ltMiniCropStage');
+    const img = modal.querySelector('#ltMiniCropImg');
+    const box = modal.querySelector('#ltMiniCropBox');
+    img.draggable = false;
+    let start = null;
+    let rect = null;
+
+    stage.onpointerdown = (e) => {
+      const r = stage.getBoundingClientRect();
+      start = { x: e.clientX - r.left, y: e.clientY - r.top };
+      rect = { x: start.x, y: start.y, w: 0, h: 0 };
+      box.style.display = 'block';
+    };
+    stage.onpointermove = (e) => {
+      if (!start) return;
+      const r = stage.getBoundingClientRect();
+      const cx = Math.max(0, Math.min(r.width, e.clientX - r.left));
+      const cy = Math.max(0, Math.min(r.height, e.clientY - r.top));
+      rect = { x: Math.min(start.x, cx), y: Math.min(start.y, cy), w: Math.abs(cx - start.x), h: Math.abs(cy - start.y) };
+      box.style.left = rect.x + 'px';
+      box.style.top = rect.y + 'px';
+      box.style.width = rect.w + 'px';
+      box.style.height = rect.h + 'px';
+    };
+    stage.onpointerup = () => { start = null; };
+    modal.querySelector('#ltMiniCropReset').onclick = () => { rect = null; box.style.display = 'none'; };
+    modal.querySelector('#ltMiniCropClose').onclick = () => modal.remove();
+    modal.querySelector('#ltMiniCropApply').onclick = () => {
+      if (!rect || rect.w < 10 || rect.h < 10 || !img.clientWidth || !img.clientHeight) return;
+      const sx = img.naturalWidth / img.clientWidth;
+      const sy = img.naturalHeight / img.clientHeight;
+      const c = document.createElement('canvas');
+      c.width = Math.round(rect.w * sx);
+      c.height = Math.round(rect.h * sy);
+      c.getContext('2d').drawImage(img, rect.x * sx, rect.y * sy, c.width, c.height, 0, 0, c.width, c.height);
+      this.pendingImages[i] = c.toDataURL('image/jpeg', 0.85);
+      this.renderMiniPending();
+      modal.remove();
+    };
+  },
+
   async sendMiniMessage() {
     const input = document.getElementById('ltMiniInput');
     if (!input || !this.activeThreadId || !AppState.user) return;
     const text = input.value.trim();
-    if (!text) return;
+    const pending = Array.isArray(this.pendingImages) ? this.pendingImages.slice() : [];
+    if (!text && !pending.length) return;
     input.value = '';
+    this.pendingImages = [];
+    this.renderMiniPending();
 
     const myUid = AppState.user.uid;
     const threadId = this.activeThreadId;
@@ -284,11 +405,23 @@ window.MiniChatDock = {
     participants.forEach(u => { readBy[u] = (u === myUid); });
 
     await window.fbDb.collection('threads').doc(threadId).set({
-      lastText: text,
+      lastText: text || 'Фото',
       lastSender: myUid,
       updatedAt: now,
       readBy
     }, { merge: true });
+
+    if (pending.length) {
+      for (let i = 0; i < pending.length; i++) {
+        await window.fbDb.collection('threads').doc(threadId).collection('messages').add({
+          senderUid: myUid,
+          text: i === 0 ? text : '',
+          imageUrl: pending[i],
+          createdAt: now
+        });
+      }
+      return;
+    }
 
     await window.fbDb.collection('threads').doc(threadId).collection('messages').add({
       senderUid: myUid,
