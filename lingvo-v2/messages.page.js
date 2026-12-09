@@ -722,29 +722,33 @@ window.MessagesPage = {
     this.sendMessage({ wordCard: cardText });
   },
 
-   pickDeviceImage() {
+   uploadImageFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 800;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        this.sendMessage({ imageUrl: compressed });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  },
+
+  pickDeviceImage() {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'image/*';
     inp.onchange = (e) => {
       const file = e.target.files?.item(0);
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 800;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.82);
-          this.sendMessage({ imageUrl: compressed });
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      if (file) this.uploadImageFile(file);
     };
     inp.click();
   },
@@ -907,7 +911,21 @@ window.MessagesPage = {
     listHtml += '<button type="button" class="lt-btn-secondary" style="margin-top:6px; width:100%;" onclick="MessagesPage.openCreateGroupModal(\'' + friendUid + '\')">+ Создать новую группу</button></div>';
     this.openGlassModal('Добавить друга в группу', listHtml);
   },
-
+  handlePaste(event) {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (!file) return;
+        event.preventDefault();
+        const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+        const imgFile = new File([file], `paste-${Date.now()}.${ext}`, { type: file.type });
+        this.uploadImageFile(imgFile);
+        return;
+      }
+    }
+  },
    async sendMessage(extra = {}) {
     const input = document.getElementById('msgInputText');
     if (!this.activeChatId || !AppState.user) return;
