@@ -465,7 +465,7 @@ window.MessagesPage = {
           /* Вложения: фото, аудио, видео, карточка слова */
           let attachHtml = '';
           if (m.imageUrl) {
-            attachHtml += '<img src="' + m.imageUrl + '" style="max-width:230px; border-radius:6px; margin-top:6px; display:block; border:1px solid rgba(255,255,255,0.14);">';
+                 attachHtml += '<img src="' + m.imageUrl + '" onclick="MessagesPage.openImageViewer(this.currentSrc || this.src)" style="max-width:230px; border-radius:6px; margin-top:6px; display:block; border:1px solid rgba(255,255,255,0.14); cursor:zoom-in;">';
           }
           if (m.audioUrl) {
             attachHtml +=
@@ -540,6 +540,7 @@ window.MessagesPage = {
               if (peerUid) Router.go('profile', { uid: peerUid });
             }
           },
+          { title: 'Вложения', onClick: () => GroupManager.openGroupModal(threadId, 'attachments') },
           { title: 'Пригласить друга (Группа)', onClick: () => this.promptInviteFriend(threadId) },
           { title: 'Удалить диалог', danger: true, onClick: () => this.deleteThreadCompletely(threadId) }
         ];
@@ -835,6 +836,23 @@ window.MessagesPage = {
       this.renderPendingImages();
       modal.remove();
     };
+  },
+    openImageViewer(src) {
+    if (!src) return;
+    const old = document.getElementById('ltMsgImgViewer');
+    if (old) old.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'ltMsgImgViewer';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.88); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:18px; cursor:zoom-out;';
+    modal.innerHTML =
+      '<button type="button" class="lt-btn-secondary" style="position:fixed; top:16px; right:16px; padding:6px 12px;">Закрыть</button>' +
+      '<img src="' + src.replace(/"/g, '&quot;') + '" style="max-width:94vw; max-height:90vh; border-radius:6px; border:1px solid rgba(255,255,255,0.2); cursor:default;">';
+
+    modal.onclick = (e) => {
+      if (e.target === modal || e.target.tagName === 'BUTTON') modal.remove();
+    };
+    document.body.appendChild(modal);
   },
   uploadImageFile(file) {
     if (!file) return;
