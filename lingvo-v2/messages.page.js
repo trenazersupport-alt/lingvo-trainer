@@ -388,8 +388,9 @@ window.MessagesPage = {
               '<span id="msgActionBannerText" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>' +
               '<button type="button" class="lt-icon-btn" style="padding:1px 6px; font-size:0.72rem;" onclick="MessagesPage.cancelMsgAction()">X</button>' +
             '</div>' +
-            '<div style="padding:10px 12px; display:flex; align-items:flex-end; gap:8px;">' +
-           '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }" onpaste="MessagesPage.handlePaste(event)"></textarea>' +
+          '<div style="padding:10px 12px; display:flex; align-items:flex-end; gap:8px;">' +
+          '<div id="msgPendingImages" style="display:none; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>' +
+          '<textarea id="msgInputText" rows="2" class="lt-input" style="flex:1; resize:none; line-height:1.35;" placeholder="Напишите сообщение..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey){ event.preventDefault(); MessagesPage.sendMessage(); }" onpaste="MessagesPage.handlePaste(event)"></textarea>' +
               '<div style="display:flex; flex-direction:column; gap:6px;">' +
                 '<button id="msgAttachBtn" type="button" class="lt-btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="MessagesPage.openAttachMenu(this)">Вложение ▾</button>' +
                 '<button id="msgSubmitBtn" type="button" class="lt-btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="MessagesPage.sendMessage()">Отправить</button>' +
@@ -723,7 +724,113 @@ window.MessagesPage = {
   },
 
     pendingImages: [],
+  renderPendingImages() {
+    const box = document.getElementById('msgPendingImages');
+    if (!box) return;
+    const list = Array.isArray(this.pendingImages) ? this.pendingImages : [];
+    if (!list.length) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    box.style.display = 'flex';
+    box.innerHTML = list.map((src, i) =>
+      '<div style="position:relative; width:68px; height:68px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.18);">' +
+        '<img src="' + src + '" onclick="MessagesPage.openPendingEditor(' + i + ')" style="width:100%; height:100%; object-fit:cover; cursor:pointer; display:block;">' +
+        '<button type="button" onclick="MessagesPage.removePendingImage(' + i + ')" style="position:absolute; top:2px; right:2px; width:20px; height:20px; border:none; border-radius:50%; background:rgba(0,0,0,0.75); color:#fff; cursor:pointer; line-height:1; padding:0;">×</button>' +
+      '</div>'
+    ).join('');
+  },
 
+  removePendingImage(index) {
+    if (!Array.isArray(this.pendingImages)) return;
+    this.pendingImages.splice(index, 1);
+    this.renderPendingImages();
+  },
+  openPendingEditor(index) {
+    const src = this.pendingImages?.[index];
+    if (!src) return;
+    document.getElementById('msgPendingEditorModal')?.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'msgPendingEditorModal';
+    modal.style.cssText = 'position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.82); display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div style="background:#18181b; border:1px solid rgba(255,255,255,0.14); border-radius:12px; padding:14px; max-width:92vw; max-height:92vh; display:flex; flex-direction:column; gap:10px;">' +
+        '<div style="font-size:13px; color:#a1a1aa;">Протяните рамку по картинке, чтобы обрезать</div>' +
+        '<div id="msgCropStage" style="position:relative; display:inline-block; user-select:none; touch-action:none; align-self:center;">' +
+          '<img id="msgCropImg" src="' + src + '" draggable="false" style="max-width:80vw; max-height:68vh; display:block;">' +
+          '<div id="msgCropBox" style="display:none; position:absolute; border:2px solid #38bdf8; background:rgba(56,189,248,0.18); pointer-events:none;"></div>' +
+        '</div>' +
+        '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
+          '<button type="button" id="msgCropReset" class="lt-btn">Сбросить</button>' +
+          '<button type="button" id="msgCropApply" class="lt-btn">Обрезать</button>' +
+          '<button type="button" id="msgCropClose" class="lt-btn">Закрыть</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    const stage = modal.querySelector('#msgCropStage');
+    const img = modal.querySelector('#msgCropImg');
+    const box = modal.querySelector('#msgCropBox');
+    let start = null;
+    let rect = null;
+
+    const getPos = (e) => {
+      const r = img.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(e.clientX - r.left, r.width)),
+        y: Math.max(0, Math.min(e.clientY - r.top, r.height))
+      };
+    };
+
+    stage.onpointerdown = (e) => {
+      start = getPos(e);
+      rect = { x: start.x, y: start.y, w: 0, h: 0 };
+      box.style.display = 'block';
+    };
+
+    stage.onpointermove = (e) => {
+      if (!start) return;
+      const cur = getPos(e);
+      rect = {
+        x: Math.min(start.x, cur.x),
+        y: Math.min(start.y, cur.y),
+        w: Math.abs(cur.x - start.x),
+        h: Math.abs(cur.y - start.y)
+      };
+      box.style.left = rect.x + 'px';
+      box.style.top = rect.y + 'px';
+      box.style.width = rect.w + 'px';
+      box.style.height = rect.h + 'px';
+    };
+
+    stage.onpointerup = () => { start = null; };
+    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+    modal.querySelector('#msgCropClose').onclick = () => modal.remove();
+    modal.querySelector('#msgCropReset').onclick = () => {
+      rect = null;
+      box.style.display = 'none';
+    };
+
+    modal.querySelector('#msgCropApply').onclick = () => {
+      if (!rect || rect.w < 10 || rect.h < 10) return;
+      const sx = img.naturalWidth / img.clientWidth;
+      const sy = img.naturalHeight / img.clientHeight;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(rect.w * sx);
+      canvas.height = Math.round(rect.h * sy);
+      canvas.getContext('2d').drawImage(
+        img,
+        rect.x * sx, rect.y * sy, rect.w * sx, rect.h * sy,
+        0, 0, canvas.width, canvas.height
+      );
+      this.pendingImages[index] = canvas.toDataURL('image/jpeg', 0.82);
+      this.renderPendingImages();
+      modal.remove();
+    };
+  },
   uploadImageFile(file) {
     if (!file) return;
     const reader = new FileReader();
@@ -934,6 +1041,18 @@ window.MessagesPage = {
     const input = document.getElementById('msgInputText');
     if (!this.activeChatId || !AppState.user) return;
     const text = input ? input.value.trim() : '';
+        const pending = Array.isArray(this.pendingImages) ? this.pendingImages : [];
+    if (!extra.imageUrl && !this.editingMsgId && pending.length > 0) {
+      const queue = pending.slice();
+      this.pendingImages = [];
+      this.renderPendingImages();
+      for (let i = 0; i < queue.length; i++) {
+        await this.sendMessage({ ...extra, imageUrl: queue[i] });
+        if (i === 0 && input) input.value = '';
+      }
+      return;
+    }
+
     if (!text && !extra.imageUrl && !extra.wordCard && !extra.audioUrl && !extra.videoUrl) return;
 
     const myUid = AppState.user.uid;
