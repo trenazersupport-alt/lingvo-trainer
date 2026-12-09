@@ -722,7 +722,9 @@ window.MessagesPage = {
     this.sendMessage({ wordCard: cardText });
   },
 
-   uploadImageFile(file) {
+    pendingImages: [],
+
+  uploadImageFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
@@ -735,7 +737,9 @@ window.MessagesPage = {
         canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        this.sendMessage({ imageUrl: compressed });
+        if (!Array.isArray(this.pendingImages)) this.pendingImages = [];
+        this.pendingImages.push(compressed);
+        this.renderPendingImages();
       };
       img.src = ev.target.result;
     };
