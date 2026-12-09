@@ -785,7 +785,8 @@ window.MessagesPage = {
       };
     };
 
-    stage.onpointerdown = (e) => {
+        stage.onpointerdown = (e) => {
+      stage.setPointerCapture?.(e.pointerId);
       start = getPos(e);
       rect = { x: start.x, y: start.y, w: 0, h: 0 };
       box.style.display = 'block';
@@ -814,8 +815,12 @@ window.MessagesPage = {
       box.style.display = 'none';
     };
 
-    modal.querySelector('#msgCropApply').onclick = () => {
-      if (!rect || rect.w < 10 || rect.h < 10) return;
+       modal.querySelector('#msgCropApply').onclick = () => {
+      if (!rect || rect.w < 10 || rect.h < 10) {
+        if (window.WordsPage) WordsPage.showToast('Сначала выделите область на картинке', false);
+        return;
+      }
+      if (!img.clientWidth || !img.clientHeight) return;
       const sx = img.naturalWidth / img.clientWidth;
       const sy = img.naturalHeight / img.clientHeight;
       const canvas = document.createElement('canvas');
