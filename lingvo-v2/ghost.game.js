@@ -169,9 +169,9 @@ window.GhostGame = {
 
   renderModes(root) {
     const items = [
-      { id: 'random', title: 'Случайные слова', desc: 'Уровни по 13 заданий с выбором сложности: слова, короткие фразы и сложные предложения' },
-      { id: 'learned_words', title: 'Изученные слова', desc: 'Ваши пройденные слова из курса, распределённые по уровням от коротких к длинным' },
-      { id: 'learned_sentences', title: 'Изученные предложения', desc: 'Предложения из изученных тем, сгруппированные по 13 от простых к сложным' }
+         { id: 'random', title: 'Случайные слова', desc: 'Уровни с выбором сложности: слова (по 13) и предложения (по 1–2)' },
+      { id: 'learned_words', title: 'Изученные слова', desc: 'Твои пройденные слова из курса, распределённые по 13 от коротких к длинным' },
+      { id: 'learned_sentences', title: 'Изученные предложения', desc: 'Предложения из изученных тем: по 1 на уровень от простых к сложным' }
     ];
 
     root.innerHTML =
@@ -202,9 +202,9 @@ window.GhostGame = {
 
     renderDiffs(root) {
     const diffs = [
-      { id: 'easy', title: 'Лёгкий уровень', desc: 'Отдельные слова по 13 в группе — от самых коротких к длинным' },
-      { id: 'medium', title: 'Средний уровень', desc: 'Короткие простые предложения для тренировки сборки фраз' },
-      { id: 'hard', title: 'Сложный уровень', desc: 'Длинные предложения и выражения посложнее' }
+            { id: 'easy', title: 'Лёгкий уровень', desc: 'Отдельные слова по 13 в группе — от самых коротких к длинным' },
+      { id: 'medium', title: 'Средний уровень', desc: 'По 1 предложению на уровень — от коротких к более длинным' },
+      { id: 'hard', title: 'Сложный уровень', desc: 'По 2 длинных предложения на уровень — двойная дистанция' }
     ];
     const badge = '<span style="font-size:0.72rem; font-weight:800; color:#fcd34d; background:rgba(252,211,77,0.12); border:1px solid rgba(252,211,77,0.4); padding:3px 8px; border-radius:4px; white-space:nowrap;">+3 / +13 / +26</span>';
 
@@ -255,9 +255,13 @@ window.GhostGame = {
         ).join('')
       : '<div style="padding:20px; text-align:center; background:rgba(12,14,20,0.84); border-radius:6px; color:#9ca3af;">В этом разделе пока нет изученных материалов. Отметьте слова в «Базе слов» как «Выучено»!</div>';
 
+       const perLabel = (this.mode === 'learned_sentences' || (this.mode === 'random' && this.diff !== 'easy'))
+      ? (this.diff === 'hard' ? 'по 2 предложения' : 'по 1 предложению')
+      : 'по 13 слов';
+
     root.innerHTML =
       '<div style="width:100%; max-width:660px; margin:0 auto;">' +
-        this.renderHeader(modeNames[this.mode] || 'Уровни', 'Выберите уровень (по 13 заданий)', backFn) +
+        this.renderHeader(modeNames[this.mode] || 'Уровни', 'Выберите уровень (' + perLabel + ')', backFn) +
         '<div style="display:flex; flex-direction:column; gap:8px;">' + levelsHtml + '</div>' +
       '</div>';
   },
