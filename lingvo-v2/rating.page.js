@@ -63,13 +63,6 @@ window.RatingPage = {
     this.players = list;
     this.meData = AppState.user ? list.find(p => p.uid === AppState.user.uid) : null;
   },
-
-    const key = this.period === 'week' ? 'weekScore' : 'monthScore';
-    list.sort((a, b) => b[key] - a[key]);
-    this.players = list;
-    this.meData = AppState.user ? list.find(p => p.uid === AppState.user.uid) : null;
-  },
-
   getRankInfo(score) {
     if (score >= 100) {
       return { name: 'Титан', stars: '✦ ✦ ✦', color: '#fcd34d', border: 'rgba(252,211,77,0.45)' };
