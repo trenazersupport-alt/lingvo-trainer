@@ -169,13 +169,13 @@
         if (window.Router) Router.go("home");
       },
 
-      async addXP(points) {
-        if (!AppState.user) return;
-        await db.collection("users").doc(AppState.user.uid).update({
-          xp: firebase.firestore.FieldValue.increment(points)
-        });
-        if (AppState.profile) AppState.profile.xp = (AppState.profile.xp || 0) + points;
-      }
+       async addXP(points) {
+    if (!AppState.user) return;
+    const inc = firebase.firestore.FieldValue.increment(points);
+    await db.collection("users").doc(AppState.user.uid).update({ xp: inc });
+    await db.collection("publicProfiles").doc(AppState.user.uid).set({ xp: inc }, { merge: true }).catch(() => {});
+    if (AppState.profile) AppState.profile.xp = (AppState.profile.xp || 0) + points;
+  }
     };
 
     auth.onAuthStateChanged(async function (user) {
