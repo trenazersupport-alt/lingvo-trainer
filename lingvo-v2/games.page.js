@@ -290,12 +290,17 @@ window.GamesPage = {
        if (qz.index >= qz.questions.length) {
       this.cleanupEvents();
       const ratingGain = qz.sourceType === 'learned' ? 6 : 13;
-      if (AppState.user && window.fbDb) {
+           if (AppState.user && window.fbDb) {
+        const inc = firebase.firestore.FieldValue.increment(ratingGain);
         window.fbDb.collection('users').doc(AppState.user.uid).set({
-          ratingPoints: firebase.firestore.FieldValue.increment(ratingGain)
+          ratingPoints: inc
+        }, { merge: true }).catch(() => {});
+        window.fbDb.collection('publicProfiles').doc(AppState.user.uid).set({
+          ratingPoints: inc,
+          weekScore: inc,
+          monthScore: inc
         }, { merge: true }).catch(() => {});
       }
-
       root.innerHTML =
         '<div style="width:100%; max-width:520px; margin:24px auto; background:rgba(12,14,20,0.94); backdrop-filter:blur(14px); border:1px solid #10b981; border-radius:8px; padding:26px 22px; text-align:center;">' +
           '<div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:1px; color:#6ee7b7; font-weight:700; margin-bottom:8px;">Раунд завершён!</div>' +
