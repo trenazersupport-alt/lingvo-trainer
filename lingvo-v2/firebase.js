@@ -77,13 +77,36 @@
             privacy: { showBirthday: true, showCity: true, allowComments: true, showLearned: true },
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           };
-          await ref.set(newProfile);
-          return newProfile;
-        }
-        const data = snap.data();
-        data.isAdmin = isAdmin;
-        return data;
-      },
+            await ref.set(newProfile);
+      await this.syncPublicProfile(user.uid, newProfile);
+      return newProfile;
+    }
+    const data = snap.data();
+    data.isAdmin = isAdmin;
+    await this.syncPublicProfile(user.uid, data);
+    return data;
+  },
+
+  async syncPublicProfile(uid, data) {
+    if (!uid || !data) return;
+    const basePts = Number(data.ratingPoints || 0);
+    const xpPts = Number(data.xp || 0);
+    const totalScore = basePts > 0 ? basePts : Math.floor(xpPts / 10);
+    await db.collection("publicProfiles").doc(uid).set({
+      uid,
+      nick: data.nick || data.nickname || "Ученик",
+      handle: data.handle || "",
+      status: data.status || "",
+      avatarUrl: data.avatarUrl || data.avatar || "",
+      xp: xpPts,
+      ratingPoints: basePts,
+      weekScore: Number(data.weeklyRating || totalScore),
+      monthScore: Number(data.monthlyRating || totalScore),
+      learnedCount: Number(data.learnedCount || (data.learnedIds || []).length || 0),
+      grammarCount: Number(data.grammarCount || (data.completedGrammar || []).length || 0),
+      selectedLang: data.selectedLang || ""
+    }, { merge: true }).catch(() => {});
+  },
 
       async signUp() {
         const email = document.getElementById("authEmailInp").value.trim().toLowerCase();
