@@ -76,12 +76,14 @@ window.GhostGame = {
         if (!items.length) items = allWords.filter(w => w.ex).map(w => ({ word: w.ex, mean: w.exTr || w.mean }));
       }
     }
-
     items.sort((a, b) => a.word.replace(/\s+/g, '').length - b.word.replace(/\s+/g, '').length);
 
+    const isSentences = this.mode === 'learned_sentences' || (this.mode === 'random' && this.diff !== 'easy');
+    const perLevel = !isSentences ? 13 : (this.diff === 'hard' ? 2 : 1);
+
     const levels = [];
-    for (let i = 0; i < items.length; i += 13) {
-      levels.push(items.slice(i, i + 13));
+    for (let i = 0; i < items.length; i += perLevel) {
+      levels.push(items.slice(i, i + perLevel));
     }
     return levels;
   },
