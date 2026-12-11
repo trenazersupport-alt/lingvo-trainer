@@ -14,32 +14,32 @@ window.RatingPage = {
     this.renderView(root);
   },
 
-  async loadPlayers() {
+    async loadPlayers() {
     const list = [];
     if (window.fbDb) {
       try {
-        const snap = await window.fbDb.collection('users').limit(1000).get();
+        const snap = await window.fbDb.collection('publicProfiles').limit(1000).get();
         snap.forEach(doc => {
           const d = doc.data() || {};
           const basePts = Number(d.ratingPoints || 0);
           const xpPts = Number(d.xp || 0);
           const totalScore = basePts > 0 ? basePts : Math.floor(xpPts / 10);
-          const weekScore = Number(d.weeklyRating || totalScore);
-          const monthScore = Number(d.monthlyRating || totalScore);
+          const weekScore = Number(d.weekScore || d.weeklyRating || totalScore);
+          const monthScore = Number(d.monthScore || d.monthlyRating || totalScore);
 
           let courseLabel = 'Корейский / Английский';
-          if (d.selectedLang === 'ko' && !d.hasEnProgress) courseLabel = 'Корейский';
-          else if (d.selectedLang === 'en' && !d.hasKoProgress) courseLabel = 'Английский';
+          if (d.selectedLang === 'ko') courseLabel = 'Корейский';
+          else if (d.selectedLang === 'en') courseLabel = 'Английский';
 
           list.push({
             uid: doc.id,
-            nick: d.nickname || d.displayName || (d.email ? d.email.split('@')[0] : 'Ученик'),
+            nick: d.nick || d.nickname || 'Ученик',
             course: courseLabel,
             weekScore,
             monthScore,
             xp: xpPts,
-            learnedCount: (d.learnedWords || []).length,
-            grammarCount: (d.completedGrammar || []).length
+            learnedCount: Number(d.learnedCount || 0),
+            grammarCount: Number(d.grammarCount || 0)
           });
         });
       } catch (e) {}
@@ -48,15 +48,21 @@ window.RatingPage = {
     if (AppState.user && !list.some(p => p.uid === AppState.user.uid)) {
       list.push({
         uid: AppState.user.uid,
-        nick: AppState.user.displayName || AppState.user.email?.split('@')[0] || 'Вы',
+        nick: AppState.profile?.nick || AppState.user.displayName || 'Вы',
         course: 'Корейский / Английский',
         weekScore: 0,
         monthScore: 0,
-        xp: 0,
+        xp: Number(AppState.profile?.xp || 0),
         learnedCount: 0,
         grammarCount: 0
       });
     }
+
+    const key = this.period === 'week' ? 'weekScore' : 'monthScore';
+    list.sort((a, b) => b[key] - a[key]);
+    this.players = list;
+    this.meData = AppState.user ? list.find(p => p.uid === AppState.user.uid) : null;
+  },
 
     const key = this.period === 'week' ? 'weekScore' : 'monthScore';
     list.sort((a, b) => b[key] - a[key]);
