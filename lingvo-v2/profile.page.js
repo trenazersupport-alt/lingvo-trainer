@@ -606,17 +606,7 @@ window.ProfilePage = {
     const ids = [
       ...(Array.isArray(prof.learnedWords) ? prof.learnedWords : []),
       ...(Array.isArray(prof.learnedIds) ? prof.learnedIds : [])
-    ];
-        if (!(window.WordsDatabase && window.WordsDatabase.words)) {
-      await new Promise((resolve) => {
-        const s = document.createElement('script');
-        s.src = 'words.data.js?v=2';
-        s.onload = resolve;
-        s.onerror = resolve;
-        document.head.appendChild(s);
-      });
-    }
-    const dbWords = window.WordsDatabase?.words || {};
+    ]    const dbWords = window.WordsDatabase?.words || {};
     const allBase = [
       ...(dbWords.ko || []).map(w => ({ ...w, lang: 'ko' })),
       ...(dbWords.en || []).map(w => ({ ...w, lang: 'en' }))
@@ -628,8 +618,12 @@ window.ProfilePage = {
         if (!items.some(x => x.word === entry.word)) items.push(entry);
         return;
       }
-      const found = allBase.find(w => w.id === entry);
-      if (found && !items.some(x => x.id === found.id)) items.push(found);
+      const found = allBase.find(w => String(w.id) === String(entry));
+      if (found) {
+        if (!items.some(x => String(x.id) === String(found.id))) items.push(found);
+      } else if (entry) {
+        items.push({ id: entry, word: String(entry), tr: '', mean: 'Изученное слово', lang: 'ko' });
+      }
     });
 
     if (!items.length) {
