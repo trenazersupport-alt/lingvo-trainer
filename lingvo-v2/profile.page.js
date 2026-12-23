@@ -602,11 +602,11 @@ window.ProfilePage = {
         if (snap.exists) prof = snap.data() || prof;
       } catch (e) {}
     }
-
     const ids = [
       ...(Array.isArray(prof.learnedWords) ? prof.learnedWords : []),
       ...(Array.isArray(prof.learnedIds) ? prof.learnedIds : [])
-    ]    const dbWords = window.WordsDatabase?.words || {};
+    ];
+    const dbWords = window.WordsDatabase?.words || {};
     const allBase = [
       ...(dbWords.ko || []).map(w => ({ ...w, lang: 'ko' })),
       ...(dbWords.en || []).map(w => ({ ...w, lang: 'en' }))
