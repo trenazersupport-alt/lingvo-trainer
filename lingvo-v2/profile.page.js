@@ -591,7 +591,7 @@ window.ProfilePage = {
     inp.click();
   },
 
-   async openLearnedModal(targetUid, isOwner) {
+    async openLearnedModal(targetUid, isOwner) {
     const title = isOwner ? 'Мой сводный словарь изученных слов' : 'Изученные слова пользователя';
     GlassUI.openModal(title, '<p class="lt-muted-text">Загрузка изученных слов...</p>', '');
 
@@ -603,7 +603,7 @@ window.ProfilePage = {
       } catch (e) {}
     }
 
-      const ids = [
+    const ids = [
       ...(Array.isArray(prof.learnedWords) ? prof.learnedWords : []),
       ...(Array.isArray(prof.learnedIds) ? prof.learnedIds : [])
     ];
@@ -657,15 +657,6 @@ window.ProfilePage = {
         '</div>' +
       '</div>';
     }).join('');
-          '</div>' +
-          '<div style="color:#cbd5e1; font-size:0.82rem; margin-top:2px;">' + esc(w.ru) + '</div>' +
-        '</div>' +
-        '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
-          '<button type="button" class="lt-icon-btn" style="padding:4px 8px; font-size:0.74rem;" onclick="ProfilePage.speakLearned(\'' + safeWord + '\', \'' + langCode + '\')">Звук</button>' +
-          grabBtn +
-        '</div>' +
-      '</div>';
-    }).join('');
 
     GlassUI.openModal(
       title + ' (' + items.length + ')',
@@ -673,7 +664,6 @@ window.ProfilePage = {
       '<button class="lt-btn-secondary" onclick="GlassUI.closeModal()">Закрыть</button>'
     );
   },
-
   speakLearned(text, langCode) {
     if (!('speechSynthesis' in window) || !text) return;
     window.speechSynthesis.cancel();
