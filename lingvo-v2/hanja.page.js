@@ -85,7 +85,7 @@ window.HanjaPage = {
         '</div>' +
         '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">' +
           '<div style="display:flex; flex-wrap:wrap; gap:6px;">' + topicsHtml + '</div>' +
-          '<input type="text" class="lt-input" style="max-width:240px; padding:6px 10px; font-size:0.82rem;" placeholder="Поиск корня или слова..." value="' + this.search + '" oninput="HanjaPage.setSearch(this.value)">' +
+                  '<input type="search" name="hanja_search_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute(\'readonly\')" class="lt-input" style="max-width:240px; padding:6px 10px; font-size:0.82rem;" placeholder="Поиск корня или слова..." value="' + this.search.replace(/"/g, '&quot;') + '" oninput="HanjaPage.setSearch(this.value)">' +
         '</div>' +
         '<div style="display:flex; flex-direction:column; gap:12px;">' + cardsHtml + '</div>' +
       '</div>';
