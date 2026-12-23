@@ -101,7 +101,7 @@ window.ProfilePage = {
                 '<div class="lt-stat-cell"><strong>' + posts.length + '</strong><span>записей</span></div>' +
                 '<div class="lt-stat-cell is-link" onclick="Router.go(\'friends\', { tab: \'friends\', uid: \'' + targetUid + '\' })"><strong>' + myFriends.length + '</strong><span>друзей</span></div>' +
                 '<div class="lt-stat-cell is-link" onclick="Router.go(\'friends\', { tab: \'followers\', uid: \'' + targetUid + '\' })"><strong>0</strong><span>подписчиков</span></div>' +
-                '<div class="lt-stat-cell is-link" onclick="ProfilePage.openLearnedModal(\'' + targetUid + '\', ' + isOwner + ')"><strong>' + (prof.learnedCount || 0) + '</strong><span>слов изучено</span></div>' +
+                 '<div class="lt-stat-cell is-link" onclick="ProfilePage.openLearnedModal(\'' + targetUid + '\', ' + isOwner + ')"><strong>' + Math.max(Number(prof.learnedCount || 0), Array.isArray(prof.learnedIds) ? prof.learnedIds.length : 0, Array.isArray(prof.learnedWords) ? prof.learnedWords.length : 0) + '</strong><span>слов изучено</span></div>' +
                 '<div class="lt-stat-cell"><strong>KO / EN</strong><span>языки</span></div>' +
                 '<div class="lt-stat-cell is-link" onclick="Router.go(\'rating\')"><strong>#' + rankPos + ' • ' + (prof.streakDays || 1) + 'д</strong><span>рейтинг</span></div>' +
               '</div>' +
