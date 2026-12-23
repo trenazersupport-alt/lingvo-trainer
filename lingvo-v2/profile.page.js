@@ -603,20 +603,24 @@ window.ProfilePage = {
       } catch (e) {}
     }
 
-    const ids = Array.isArray(prof.learnedIds) ? prof.learnedIds : [];
-    const custom = Array.isArray(prof.learnedWords) ? prof.learnedWords : [];
+      const ids = [
+      ...(Array.isArray(prof.learnedWords) ? prof.learnedWords : []),
+      ...(Array.isArray(prof.learnedIds) ? prof.learnedIds : [])
+    ];
+    const dbWords = window.WordsDatabase?.words || {};
     const allBase = [
-      ...((window.WORDS_DATA && window.WORDS_DATA.ko) || []).map(w => ({ ...w, lang: 'ko' })),
-      ...((window.WORDS_DATA && window.WORDS_DATA.en) || []).map(w => ({ ...w, lang: 'en' }))
+      ...(dbWords.ko || []).map(w => ({ ...w, lang: 'ko' })),
+      ...(dbWords.en || []).map(w => ({ ...w, lang: 'en' }))
     ];
 
     const items = [];
-    ids.forEach(id => {
-      const found = allBase.find(w => w.id === id);
-      if (found) items.push(found);
-    });
-    custom.forEach(w => {
-      if (w && w.word && !items.some(x => x.word === w.word)) items.push(w);
+    ids.forEach(entry => {
+      if (entry && typeof entry === 'object' && entry.word) {
+        if (!items.some(x => x.word === entry.word)) items.push(entry);
+        return;
+      }
+      const found = allBase.find(w => w.id === entry);
+      if (found && !items.some(x => x.id === found.id)) items.push(found);
     });
 
     if (!items.length) {
@@ -631,9 +635,10 @@ window.ProfilePage = {
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const rowsHtml = items.map(w => {
       const langCode = w.lang === 'en' ? 'en-US' : 'ko-KR';
+      const meaning = w.mean || w.ru || '';
       const safeWord = String(w.word || '').replace(/'/g, "\\'");
       const safeTr = String(w.tr || '').replace(/'/g, "\\'");
-      const safeRu = String(w.ru || '').replace(/'/g, "\\'");
+      const safeRu = String(meaning).replace(/'/g, "\\'");
       const grabBtn = (!isOwner && AppState.user)
         ? '<button type="button" class="lt-icon-btn" style="padding:4px 8px; font-size:0.74rem;" onclick="ProfilePage.grabLearnedWord(\'' + safeWord + '\', \'' + safeTr + '\', \'' + safeRu + '\', \'' + (w.lang || 'ko') + '\', this)">+ Себе</button>'
         : '';
@@ -643,6 +648,15 @@ window.ProfilePage = {
             '<span style="font-size:0.68rem; padding:1px 5px; border-radius:4px; background:rgba(220,38,38,0.22); color:#fca5a5; text-transform:uppercase;">' + esc(w.lang || 'ko') + '</span>' +
             '<strong style="color:#fff; font-size:0.95rem;">' + esc(w.word) + '</strong>' +
             (w.tr ? '<span style="color:#f87171; font-size:0.8rem;">[' + esc(w.tr) + ']</span>' : '') +
+          '</div>' +
+          '<div style="color:#cbd5e1; font-size:0.82rem; margin-top:2px;">' + esc(meaning) + '</div>' +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
+          '<button type="button" class="lt-icon-btn" style="padding:4px 8px; font-size:0.74rem;" onclick="ProfilePage.speakLearned(\'' + safeWord + '\', \'' + langCode + '\')">Звук</button>' +
+          grabBtn +
+        '</div>' +
+      '</div>';
+    }).join('');
           '</div>' +
           '<div style="color:#cbd5e1; font-size:0.82rem; margin-top:2px;">' + esc(w.ru) + '</div>' +
         '</div>' +
