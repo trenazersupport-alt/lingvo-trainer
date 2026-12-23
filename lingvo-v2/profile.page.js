@@ -663,10 +663,10 @@ window.ProfilePage = {
       '</div>';
     }).join('');
 
-    GlassUI.openModal(
+        GlassUI.openModal(
       title + ' (' + items.length + ')',
       '<div style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px;">' + rowsHtml + '</div>',
-      '<button class="lt-btn-secondary" onclick="GlassUI.closeModal()">Закрыть</button>'
+      ''
     );
   },
   speakLearned(text, langCode) {
