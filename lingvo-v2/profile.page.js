@@ -621,8 +621,10 @@ window.ProfilePage = {
       const found = allBase.find(w => String(w.id) === String(entry));
       if (found) {
         if (!items.some(x => String(x.id) === String(found.id))) items.push(found);
-      } else if (entry) {
-        items.push({ id: entry, word: String(entry), tr: '', mean: 'Изученное слово', lang: 'ko' });
+           } else if (entry) {
+        const raw = String(entry);
+        const cleanWord = raw.startsWith('hj_') ? raw.slice(3) : raw;
+        items.push({ id: entry, word: cleanWord, tr: '', mean: raw.startsWith('hj_') ? 'Корейский · Ханча' : 'Изученное слово', lang: 'ko' });
       }
     });
 
