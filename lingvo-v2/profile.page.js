@@ -607,6 +607,15 @@ window.ProfilePage = {
       ...(Array.isArray(prof.learnedWords) ? prof.learnedWords : []),
       ...(Array.isArray(prof.learnedIds) ? prof.learnedIds : [])
     ];
+        if (!(window.WordsDatabase && window.WordsDatabase.words)) {
+      await new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = 'words.data.js?v=2';
+        s.onload = resolve;
+        s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    }
     const dbWords = window.WordsDatabase?.words || {};
     const allBase = [
       ...(dbWords.ko || []).map(w => ({ ...w, lang: 'ko' })),
