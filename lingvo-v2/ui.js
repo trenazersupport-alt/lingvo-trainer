@@ -134,13 +134,29 @@ GlassUI.openModal = function (title, bodyHtml, footerHtml) {
 
   document.body.appendChild(overlay);
 };
-document.addEventListener('focusin', (e) => {
-  const el = e.target;
-  if (!el || el.tagName !== 'INPUT') return;
-  const t = (el.getAttribute('type') || 'text').toLowerCase();
-  if (t === 'password' || t === 'email' || el.id === 'authEmail' || el.id === 'authPass') return;
-  if (t === 'text') el.setAttribute('type', 'search');
-  el.setAttribute('autocomplete', 'one-time-code');
-  el.setAttribute('name', 'lt_q_' + Math.random().toString(36).slice(2, 8));
-});
+(() => {
+  const protectInput = (el) => {
+    if (!el || el.tagName !== 'INPUT' || el.dataset.ltProtected) return;
+    const t = (el.getAttribute('type') || 'text').toLowerCase();
+    if (t === 'password' || t === 'email' || el.id === 'authEmail' || el.id === 'authPass') return;
+    el.dataset.ltProtected = '1';
+    if (t === 'text') el.setAttribute('type', 'search');
+    el.setAttribute('autocomplete', 'one-time-code');
+    el.setAttribute('name', 'lt_q_' + Math.random().toString(36).slice(2, 8));
+    if (!el.getAttribute('value')) el.value = '';
+    el.setAttribute('readonly', 'readonly');
+    const unlock = () => el.removeAttribute('readonly');
+    el.addEventListener('pointerdown', unlock, { once: true });
+    el.addEventListener('focus', unlock, { once: true });
+  };
+  new MutationObserver((muts) => {
+    muts.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.tagName === 'INPUT') protectInput(n);
+      else if (n.querySelectorAll) n.querySelectorAll('input').forEach(protectInput);
+    }));
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('input').forEach(protectInput));
+})();
+
 
