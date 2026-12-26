@@ -134,4 +134,13 @@ GlassUI.openModal = function (title, bodyHtml, footerHtml) {
 
   document.body.appendChild(overlay);
 };
+document.addEventListener('focusin', (e) => {
+  const el = e.target;
+  if (!el || el.tagName !== 'INPUT') return;
+  const t = (el.getAttribute('type') || 'text').toLowerCase();
+  if (t === 'password' || t === 'email' || el.id === 'authEmail' || el.id === 'authPass') return;
+  if (t === 'text') el.setAttribute('type', 'search');
+  el.setAttribute('autocomplete', 'one-time-code');
+  el.setAttribute('name', 'lt_q_' + Math.random().toString(36).slice(2, 8));
+});
 
