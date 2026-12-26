@@ -666,5 +666,9 @@ body.theme-en {
   background-position: center center !important;
   background-attachment: fixed !important;
 }
+select, select option {
+  background-color: #16181f !important;
+  color: #f1f5f9 !important;
+}
 
 
