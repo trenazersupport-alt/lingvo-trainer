@@ -11,13 +11,17 @@
   <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
   <header class="lt-topbar">
     <div class="lt-topbar-left">
-      <a href="#home" class="lt-brand" onclick="Router.go('home'); return false;">
-        <img src="logo.png" alt="Lingvo Trainer" class="lt-brand-logo" onerror="this.style.display='none'" />
-        <div class="lt-brand-text">
-          <span class="lt-brand-title">Lingvo Trainer</span>
-          <span class="lt-brand-sub">О проекте • Правила • Статистика</span>
+           <div class="lt-brand">
+          <img src="logo.png" alt="Lingvo Trainer" class="lt-brand-logo" style="cursor:pointer;" onclick="Router.go('home')" onerror="this.style.display='none'" />
+          <div class="lt-brand-text">
+            <span class="lt-brand-title" style="cursor:pointer;" onclick="Router.go('home')">Lingvo Trainer</span>
+            <span class="lt-brand-sub">
+              <span style="cursor:pointer;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color=''" onclick="GlassUI.openBrandInfo('about')">О проекте</span> •
+              <span style="cursor:pointer;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color=''" onclick="GlassUI.openBrandInfo('rules')">Правила</span> •
+              <span style="cursor:pointer;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color=''" onclick="GlassUI.openBrandInfo('stats')">Статистика</span>
+            </span>
+          </div>
         </div>
-      </a>
     </div>
 
     <div class="lt-topbar-right">
