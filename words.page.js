@@ -468,8 +468,24 @@ window.WordsPage = {
             this.renderTrainer(root);
           }
         }, 1200);
-      } else {
-        this.processSpeakFail('Неверно (вы сказали: «' + (said || 'тишина') + '»)');
+           } else {
+        const wObj = (window.WordsDatabase?.words?.[this.lang] || []).find(w => w.word === expected);
+        if (wObj) this.recordGhostWord(wObj, 'mistake');
+        this.speechFails = this.speechFails || {};
+        this.speechFails[expected] = (this.speechFails[expected] || 0) + 1;
+
+        if (this.speechFails[expected] >= 2 && wObj) {
+          const hintBox = document.getElementById('ltSpeechSub');
+          if (hintBox) {
+            hintBox.innerHTML =
+              '<div style="margin-top:6px; padding:8px 10px; background:rgba(220,38,38,0.14); border:1px solid rgba(220,38,38,0.45); color:#fca5a5; text-align:left; font-size:0.78rem;">' +
+                '<strong>🔥 Огонёк-подсказка:</strong> произноси как <strong>[' + (wObj.tr || '') + ']</strong> • ' + (wObj.morphemes || wObj.mean || '') +
+              '</div>';
+          }
+        }
+        if (typeof this.processSpeechFail === 'function') {
+          this.processSpeechFail('Неверно (вы сказали: «' + (said || 'тишина') + '»)');
+        }
       }
     };
 
@@ -515,7 +531,10 @@ window.WordsPage = {
     ]);
   },
 
-  async toggleWordFlag(wordObj, dbField, localKey, msg, xpBonus = 0) {
+   async toggleWordFlag(wordObj, dbField, localKey, msg, xpBonus = 0) {
+    if (localKey === 'learned') this.recordGhostWord(wordObj, 'learned');
+    if (localKey === 'repeat') this.recordGhostWord(wordObj, 'mistake');
+
     if (!AppState.user || !window.fbDb) {
       this.showToast('Войдите в аккаунт, чтобы сохранять прогресс.', false);
       return;
