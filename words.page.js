@@ -1,4 +1,4 @@
-/* --- ТРЕНАЖЁР БАЗЫ СЛОВ KR / GB (words.page.js) --- */
+/* --- ТРЕНАЖЕР БАЗЫ СЛОВ KR / GB (words.page.js) --- */
 window.WordsPage = {
   lang: 'ko',
   activeCat: null,
@@ -9,6 +9,107 @@ window.WordsPage = {
   filterMorph: '',
   userProgress: { learned: [], dict: [], repeat: [] },
 
+  getWeekKey() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 1);
+    const week = Math.ceil((((now - start) / 86400000) + start.getDay() + 1) / 7);
+    return now.getFullYear() + '-W' + week;
+  },
+
+  getWeeklyGoalState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('lt_weekly_goal') || '{}');
+      const wk = this.getWeekKey();
+      if (raw.weekKey !== wk) return { weekKey: wk, target: 0, doneIds: [] };
+      return raw;
+    } catch (e) {
+      return { weekKey: this.getWeekKey(), target: 0, doneIds: [] };
+    }
+  },
+
+  saveWeeklyGoal(target) {
+    const cur = this.getWeeklyGoalState();
+    cur.target = Number(target) || 35;
+    cur.weekKey = this.getWeekKey();
+    localStorage.setItem('lt_weekly_goal', JSON.stringify(cur));
+    const m = document.getElementById('ltWeeklyGoalModal');
+    if (m) m.remove();
+    const root = document.getElementById('appRoot');
+    if (root && !this.activeCat) this.renderCategories(root);
+  },
+
+  openWeeklyGoalModal(force = false) {
+    const state = this.getWeeklyGoalState();
+    if (!force && state.target > 0) return;
+    const old = document.getElementById('ltWeeklyGoalModal');
+    if (old) old.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'ltWeeklyGoalModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(5px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div class="lt-glass-modal" style="width:100%; max-width:460px; background:rgba(14,16,22,0.97); border:1px solid rgba(220,38,38,0.55); border-radius:0; padding:22px;">' +
+        '<div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700; margin-bottom:4px;">Ритуал новой недели</div>' +
+        '<h3 style="margin:0 0 8px 0; font-size:1.18rem;">Сколько душ слов ты пробудишь на этой неделе?</h3>' +
+        '<p style="font-size:0.82rem; color:#9ca3af; margin:0 0 16px 0; line-height:1.45;">Выбери реалистичный темп. Прогресс будет отображаться прямо на карте кладбища.</p>' +
+        '<div style="display:flex; flex-direction:column; gap:8px;">' +
+          '<button type="button" class="lt-glass-drop-item" style="border-radius:0; padding:12px 14px; border:1px solid rgba(255,255,255,0.16);" onclick="WordsPage.saveWeeklyGoal(15)">' +
+            '<span class="lt-glass-drop-title">Спокойный шаг — 15 слов в неделю</span>' +
+            '<span class="lt-glass-drop-sub">Примерно 2–3 слова в день без спешки</span>' +
+          '</button>' +
+          '<button type="button" class="lt-glass-drop-item" style="border-radius:0; padding:12px 14px; border:1px solid rgba(220,38,38,0.55); background:rgba(220,38,38,0.12);" onclick="WordsPage.saveWeeklyGoal(35)">' +
+            '<span class="lt-glass-drop-title">Уверенный ритм — 35 слов в неделю (Рекомендуем)</span>' +
+            '<span class="lt-glass-drop-sub">5 слов в день с примерами в предложениях</span>' +
+          '</button>' +
+          '<button type="button" class="lt-glass-drop-item" style="border-radius:0; padding:12px 14px; border:1px solid rgba(255,255,255,0.16);" onclick="WordsPage.saveWeeklyGoal(70)">' +
+            '<span class="lt-glass-drop-title">Охотник за душами — 70 слов в неделю</span>' +
+            '<span class="lt-glass-drop-sub">Интенсив по 10 слов ежедневно</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+  },
+
+  recordGhostWord(wordObj, type) {
+    if (!wordObj || !wordObj.id) return;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const store = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"date":"","today":[],"mistakes":{}}');
+      if (store.date !== today) {
+        store.date = today;
+        store.today = [];
+      }
+      if (type === 'learned') {
+        if (!store.today.some(x => x.id === wordObj.id)) {
+          store.today.push({ id: wordObj.id, lang: this.lang, word: wordObj.word, tr: wordObj.tr, mean: wordObj.mean, ex: wordObj.ex, exTr: wordObj.exTr });
+        }
+        const wk = this.getWeeklyGoalState();
+        if (!wk.doneIds.includes(wordObj.id)) {
+          wk.doneIds.push(wordObj.id);
+          localStorage.setItem('lt_weekly_goal', JSON.stringify(wk));
+        }
+      } else if (type === 'mistake') {
+        const prev = store.mistakes[wordObj.id] || { id: wordObj.id, lang: this.lang, word: wordObj.word, tr: wordObj.tr, mean: wordObj.mean, ex: wordObj.ex, exTr: wordObj.exTr, count: 0 };
+        prev.count += 1;
+        store.mistakes[wordObj.id] = prev;
+      }
+      localStorage.setItem('lt_ghost_words', JSON.stringify(store));
+    } catch (e) {}
+  },
+
+  openGhostHelperModal() {
+    GlassUI.openModal(
+      'Дух-Наставник Кладбища 👻',
+      '<div style="font-size:0.84rem; color:#e5e7eb; line-height:1.5; margin-bottom:12px;">' +
+        'Я помогаю пробуждать забытые слова. Начинай с <strong>Ворот Кладбища (Азбука и счёт)</strong> и двигайся по тропе вниз. Внутри каждой карточки нажимай на любое слово в примере, чтобы услышать его звучание!' +
+      '</div>' +
+      '<div style="display:flex; flex-direction:column; gap:8px;">' +
+        '<button type="button" class="lt-btn-secondary" style="border-radius:0; text-align:left;" onclick="GlassUI.closeModal(); WordsPage.openWeeklyGoalModal(true);">Изменить цель на эту неделю</button>' +
+        '<button type="button" class="lt-btn-primary" style="border-radius:0; text-align:left;" onclick="GlassUI.closeModal(); Router.go(\'messages\');">Задать сложный вопрос ИИ-помощнику →</button>' +
+      '</div>',
+      '<button type="button" class="lt-btn-secondary" style="border-radius:0;" onclick="GlassUI.closeModal()">Спасибо, дух</button>'
+    );
+  },
   async render(root, params = {}) {
     this.lang = params.lang || AppState.selectedLang || 'ko';
     AppState.selectedLang = this.lang;
@@ -20,6 +121,7 @@ window.WordsPage = {
     await this.loadUserProgress();
     if (!this.activeCat) {
       this.renderCategories(root);
+      this.openWeeklyGoalModal(false);
     } else {
       this.renderWordList(root);
     }
@@ -42,34 +144,67 @@ window.WordsPage = {
     const isKo = this.lang === 'ko';
     const cats = window.WordsDatabase?.categories || [];
     const allWords = window.WordsDatabase?.words?.[this.lang] || [];
+    const wk = this.getWeeklyGoalState();
+    const wkTarget = wk.target || 35;
+    const wkDone = (wk.doneIds || []).length;
+    const wkPct = Math.min(100, Math.round((wkDone / Math.max(1, wkTarget)) * 100));
 
-    const renderSection = (title, groupKey) => {
-      const list = cats.filter(c => c.group === groupKey);
-      return '<div style="margin-bottom:22px;">' +
-        '<div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:1px; color:#9ca3af; font-weight:700; margin-bottom:8px;">' + title + '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:8px;">' +
-          list.map(c => {
-            const count = allWords.filter(w => w.cat === c.id).length;
-            return '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.84); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:13px 16px; display:flex; justify-content:space-between; align-items:center;" onclick="WordsPage.openCategory(\'' + c.id + '\')">' +
-              '<div>' +
-                '<div class="lt-glass-drop-title">' + c.title + ' <span style="font-size:0.72rem; color:#f87171; border:1px solid rgba(220,38,38,0.45); padding:1px 6px; border-radius:4px; margin-left:6px;">' + c.posBadge + '</span></div>' +
-                '<div class="lt-glass-drop-sub">' + c.desc + '</div>' +
-              '</div>' +
-              '<span style="font-size:0.78rem; color:#9ca3af; white-space:nowrap; margin-left:12px;">' + count + ' сл.</span>' +
-            '</button>';
-          }).join('') +
-        '</div>' +
-      '</div>';
-    };
+    const mapNodesHtml = cats.map((c, idx) => {
+      const catWords = allWords.filter(w => w.cat === c.id);
+      const count = catWords.length;
+      const doneInCat = catWords.filter(w => this.userProgress.learned.includes(w.id)).length;
+      const pct = count > 0 ? Math.round((doneInCat / count) * 100) : 0;
+      const isCompleted = count > 0 && doneInCat >= count;
+      const offsetStyle = idx % 2 === 1 ? 'margin-left:auto;' : 'margin-right:auto;';
+
+      return (
+        '<div style="position:relative; width:100%; max-width:540px; ' + offsetStyle + '">' +
+          (idx > 0 ? '<div style="width:2px; height:18px; background:repeating-linear-gradient(to bottom, #dc2626 0, #dc2626 4px, transparent 4px, transparent 8px); margin:0 auto;"></div>' : '') +
+          '<button type="button" onclick="WordsPage.openCategory(\'' + c.id + '\')" ' +
+            'style="width:100%; text-align:left; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid ' + (isCompleted ? 'rgba(16,185,129,0.55)' : 'rgba(220,38,38,0.35)') + '; border-radius:0; padding:14px 16px; cursor:pointer; display:block;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">' +
+              '<span style="font-size:0.68rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:' + (isCompleted ? '#6ee7b7' : '#f87171') + ';">' +
+                'ЭТАП ' + (c.stage || (idx + 1)) + ' • ' + (c.zone || 'Локация') +
+              '</span>' +
+              '<span style="font-size:0.72rem; color:#d1d5db; font-weight:700;">' + doneInCat + ' / ' + count + ' сл.</span>' +
+            '</div>' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+              '<span style="font-size:1.02rem; font-weight:800; color:#fff;">' + c.title + '</span>' +
+              '<span style="font-size:0.7rem; color:#fca5a5; border:1px solid rgba(220,38,38,0.4); padding:1px 6px;">' + c.posBadge + '</span>' +
+            '</div>' +
+            '<div style="font-size:0.78rem; color:#9ca3af; margin-bottom:10px;">' + c.desc + '</div>' +
+            '<div style="width:100%; height:4px; background:rgba(255,255,255,0.08);">' +
+              '<div style="width:' + pct + '%; height:100%; background:' + (isCompleted ? '#10b981' : '#dc2626') + ';"></div>' +
+            '</div>' +
+          '</button>' +
+        '</div>'
+      );
+    }).join('');
 
     root.innerHTML =
-      '<div style="width:100%; max-width:680px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
-          '<h2 style="font-size:1.12rem; margin:0;">База слов (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
+      '<div style="width:100%; max-width:760px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:14px 18px;">' +
+          '<div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700; margin-bottom:2px;">Карта Призрачного Кладбища</div>' +
+            '<h2 style="font-size:1.15rem; margin:0;">База слов (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
+          '</div>' +
+          '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+            '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0; border-color:rgba(220,38,38,0.5); color:#fca5a5;" onclick="WordsPage.openGhostHelperModal()">👻 Дух-помощник</button>' +
+            '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
+          '</div>' +
         '</div>' +
-        renderSection('Смысловые категории', 'meaning') +
-        renderSection('По сфере употребления и стилистике (лексика)', 'style') +
+        '<div style="margin-bottom:18px; background:rgba(220,38,38,0.1); border:1px solid rgba(220,38,38,0.38); padding:12px 16px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; margin-bottom:6px;">' +
+            '<span style="font-weight:700; color:#fca5a5;">Цель недели: пробудить ' + wkDone + ' из ' + wkTarget + ' слов</span>' +
+            '<button type="button" style="background:none; border:none; color:#d1d5db; text-decoration:underline; cursor:pointer; font-size:0.75rem;" onclick="WordsPage.openWeeklyGoalModal(true)">Изменить цель</button>' +
+          '</div>' +
+          '<div style="width:100%; height:6px; background:rgba(0,0,0,0.45);">' +
+            '<div style="width:' + wkPct + '%; height:100%; background:#dc2626;"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:0;">' +
+          mapNodesHtml +
+        '</div>' +
       '</div>';
   },
 
