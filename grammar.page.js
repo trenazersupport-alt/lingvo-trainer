@@ -543,7 +543,4 @@ window.GrammarPage = {
       if (arena) arena.classList.add('lt-horror-shake');
     }
   },
-const root = document.getElementById('appRoot');
-    if (root) this.renderLesson(root);
-  }
-};
+
