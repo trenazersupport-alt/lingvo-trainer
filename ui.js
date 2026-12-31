@@ -488,8 +488,8 @@ window.GhostCompanion = {
 
     const box = document.createElement('div');
     box.id = 'ltFloatingGhost';
-    box.style.cssText =
-      'position:fixed; right:18px; bottom:22px; z-index:9500; width:290px;' +
+        box.style.cssText =
+      'position:fixed; right:78px; bottom:22px; z-index:9500; width:290px;' +
       'background:rgba(14,16,22,0.96); backdrop-filter:blur(12px);' +
       'border:1px solid rgba(220,38,38,0.55); border-radius:0; padding:12px 14px;' +
       'box-shadow:0 12px 30px rgba(0,0,0,0.65); color:#fff;';
