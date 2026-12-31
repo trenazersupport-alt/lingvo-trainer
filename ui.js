@@ -200,7 +200,7 @@ window.DailyBonusUI = {
             ${weekProgress}
           </div>
         </div>
-        <div class="lt-daily-bonus-content">
+                <div class="lt-daily-bonus-content">
           <div class="lt-daily-bonus-rewards">
             ${rewardsHtml}
           </div>
@@ -212,9 +212,9 @@ window.DailyBonusUI = {
         </div>
       </div>
     `;
-    
+
     document.body.appendChild(modal);
-    
+
     setTimeout(() => {
       modal.querySelector('.lt-daily-bonus-modal').classList.add('show');
     }, 10);
