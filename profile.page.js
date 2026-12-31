@@ -19,7 +19,7 @@ window.ProfilePage = {
     const isOwner = AppState.user && AppState.user.uid === targetUid;
 
     root.innerHTML = '<div style="text-align:center; padding:40px; color:#9ca3af;">Загрузка профиля...</div>';
-
+    
     try {
       let prof = isOwner ? AppState.profile : null;
       if (!prof) {
