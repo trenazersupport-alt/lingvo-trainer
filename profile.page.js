@@ -62,7 +62,8 @@ window.ProfilePage = {
       const myFriends = prof && prof.friends || [];
       const outgoingReqs = prof && prof.outgoingRequests || [];
       const incomingReqs = prof && prof.friendRequests || [];
-      const excludeSugg = new Set([targetUid, ...myFriends, ...outgoingReqs, ...incomingReqs]);
+      const myUid = AppState.user ? AppState.user.uid : '';
+      const excludeSugg = new Set([targetUid, myUid, ...myFriends, ...outgoingReqs, ...incomingReqs]);
       const suggested = allUsers.filter(u => !excludeSugg.has(u.uid)).slice(0, 4);
       const priv = prof && prof.privacy || { showBirthday: true, showCity: true, showEmail: true, allowComments: true };
 
@@ -136,12 +137,13 @@ window.ProfilePage = {
                 '<div class="lt-stat-card"><strong>🔥</strong><span>' + (prof && prof.streakDays || 1) + '</span><div style="font-size:0.7rem; color:#9ca3af;">дней</div></div>' +
                 '<div class="lt-stat-card is-link" onclick="ProfilePage.openLearnedModal(\'' + targetUid + '\', ' + isOwner + ')"><strong>📚</strong><span>' + Math.max(Number(prof && prof.learnedCount || 0), Array.isArray(prof && prof.learnedIds) ? prof.learnedIds.length : 0, Array.isArray(prof && prof.learnedWords) ? prof.learnedWords.length : 0) + '</span><div style="font-size:0.7rem; color:#9ca3af;">слов</div></div>' +
               '</div>' +
-      '<div class="lt-prof-actions" style="display:flex; align-items:center; gap:8px;">' +
-        ((!isOwner && priv.allowMessages !== false)
-          ? '<button class="lt-btn-primary" style="padding:6px 14px; font-size:0.8rem;" onclick="Router.go(\'messages\', { uid: \'' + targetUid + '\' })">Написать сообщение</button>'
-          : '') +
-        '<button class="lt-arrow-toggle" style="padding:6px 12px;" onclick="ProfilePage.openSectionsMenu(this)">Разделы <span class="lt-arr">▾</span></button>' +
-      '</div>' +
+            '<div class="lt-prof-actions" style="display:flex; align-items:center; gap:8px;">' +
+          (!isOwner && AppState.user ? this.renderFriendActionBtn(targetUid) : '') +
+          ((!isOwner && priv.allowMessages !== false)
+            ? '<button class="lt-btn-primary" style="padding:6px 14px; font-size:0.8rem; border-radius:0;" onclick="Router.go(\'messages\', { uid: \'' + targetUid + '\' })">Написать сообщение</button>'
+            : '') +
+          '<button class="lt-arrow-toggle" style="padding:6px 12px; border-radius:0;" onclick="ProfilePage.openSectionsMenu(this)">Разделы <span class="lt-arr"></span></button>' +
+        '</div>' +
             '</div>' +
           '</div>' +
 
@@ -589,14 +591,19 @@ window.ProfilePage = {
     }
   },
 
-  openSectionsMenu(btn) {
-    GlassUI.toggleDropdown(btn, [
+   openSectionsMenu(btn) {
+    const uid = this.viewingUid || (AppState.user && AppState.user.uid);
+    const isOwn = Boolean(AppState.user && AppState.user.uid === uid);
+    const items = [
       { title: 'Курсы (KR / GB)', sub: 'Слова, грамматика и практика', onClick: () => Router.go('courses') },
-      { title: 'Друзья и подписчики', sub: 'Управление кругом общения', onClick: () => Router.go('friends') },
-      { title: 'Альбомы и фото', sub: 'Фото профиля, обложки и конспекты', onClick: () => Router.go('albums') },
-      { title: 'Рейтинг учеников', sub: 'Общая таблица лидеров', onClick: () => Router.go('rating') },
-      { title: 'Настройки профиля', sub: 'Редактирование данных и приватность', onClick: () => Router.go('settings') }
-    ]);
+      { title: 'Друзья и подписчики', sub: 'Список друзей пользователя', onClick: () => Router.go('friends', { uid }) },
+      { title: 'Альбомы и фото', sub: 'Фото профиля, обложки и конспекты', onClick: () => Router.go('albums', { uid }) },
+      { title: 'Рейтинг учеников', sub: 'Общая таблица лидеров', onClick: () => Router.go('rating') }
+    ];
+    if (isOwn) {
+      items.push({ title: 'Настройки профиля', sub: 'Редактирование данных и приватность', onClick: () => Router.go('settings') });
+    }
+    GlassUI.toggleDropdown(btn, items);
   },
 
   
@@ -614,10 +621,10 @@ window.ProfilePage = {
             maxWidth = 500;
             maxHeight = 500;
             quality = 0.90;
-          } else {
-            maxWidth = 1600;
-            maxHeight = Math.round((img.height / img.width) * 1600);
-            quality = file.size > 600000 ? 0.80 : 0.88;
+                  } else {
+            maxWidth = 1100;
+            maxHeight = Math.round((img.height / img.width) * 1100);
+            quality = 0.78;
           }
           
           const scale = Math.min(1, maxWidth / img.width, maxHeight / img.height);
