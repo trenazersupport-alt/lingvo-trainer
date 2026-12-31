@@ -416,33 +416,6 @@ window.GrammarPage = {
     }
   },
 
-  renderLesson(root) {
-    const topic = this.getTopics().find(t => t.id === this.activeTopicId);
-    const lesson = (topic?.lessons || []).find(l => l.id === this.activeLessonId);
-    if (!topic || !lesson) return this.renderTopics(root);
-
-    const lIdx = topic.lessons.findIndex(l => l.id === lesson.id);
-    const nextLesson = topic.lessons[lIdx + 1] || null;
-
-    const blocksHtml = (lesson.blocks || []).map(b => {
-      const examplesHtml = (b.examples || []).map(ex => {
-        const safe = (ex.target || '').replace(/'/g, "\\'");
-        return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; background:rgba(255,255,255,0.04); border-left:2px solid #dc2626; border-radius:4px;">' +
-          '<div>' +
-            '<div style="font-size:0.96rem; font-weight:700; color:#fff;">' + ex.target + ' <span style="font-size:0.8rem; color:#f87171; font-weight:400;">[' + ex.tr + ']</span></div>' +
-            '<div style="font-size:0.82rem; color:#d1d5db; margin-top:2px;">' + ex.ru + '</div>' +
-          '</div>' +
-          '<button class="lt-icon-btn" style="padding:4px 9px; font-size:0.76rem; flex-shrink:0;" onclick="GrammarPage.speak(\'' + safe + '\')">Звук</button>' +
-        '</div>';
-      }).join('');
-
-      return '<div style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:16px;">' +
-        '<h3 style="margin:0 0 8px 0; font-size:1rem; color:#fcd34d;">' + b.heading + '</h3>' +
-        '<div style="font-size:0.9rem; color:#e5e7eb; line-height:1.58; white-space:pre-line;">' + b.text + '</div>' +
-        (examplesHtml ? '<div style="display:flex; flex-direction:column; gap:6px; margin-top:12px;">' + examplesHtml + '</div>' : '') +
-      '</div>';
-    }).join('');
-
     const quizHtml = (lesson.quiz || []).map((q, qIdx) => {
       const picked = this.quizAnswers[qIdx];
       const optsHtml = q.options.map((opt, oIdx) => {
