@@ -43,43 +43,82 @@ window.GrammarPage = {
     return window.GrammarEnData || [];
   },
 
-    getMapCoords(index) {
+    getMapCoords(index, totalNodes) {
     const waypoints = [
-      { x: 22, y: 8 },  { x: 35, y: 14 }, { x: 48, y: 13 }, { x: 58, y: 21 },
-      { x: 54, y: 31 }, { x: 38, y: 42 }, { x: 49, y: 54 }, { x: 64, y: 37 },
-      { x: 76, y: 33 }, { x: 89, y: 43 }, { x: 82, y: 53 }, { x: 72, y: 46 },
-      { x: 61, y: 69 }, { x: 48, y: 83 }, { x: 32, y: 71 }, { x: 21, y: 64 },
-      { x: 13, y: 74 }, { x: 10, y: 88 }
+      { x: 22, y: 7 },  { x: 37, y: 12 }, { x: 52, y: 11 }, { x: 63, y: 19 },
+      { x: 56, y: 28 }, { x: 36, y: 36 }, { x: 48, y: 46 }, { x: 66, y: 33 },
+      { x: 80, y: 30 }, { x: 91, y: 40 }, { x: 83, y: 50 }, { x: 71, y: 44 },
+      { x: 64, y: 60 }, { x: 52, y: 73 }, { x: 35, y: 65 }, { x: 22, y: 60 },
+      { x: 13, y: 72 }, { x: 11, y: 88 }
     ];
+    if (totalNodes <= waypoints.length && totalNodes > 1) {
+      const pos = (index / (totalNodes - 1)) * (waypoints.length - 1);
+      const lo = Math.floor(pos);
+      const hi = Math.min(waypoints.length - 1, lo + 1);
+      const t = pos - lo;
+      return {
+        x: Math.round(waypoints[lo].x + (waypoints[hi].x - waypoints[lo].x) * t),
+        y: Math.round(waypoints[lo].y + (waypoints[hi].y - waypoints[lo].y) * t)
+      };
+    }
     if (index < waypoints.length) return waypoints[index];
     const extra = index - waypoints.length;
-    return { x: extra % 2 === 0 ? 28 : 68, y: 92 + extra * 8 };
+    return { x: extra % 2 === 0 ? 28 : 68, y: 90 + extra * 7 };
   },
 
   getBuildingSvg(idx, done) {
-    const stroke = done ? '#10b981' : '#dc2626';
+    const stroke = done ? '#10b981' : '#ef4444';
+    const winColor = done ? '#6ee7b7' : '#fbbf24';
     const shapes = [
-      '<path d="M8 38 V16 L13 11 L18 16 V22 H26 V16 L31 11 L36 16 V38 Z M19 38 V28 H25 V38" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>',
-      '<path d="M10 38 V20 Q22 8 34 20 V38 Z M18 22 H26 M22 18 V27" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>',
-      '<path d="M12 38 L15 14 L22 7 L29 14 L32 38 Z M19 21 H25 V27 H19 Z" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>',
-      '<path d="M6 38 L14 18 L20 26 L26 14 L38 38 Z" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>'
+      '<ellipse cx="26" cy="46" rx="20" ry="4" fill="rgba(0,0,0,0.75)"/>' +
+      '<path d="M10 44 V18 L15 12 L20 18 V24 H32 V18 L37 12 L42 18 V44 Z" fill="#181b24" stroke="' + stroke + '" stroke-width="2"/>' +
+      '<rect x="14" y="21" width="3" height="5" fill="' + winColor + '"/><rect x="35" y="21" width="3" height="5" fill="' + winColor + '"/>' +
+      '<path d="M22 44 V32 Q26 28 30 32 V44 Z" fill="#090a0f" stroke="' + stroke + '" stroke-width="1.5"/>',
+
+      '<ellipse cx="26" cy="46" rx="19" ry="4" fill="rgba(0,0,0,0.75)"/>' +
+      '<path d="M12 44 V22 Q26 8 40 22 V44 Z" fill="#181b24" stroke="' + stroke + '" stroke-width="2"/>' +
+      '<path d="M26 17 V28 M21 22 H31" stroke="' + winColor + '" stroke-width="2.2"/>' +
+      '<rect x="22" y="33" width="8" height="11" fill="#090a0f" stroke="' + stroke + '" stroke-width="1.5"/>',
+
+      '<ellipse cx="26" cy="46" rx="18" ry="4" fill="rgba(0,0,0,0.75)"/>' +
+      '<path d="M15 44 L18 16 L26 6 L34 16 L37 44 Z" fill="#181b24" stroke="' + stroke + '" stroke-width="2"/>' +
+      '<polygon points="26,6 21,16 31,16" fill="' + stroke + '"/>' +
+      '<rect x="23" y="22" width="6" height="8" rx="3" fill="' + winColor + '"/>',
+
+      '<ellipse cx="26" cy="46" rx="21" ry="4" fill="rgba(0,0,0,0.75)"/>' +
+      '<path d="M8 44 L16 20 L22 29 L28 14 L44 44 Z" fill="#141820" stroke="' + stroke + '" stroke-width="2"/>' +
+      '<circle cx="28" cy="28" r="2.5" fill="' + winColor + '"/><circle cx="19" cy="34" r="2" fill="' + winColor + '"/>'
     ];
-    return '<svg width="44" height="44" viewBox="0 0 44 44" style="filter:drop-shadow(0 4px 10px rgba(0,0,0,0.8));">' + shapes[idx % shapes.length] + '</svg>';
+    return '<svg width="52" height="50" viewBox="0 0 52 50" style="filter:drop-shadow(0 6px 12px rgba(0,0,0,0.9));">' + shapes[idx % shapes.length] + '</svg>';
   },
 
   getGuardianMeta(idx) {
     const types = [
       { type: 'ghost', name: 'Призрак Перекрёстка', badge: 'Мини-диалог', color: '#a5b4fc',
-        svg: '<svg width="38" height="42" viewBox="0 0 40 44"><path d="M8 20 C8 7, 32 7, 32 20 L34 38 L27 33 L20 38 L13 33 L6 38 Z" fill="rgba(226,232,240,0.9)" stroke="#0f1117" stroke-width="2"/><circle cx="16" cy="19" r="2.5" fill="#dc2626"/><circle cx="24" cy="19" r="2.5" fill="#dc2626"/></svg>' },
+        svg: '<svg width="42" height="46" viewBox="0 0 40 44"><path d="M8 20 C8 7, 32 7, 32 20 L34 38 L27 33 L20 38 L13 33 L6 38 Z" fill="rgba(226,232,240,0.92)" stroke="#090a0f" stroke-width="2"/><ellipse cx="15" cy="19" rx="2.6" ry="3.6" fill="#dc2626"/><ellipse cx="25" cy="19" rx="2.6" ry="3.6" fill="#dc2626"/><ellipse cx="20" cy="26" rx="2.2" ry="3" fill="#090a0f"/></svg>' },
       { type: 'skeleton', name: 'Скелет-Привратник', badge: 'Блиц-перевод', color: '#fde047',
-        svg: '<svg width="38" height="42" viewBox="0 0 40 44"><circle cx="20" cy="17" r="11" fill="#e5e7eb" stroke="#0f1117" stroke-width="2"/><rect x="15" y="25" width="10" height="8" fill="#e5e7eb" stroke="#0f1117" stroke-width="2"/><circle cx="16" cy="17" r="2.8" fill="#0f1117"/><circle cx="24" cy="17" r="2.8" fill="#0f1117"/><path d="M17 29 V33 M20 29 V33 M23 29 V33" stroke="#0f1117" stroke-width="1.5"/></svg>' },
+        svg: '<svg width="42" height="46" viewBox="0 0 40 44"><circle cx="20" cy="17" r="11" fill="#e5e7eb" stroke="#090a0f" stroke-width="2"/><rect x="15" y="25" width="10" height="8" fill="#e5e7eb" stroke="#090a0f" stroke-width="2"/><circle cx="15.5" cy="17" r="3" fill="#090a0f"/><circle cx="24.5" cy="17" r="3" fill="#090a0f"/><circle cx="15.5" cy="17" r="1.2" fill="#ef4444"/><circle cx="24.5" cy="17" r="1.2" fill="#ef4444"/><path d="M17 29 V33 M20 29 V33 M23 29 V33" stroke="#090a0f" stroke-width="1.6"/></svg>' },
       { type: 'demon', name: 'Демон Пламени', badge: 'Голосовой вызов', color: '#f87171',
-        svg: '<svg width="38" height="42" viewBox="0 0 40 44"><path d="M9 14 L5 4 L14 10 Q20 8 26 10 L35 4 L31 14 Q34 24 20 38 Q6 24 9 14 Z" fill="#991b1b" stroke="#fca5a5" stroke-width="1.8"/><polygon points="14,18 18,21 13,21" fill="#fef08a"/><polygon points="26,18 22,21 27,21" fill="#fef08a"/></svg>' }
+        svg: '<svg width="42" height="46" viewBox="0 0 40 44"><path d="M9 14 L4 3 L14 10 Q20 7 26 10 L36 3 L31 14 Q35 25 20 39 Q5 25 9 14 Z" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.8"/><polygon points="13,18 18,21 12,21" fill="#fef08a"/><polygon points="27,18 22,21 28,21" fill="#fef08a"/><path d="M15 28 Q20 24 25 28" stroke="#fef08a" stroke-width="1.8" fill="none"/></svg>' }
     ];
     return types[idx % types.length];
   },
 
+  injectHorrorStyles() {
+    if (document.getElementById('ltHorrorMapStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'ltHorrorMapStyles';
+    st.textContent =
+      '@keyframes ltGuardHover { 0%,100% { transform: translate(-50%, -50%) translateY(0px); } 50% { transform: translate(-50%, -50%) translateY(-6px); } }' +
+      '@keyframes ltHorrorShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }' +
+      '@keyframes ltEmberPulse { 0%,100% { opacity: 0.35; } 50% { opacity: 0.9; } }' +
+      '.lt-guard-node { animation: ltGuardHover 2.8s ease-in-out infinite; }' +
+      '.lt-horror-shake { animation: ltHorrorShake 0.42s ease-in-out; border-color: #ef4444 !important; box-shadow: 0 0 35px rgba(239,68,68,0.75) !important; }';
+    document.head.appendChild(st);
+  },
+
   renderTopics(root) {
+    this.injectHorrorStyles();
     const isKo = this.lang === 'ko';
     const all = this.getTopics();
     const defeated = JSON.parse(localStorage.getItem('lt_defeated_guardians_' + this.lang) || '[]');
@@ -96,9 +135,9 @@ window.GrammarPage = {
       nodes.push({ kind: 'guardian', id: gId, topic: t, idx, meta: gMeta, isDefeated: defeated.includes(gId) });
     });
 
-    const mapHeight = Math.max(780, nodes.length * 68);
+    const mapHeight = Math.max(820, nodes.length * 68);
     const points = nodes.map((_, i) => {
-      const c = this.getMapCoords(i);
+      const c = this.getMapCoords(i, nodes.length);
       return { x: c.x * 10, y: Math.round((c.y / 100) * mapHeight) };
     });
 
@@ -108,36 +147,43 @@ window.GrammarPage = {
         pathD += 'M ' + pt.x + ' ' + pt.y;
       } else {
         const prev = points[i - 1];
-        const cx = Math.round((prev.x + pt.x) / 2 + (i % 2 === 0 ? 45 : -45));
+        const cx = Math.round((prev.x + pt.x) / 2 + (i % 2 === 0 ? 48 : -48));
         const cy = Math.round((prev.y + pt.y) / 2);
         pathD += ' Q ' + cx + ' ' + cy + ', ' + pt.x + ' ' + pt.y;
       }
     });
+
+    const trees = [
+      [7,18],[12,24],[9,35],[18,45],[14,53],[84,14],[90,22],[93,62],[87,72],[82,82],[68,88],[36,90],[25,84],[74,18],[44,24]
+    ].map(([tx, ty]) => {
+      const py = Math.round((ty / 100) * mapHeight);
+      const px = tx * 10;
+      return '<polygon points="' + px + ',' + (py - 28) + ' ' + (px - 12) + ',' + py + ' ' + (px + 12) + ',' + py + '" fill="#090d12" stroke="rgba(220,38,38,0.22)" stroke-width="1"/>' +
+             '<polygon points="' + px + ',' + (py - 40) + ' ' + (px - 9) + ',' + (py - 16) + ' ' + (px + 9) + ',' + (py - 16) + '" fill="#0d1219"/>';
+    }).join('');
 
     const nodesHtml = nodes.map((n, i) => {
       const pt = points[i];
       const leftPct = (pt.x / 10).toFixed(1);
       if (n.kind === 'module') {
         return (
-          '<div onclick="GrammarPage.openTopic(\'' + n.topic.id + '\')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:175px;">' +
-            '<div style="display:inline-block; padding:4px; background:rgba(12,14,20,0.92); border:1.5px solid ' + (n.isDone ? '#10b981' : '#dc2626') + '; box-shadow:0 0 16px rgba(220,38,38,0.35);">' +
-              this.getBuildingSvg(n.idx, n.isDone) +
-            '</div>' +
-            '<div style="margin-top:4px; background:rgba(10,12,18,0.94); border:1px solid rgba(255,255,255,0.18); padding:4px 7px; font-size:0.72rem; font-weight:800; color:#fff; line-height:1.25;">' +
+          '<div onclick="GrammarPage.openTopic(\'' + n.topic.id + '\')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:176px;">' +
+            '<div style="display:inline-block;">' + this.getBuildingSvg(n.idx, n.isDone) + '</div>' +
+            '<div style="margin-top:2px; background:rgba(8,10,15,0.95); border:1px solid ' + (n.isDone ? 'rgba(16,185,129,0.6)' : 'rgba(220,38,38,0.5)') + '; padding:4px 7px; font-size:0.71rem; font-weight:800; color:#fff; line-height:1.25; box-shadow:0 6px 16px rgba(0,0,0,0.85);">' +
               '<span style="color:#f87171;">#' + (n.idx + 1) + '</span> ' + n.topic.title +
-              '<div style="font-size:0.64rem; font-weight:600; color:' + (n.isDone ? '#6ee7b7' : '#9ca3af') + '; margin-top:2px;">Уроков: ' + n.doneCnt + ' / ' + n.total + '</div>' +
+              '<div style="font-size:0.63rem; font-weight:600; color:' + (n.isDone ? '#6ee7b7' : '#9ca3af') + '; margin-top:2px;">Уроков: ' + n.doneCnt + ' / ' + n.total + '</div>' +
             '</div>' +
           '</div>'
         );
       }
 
       return (
-        '<div onclick="GrammarPage.openGuardianChallenge(\'' + n.topic.id + '\', ' + n.idx + ')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:5; cursor:pointer; text-align:center;">' +
-          '<div style="width:48px; height:48px; border-radius:50%; background:rgba(16,18,26,0.95); border:2px solid ' + (n.isDefeated ? '#10b981' : n.meta.color) + '; display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px ' + (n.isDefeated ? 'rgba(16,185,129,0.45)' : 'rgba(220,38,38,0.55)') + ';">' +
+        '<div class="lt-guard-node" onclick="GrammarPage.openGuardianChallenge(\'' + n.topic.id + '\', ' + n.idx + ')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; z-index:5; cursor:pointer; text-align:center;">' +
+          '<div style="width:50px; height:50px; border-radius:50%; background:radial-gradient(circle, rgba(30,14,20,0.98), rgba(10,12,18,0.98)); border:2px solid ' + (n.isDefeated ? '#10b981' : n.meta.color) + '; display:flex; align-items:center; justify-content:center; box-shadow:0 0 22px ' + (n.isDefeated ? 'rgba(16,185,129,0.55)' : 'rgba(220,38,38,0.7)') + ';">' +
             n.meta.svg +
           '</div>' +
-          '<div style="margin-top:3px; background:rgba(10,12,18,0.92); border:1px solid rgba(255,255,255,0.15); padding:2px 6px; font-size:0.62rem; font-weight:700; color:' + (n.isDefeated ? '#6ee7b7' : n.meta.color) + '; white-space:nowrap;">' +
-            (n.isDefeated ? '✓ Пройдено' : n.meta.badge) +
+          '<div style="margin-top:3px; background:rgba(8,10,15,0.95); border:1px solid rgba(255,255,255,0.18); padding:2px 6px; font-size:0.62rem; font-weight:800; color:' + (n.isDefeated ? '#6ee7b7' : n.meta.color) + '; white-space:nowrap;">' +
+            (n.isDefeated ? '✓ Изгнан' : n.meta.badge) +
           '</div>' +
         '</div>'
       );
@@ -145,23 +191,47 @@ window.GrammarPage = {
 
     root.innerHTML =
       '<div style="width:100%; max-width:960px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); padding:12px 16px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.35); padding:12px 16px;">' +
           '<div>' +
-            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700;">Карта испытаний грамматики</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:800;">Проклятые земли грамматики</div>' +
             '<h2 style="font-size:1.18rem; margin:2px 0 0 0;">Путь Тёмных Замков (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
           '</div>' +
           '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
         '</div>' +
-        '<div style="position:relative; width:100%; height:' + mapHeight + 'px; background:radial-gradient(circle at 50% 35%, rgba(45,14,22,0.55), rgba(10,12,18,0.96)); border:1px solid rgba(220,38,38,0.35); overflow:hidden;">' +
-          '<div style="position:absolute; left:6%; top:2%; font-size:0.85rem; font-weight:900; letter-spacing:2px; color:#fca5a5; border:1px solid rgba(220,38,38,0.5); padding:3px 10px; background:rgba(0,0,0,0.65); z-index:3;">🚩 СТАРТ</div>' +
-          '<div style="position:absolute; left:5%; bottom:2%; font-size:0.85rem; font-weight:900; letter-spacing:2px; color:#6ee7b7; border:1px solid rgba(16,185,129,0.5); padding:3px 10px; background:rgba(0,0,0,0.65); z-index:3;">🏁 ФИНИШ</div>' +
+        '<div style="position:relative; width:100%; height:' + mapHeight + 'px; background:radial-gradient(ellipse at 50% 25%, #1d1016 0%, #0d0f15 55%, #07080c 100%); border:1px solid rgba(220,38,38,0.45); box-shadow:inset 0 0 80px rgba(0,0,0,0.9); overflow:hidden;">' +
+          '<div style="position:absolute; left:6%; top:2%; font-size:0.82rem; font-weight:900; letter-spacing:2px; color:#fca5a5; border:1px solid rgba(220,38,38,0.65); padding:4px 10px; background:rgba(10,12,18,0.88); z-index:3;">🔥 СТАРТ</div>' +
+          '<div style="position:absolute; left:4%; bottom:2.5%; font-size:0.82rem; font-weight:900; letter-spacing:2px; color:#6ee7b7; border:1px solid rgba(16,185,129,0.65); padding:4px 10px; background:rgba(10,12,18,0.88); z-index:3;">💀 ФИНИШ</div>' +
           '<svg viewBox="0 0 1000 ' + mapHeight + '" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;">' +
-            '<path d="' + pathD + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="14" stroke-linecap="round"/>' +
-            '<path d="' + pathD + '" fill="none" stroke="#dc2626" stroke-width="4" stroke-dasharray="12 10" stroke-linecap="round"/>' +
+            '<ellipse cx="210" cy="' + Math.round(mapHeight * 0.44) + '" rx="125" ry="52" fill="rgba(127,29,29,0.16)" stroke="rgba(220,38,38,0.22)" stroke-width="2"/>' +
+            '<ellipse cx="790" cy="' + Math.round(mapHeight * 0.72) + '" rx="140" ry="58" fill="rgba(15,23,42,0.55)" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>' +
+            '<path d="M 40 ' + Math.round(mapHeight * 0.22) + ' Q 450 ' + Math.round(mapHeight * 0.16) + ', 960 ' + Math.round(mapHeight * 0.25) + '" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="2"/>' +
+            '<path d="M 30 ' + Math.round(mapHeight * 0.56) + ' Q 520 ' + Math.round(mapHeight * 0.64) + ', 970 ' + Math.round(mapHeight * 0.52) + '" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="2"/>' +
+            trees +
+            '<path d="' + pathD + '" fill="none" stroke="#050608" stroke-width="22" stroke-linecap="round"/>' +
+            '<path d="' + pathD + '" fill="none" stroke="rgba(120,113,108,0.32)" stroke-width="15" stroke-linecap="round"/>' +
+            '<path d="' + pathD + '" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="10 9" stroke-linecap="round"/>' +
           '</svg>' +
           nodesHtml +
         '</div>' +
       '</div>';
+  },
+
+  checkGuardianOption(topicId, isOk, btn) {
+    if (isOk) {
+      this.completeGuardian(topicId);
+    } else {
+      const card = document.querySelector('#ltGuardianModal > div');
+      if (card) {
+        card.classList.remove('lt-horror-shake');
+        void card.offsetWidth;
+        card.classList.add('lt-horror-shake');
+      }
+      if (btn) {
+        btn.style.borderColor = '#ef4444';
+        btn.style.background = 'rgba(220,38,38,0.28)';
+      }
+      if (window.WordsPage) WordsPage.showToast('💀 Страж в ярости! Неверный ответ — попробуй снова!', false);
+    }
   },
 
   openGuardianChallenge(topicId, idx) {
