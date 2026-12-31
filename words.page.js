@@ -97,18 +97,40 @@ window.WordsPage = {
     } catch (e) {}
   },
 
-  openGhostHelperModal() {
-    GlassUI.openModal(
-      'Дух-Наставник Кладбища 👻',
+    openGhostHelperModal() {
+    const bodyHtml =
       '<div style="font-size:0.84rem; color:#e5e7eb; line-height:1.5; margin-bottom:12px;">' +
         'Я помогаю пробуждать забытые слова. Начинай с <strong>Ворот Кладбища (Азбука и счёт)</strong> и двигайся по тропе вниз. Внутри каждой карточки нажимай на любое слово в примере, чтобы услышать его звучание!' +
       '</div>' +
       '<div style="display:flex; flex-direction:column; gap:8px;">' +
-        '<button type="button" class="lt-btn-secondary" style="border-radius:0; text-align:left;" onclick="GlassUI.closeModal(); WordsPage.openWeeklyGoalModal(true);">Изменить цель на эту неделю</button>' +
-        '<button type="button" class="lt-btn-primary" style="border-radius:0; text-align:left;" onclick="GlassUI.closeModal(); Router.go(\'messages\');">Задать сложный вопрос ИИ-помощнику →</button>' +
-      '</div>',
-      '<button type="button" class="lt-btn-secondary" style="border-radius:0;" onclick="GlassUI.closeModal()">Спасибо, дух</button>'
-    );
+        '<button type="button" class="lt-btn-secondary" style="border-radius:0; text-align:left;" onclick="WordsPage.closeGhostHelper(); WordsPage.openWeeklyGoalModal(true);">Изменить цель на эту неделю</button>' +
+        '<button type="button" class="lt-btn-primary" style="border-radius:0; text-align:left;" onclick="WordsPage.closeGhostHelper(); Router.go(\'messages\');">Задать сложный вопрос ИИ-помощнику →</button>' +
+      '</div>';
+
+    if (window.UI && typeof UI.openModal === 'function') {
+      UI.openModal('Дух-Наставник Кладбища 👻', bodyHtml);
+      return;
+    }
+
+    this.closeGhostHelper();
+    const m = document.createElement('div');
+    m.id = 'ltGhostHelperModal';
+    m.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(5px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    m.innerHTML =
+      '<div style="width:100%; max-width:440px; background:rgba(14,16,22,0.97); border:1px solid rgba(220,38,38,0.55); border-radius:0; padding:20px;">' +
+        '<h3 style="margin:0 0 10px 0; font-size:1.1rem;">Дух-Наставник Кладбища 👻</h3>' +
+        bodyHtml +
+        '<div style="margin-top:14px; text-align:right;">' +
+          '<button type="button" class="lt-btn-secondary" style="border-radius:0;" onclick="WordsPage.closeGhostHelper()">Спасибо, дух</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+  },
+
+  closeGhostHelper() {
+    if (window.UI && typeof UI.closeModal === 'function') UI.closeModal();
+    const m = document.getElementById('ltGhostHelperModal');
+    if (m) m.remove();
   },
   async render(root, params = {}) {
     this.lang = params.lang || AppState.selectedLang || 'ko';
@@ -148,11 +170,21 @@ window.WordsPage = {
     const wkTarget = wk.target || 35;
     const wkDone = (wk.doneIds || []).length;
     const wkPct = Math.min(100, Math.round((wkDone / Math.max(1, wkTarget)) * 100));
-    document.body.style.backgroundImage = "linear-gradient(rgba(10, 12, 18, 0.58), rgba(10, 12, 18, 0.78)), url('cemetery-bg.jpg')";
-    document.body.style.backgroundSize = 'cover';
-    document.body.style.backgroundPosition = 'center';
-    document.body.style.backgroundAttachment = 'fixed';
-
+        let bgLayer = document.getElementById('ltCemeteryBgLayer');
+    if (!bgLayer) {
+      bgLayer = document.createElement('div');
+      bgLayer.id = 'ltCemeteryBgLayer';
+      bgLayer.style.cssText =
+        'position:fixed; inset:0; z-index:0; pointer-events:none;' +
+        "background-image:linear-gradient(rgba(10,12,18,0.52), rgba(10,12,18,0.75)), url('cemetery-bg.jpg');" +
+        'background-size:cover; background-position:center;';
+      document.body.appendChild(bgLayer);
+    }
+    const appRoot = document.getElementById('appRoot');
+    if (appRoot) {
+      appRoot.style.position = 'relative';
+      appRoot.style.zIndex = '2';
+    }
     const mapNodesHtml = cats.map((c, idx) => {
       const catWords = allWords.filter(w => w.cat === c.id);
       const count = catWords.length;
