@@ -415,10 +415,6 @@ window.GrammarPage = {
       WordsPage.speak(text);
     }
   },
-
-    const quizHtml = (lesson.quiz || []).map((q, qIdx) => {
-      const picked = this.quizAnswers[qIdx];
-      const optsHtml = q.options.map((opt, oIdx) => {
        renderLesson(root) {
     this.injectHorrorStyles();
     if (!document.getElementById('ltChainGhostStyles')) {
