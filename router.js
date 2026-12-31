@@ -5,7 +5,8 @@ window.Router = {
   currentRoute: { page: 'home', params: {} },
 
     go(page, params = {}, skipPush = false) {
-    document.body.style.backgroundImage = '';
+        const bgLayer = document.getElementById('ltCemeteryBgLayer');
+    if (bgLayer) bgLayer.remove();
     this.currentRoute = { page, params };
     this.currentRoute = { page, params };
     sessionStorage.setItem('lt_saved_route', JSON.stringify(this.currentRoute));
