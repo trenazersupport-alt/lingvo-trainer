@@ -148,6 +148,10 @@ window.WordsPage = {
     const wkTarget = wk.target || 35;
     const wkDone = (wk.doneIds || []).length;
     const wkPct = Math.min(100, Math.round((wkDone / Math.max(1, wkTarget)) * 100));
+    document.body.style.backgroundImage = "linear-gradient(rgba(10, 12, 18, 0.58), rgba(10, 12, 18, 0.78)), url('cemetery-bg.jpg')";
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+    document.body.style.backgroundAttachment = 'fixed';
 
     const mapNodesHtml = cats.map((c, idx) => {
       const catWords = allWords.filter(w => w.cat === c.id);
