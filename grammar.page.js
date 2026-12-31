@@ -543,4 +543,21 @@ window.GrammarPage = {
       if (arena) arena.classList.add('lt-horror-shake');
     }
   },
+  async finishLesson(lessonId) {
+    if (!AppState.user || !window.fbDb) {
+      if (window.WordsPage) WordsPage.showToast('Войдите в аккаунт, чтобы сохранять прогресс.', false);
+      return;
+    }
+    if (!this.completedLessons.includes(lessonId)) {
+      this.completedLessons.push(lessonId);
+      await window.fbDb.collection('users').doc(AppState.user.uid).set({
+        completedGrammar: firebase.firestore.FieldValue.arrayUnion(lessonId),
+        xp: firebase.firestore.FieldValue.increment(15)
+      }, { merge: true }).catch(() => {});
+    }
+    if (window.WordsPage) WordsPage.showToast('Зал замка очищен! +15 душ 👻', true);
+    const root = document.getElementById('appRoot');
+    if (root) this.renderLesson(root);
+  }
+};
 
