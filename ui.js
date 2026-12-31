@@ -100,17 +100,16 @@ window.AuthUI = {
       return;
     }
     const emailSub = (AppState.profile && AppState.profile.email) || AppState.user.email || '';
-    GlassUI.toggleDropdown(btn, [
+      GlassUI.toggleDropdown(btn, [
       { title: 'Мой профиль', sub: emailSub, onClick: () => Router.go('profile') },
-      { title: 'Сообщения', sub: 'Личные диалоги и переписка', onClick: () => Router.go('messages') },
+      { title: 'Сообщения', sub: 'Личные диалоги и ИИ-помощник', onClick: () => Router.go('messages') },
       { title: 'Сообщества', sub: 'Клубы, блоги и разборы', onClick: () => Router.go('communities') },
       { title: 'Курсы (KR / GB)', sub: 'Слова, грамматика и тренировка', onClick: () => Router.go('courses') },
+      { title: 'Медиа и Игры', sub: 'Аркада, аудиокниги и видеоразборы', onClick: () => Router.go('media') },
       { title: 'Рейтинг учеников', sub: 'Общая лига и прогресс душ 👻', onClick: () => Router.go('rating') },
       { title: 'Настройки', sub: 'Профиль, видимость и безопасность', onClick: () => Router.go('settings') },
       { title: 'Выйти из аккаунта', danger: true, onClick: () => { if (window.CloudAuth) CloudAuth.signOut(); } }
     ]);
-  }
-};
 
 window.DailyBonusUI = {
   async show() {
