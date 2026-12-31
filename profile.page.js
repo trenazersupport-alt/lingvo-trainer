@@ -137,12 +137,14 @@ window.ProfilePage = {
                 '<div class="lt-stat-card"><strong>🔥</strong><span>' + (prof && prof.streakDays || 1) + '</span><div style="font-size:0.7rem; color:#9ca3af;">дней</div></div>' +
                 '<div class="lt-stat-card is-link" onclick="ProfilePage.openLearnedModal(\'' + targetUid + '\', ' + isOwner + ')"><strong>📚</strong><span>' + Math.max(Number(prof && prof.learnedCount || 0), Array.isArray(prof && prof.learnedIds) ? prof.learnedIds.length : 0, Array.isArray(prof && prof.learnedWords) ? prof.learnedWords.length : 0) + '</span><div style="font-size:0.7rem; color:#9ca3af;">слов</div></div>' +
               '</div>' +
-            '<div class="lt-prof-actions" style="display:flex; align-items:center; gap:8px;">' +
+                  '<div class="lt-prof-actions" style="display:flex; align-items:center; gap:8px;">' +
           (!isOwner && AppState.user ? this.renderFriendActionBtn(targetUid) : '') +
           ((!isOwner && priv.allowMessages !== false)
             ? '<button class="lt-btn-primary" style="padding:6px 14px; font-size:0.8rem; border-radius:0;" onclick="Router.go(\'messages\', { uid: \'' + targetUid + '\' })">Написать сообщение</button>'
             : '') +
-          '<button class="lt-arrow-toggle" style="padding:6px 12px; border-radius:0;" onclick="ProfilePage.openSectionsMenu(this)">Разделы <span class="lt-arr"></span></button>' +
+          (isOwner
+            ? '<button class="lt-arrow-toggle" style="padding:6px 12px; border-radius:0;" onclick="ProfilePage.openSectionsMenu(this)">Разделы <span class="lt-arr"></span></button>'
+            : '') +
         '</div>' +
             '</div>' +
           '</div>' +
