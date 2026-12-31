@@ -409,5 +409,116 @@ GlassUI.openBrandInfo = async function (tab = 'about') {
   }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('input').forEach(protectInput));
 })();
+/* --- БЛУЖДАЮЩИЙ ПРИЗРАК ИНТЕРВАЛЬНОГО ПОВТОРЕНИЯ --- */
+window.GhostCompanion = {
+  timer: null,
+
+  init() {
+    if (this.timer) clearInterval(this.timer);
+    setTimeout(() => this.maybeSpawn(), 25000);
+    this.timer = setInterval(() => this.maybeSpawn(), 150000);
+  },
+
+  pickWord() {
+    try {
+      const snoozeUntil = Number(localStorage.getItem('lt_ghost_snooze') || 0);
+      if (Date.now() < snoozeUntil) return null;
+
+      const store = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"today":[],"mistakes":{}}');
+      const todayList = Array.isArray(store.today) ? store.today : [];
+      const mistakeList = Object.values(store.mistakes || {}).filter(m => m && m.count > 0);
+
+      if (mistakeList.length > 0 && (todayList.length === 0 || Math.random() < 0.6)) {
+        const w = mistakeList[Math.floor(Math.random() * mistakeList.length)];
+        return { item: w, mode: 'quiz' };
+      }
+      if (todayList.length > 0) {
+        const w = todayList[Math.floor(Math.random() * todayList.length)];
+        return { item: w, mode: 'remind' };
+      }
+    } catch (e) {}
+    return null;
+  },
+
+  speak(word, lang) {
+    if (!('speechSynthesis' in window) || !word) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = lang === 'ko' ? 'ko-KR' : 'en-US';
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  },
+
+  snooze(hours = 1) {
+    localStorage.setItem('lt_ghost_snooze', String(Date.now() + hours * 3600000));
+    this.hide();
+  },
+
+  hide() {
+    const el = document.getElementById('ltFloatingGhost');
+    if (el) el.remove();
+  },
+
+  async confirmRemembered(wordId) {
+    try {
+      const store = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"today":[],"mistakes":{}}');
+      if (store.mistakes && store.mistakes[wordId]) {
+        store.mistakes[wordId].count = Math.max(0, store.mistakes[wordId].count - 1);
+        localStorage.setItem('lt_ghost_words', JSON.stringify(store));
+      }
+      if (window.AppState && AppState.user && window.fbDb && window.firebase) {
+        await window.fbDb.collection('users').doc(AppState.user.uid).update({
+          xp: firebase.firestore.FieldValue.increment(1)
+        });
+      }
+    } catch (e) {}
+    this.hide();
+  },
+
+  maybeSpawn() {
+    if (document.getElementById('ltFloatingGhost')) return;
+    const picked = this.pickWord();
+    if (!picked) return;
+
+    const { item, mode } = picked;
+    const isQuiz = mode === 'quiz';
+    const safeWord = (item.word || '').replace(/'/g, "\\'");
+
+    const box = document.createElement('div');
+    box.id = 'ltFloatingGhost';
+    box.style.cssText =
+      'position:fixed; right:18px; bottom:22px; z-index:9500; width:290px;' +
+      'background:rgba(14,16,22,0.96); backdrop-filter:blur(12px);' +
+      'border:1px solid rgba(220,38,38,0.55); border-radius:0; padding:12px 14px;' +
+      'box-shadow:0 12px 30px rgba(0,0,0,0.65); color:#fff;';
+
+    box.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+        '<span style="font-size:0.68rem; font-weight:800; letter-spacing:0.8px; text-transform:uppercase; color:#f87171;">' +
+          (isQuiz ? '👻 Проверка слова-ловушки' : '👻 Слово дня') +
+        '</span>' +
+        '<button type="button" title="Усыпить на 1 час" onclick="GhostCompanion.snooze(1)" style="background:none; border:none; color:#9ca3af; cursor:pointer; font-size:0.85rem;">✕</button>' +
+      '</div>' +
+      '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">' +
+        '<span style="font-size:1.05rem; font-weight:800; color:#fff;">' + item.word + '</span>' +
+        '<button type="button" onclick="GhostCompanion.speak(\'' + safeWord + '\', \'' + (item.lang || 'ko') + '\')" style="background:rgba(220,38,38,0.18); border:1px solid rgba(220,38,38,0.45); color:#fca5a5; padding:2px 8px; font-size:0.72rem; cursor:pointer; border-radius:0;">🔊 Звук</button>' +
+      '</div>' +
+      '<div id="ltGhostReveal" style="font-size:0.8rem; color:#d1d5db; margin-bottom:10px;' + (isQuiz ? 'display:none;' : '') + '">' +
+        '[' + (item.tr || '') + '] — <strong>' + (item.mean || '') + '</strong>' +
+      '</div>' +
+      '<div style="display:flex; gap:6px;">' +
+        (isQuiz
+          ? '<button type="button" id="ltGhostShowBtn" class="lt-btn-secondary" style="flex:1; padding:5px 8px; font-size:0.74rem; border-radius:0;" onclick="document.getElementById(\'ltGhostReveal\').style.display=\'block\'; this.style.display=\'none\';">Показать перевод</button>'
+          : '') +
+        '<button type="button" class="lt-btn-primary" style="flex:1; padding:5px 8px; font-size:0.74rem; border-radius:0;" onclick="GhostCompanion.confirmRemembered(\'' + item.id + '\')">Помню (+1 👻)</button>' +
+      '</div>';
+
+    document.body.appendChild(box);
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.GhostCompanion) GhostCompanion.init();
+});
 
 
