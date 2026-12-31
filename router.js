@@ -82,6 +82,7 @@ window.Router = {
     if (page === 'hanja' && window.HanjaPage) return HanjaPage.render(root);
     if (page === 'voice' && window.VoicePage) return VoicePage.render(root, params);
     if (page === 'games' && window.GamesPage) return GamesPage.render(root, params);
+    if (page === 'media' && window.HomePage) return HomePage.renderMediaHub(root);
     root.innerHTML =
       '<div class="lt-glass-modal" style="max-width:560px; margin:20px auto;">' +
         '<h2 style="margin-bottom:10px;">Раздел «' + page + '» готов к подключению</h2>' +
