@@ -382,146 +382,7 @@ window.GrammarPage = {
       '</div>';
   },
 
-    root.innerHTML =
-      '<div style="width:100%; max-width:960px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.35); padding:12px 16px;">' +
-          '<div>' +
-            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:800;">Проклятые земли грамматики</div>' +
-            '<h2 style="font-size:1.18rem; margin:2px 0 0 0;">Путь Тёмных Замков (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
-          '</div>' +
-          '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
-        '</div>' +
-        '<div style="position:relative; width:100%; height:' + mapHeight + 'px; background:radial-gradient(ellipse at 50% 25%, #1d1016 0%, #0d0f15 55%, #07080c 100%); border:1px solid rgba(220,38,38,0.45); box-shadow:inset 0 0 80px rgba(0,0,0,0.9); overflow:hidden;">' +
-          '<div style="position:absolute; left:6%; top:2%; font-size:0.82rem; font-weight:900; letter-spacing:2px; color:#fca5a5; border:1px solid rgba(220,38,38,0.65); padding:4px 10px; background:rgba(10,12,18,0.88); z-index:3;">🔥 СТАРТ</div>' +
-          '<div style="position:absolute; left:4%; bottom:2.5%; font-size:0.82rem; font-weight:900; letter-spacing:2px; color:#6ee7b7; border:1px solid rgba(16,185,129,0.65); padding:4px 10px; background:rgba(10,12,18,0.88); z-index:3;">💀 ФИНИШ</div>' +
-          '<svg viewBox="0 0 1000 ' + mapHeight + '" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;">' +
-            '<ellipse cx="210" cy="' + Math.round(mapHeight * 0.44) + '" rx="125" ry="52" fill="rgba(127,29,29,0.16)" stroke="rgba(220,38,38,0.22)" stroke-width="2"/>' +
-            '<ellipse cx="790" cy="' + Math.round(mapHeight * 0.72) + '" rx="140" ry="58" fill="rgba(15,23,42,0.55)" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>' +
-            '<path d="M 40 ' + Math.round(mapHeight * 0.22) + ' Q 450 ' + Math.round(mapHeight * 0.16) + ', 960 ' + Math.round(mapHeight * 0.25) + '" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="2"/>' +
-            '<path d="M 30 ' + Math.round(mapHeight * 0.56) + ' Q 520 ' + Math.round(mapHeight * 0.64) + ', 970 ' + Math.round(mapHeight * 0.52) + '" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="2"/>' +
-            trees +
-            '<path d="' + pathD + '" fill="none" stroke="#050608" stroke-width="22" stroke-linecap="round"/>' +
-            '<path d="' + pathD + '" fill="none" stroke="rgba(120,113,108,0.32)" stroke-width="15" stroke-linecap="round"/>' +
-            '<path d="' + pathD + '" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="10 9" stroke-linecap="round"/>' +
-          '</svg>' +
-          nodesHtml +
-        '</div>' +
-      '</div>';
-  },
-
-  checkGuardianOption(topicId, isOk, btn) {
-    if (isOk) {
-      this.completeGuardian(topicId);
-    } else {
-      const card = document.querySelector('#ltGuardianModal > div');
-      if (card) {
-        card.classList.remove('lt-horror-shake');
-        void card.offsetWidth;
-        card.classList.add('lt-horror-shake');
-      }
-      if (btn) {
-        btn.style.borderColor = '#ef4444';
-        btn.style.background = 'rgba(220,38,38,0.28)';
-      }
-      if (window.WordsPage) WordsPage.showToast('💀 Страж в ярости! Неверный ответ — попробуй снова!', false);
-    }
-  },
-
-  openGuardianChallenge(topicId, idx) {
-    const topic = this.getTopics().find(t => t.id === topicId);
-    if (!topic) return;
-    const gMeta = this.getGuardianMeta(idx);
-    const quizItem = (topic.lessons || []).flatMap(l => l.quiz || [])[0];
-    const exItem = (topic.lessons || []).flatMap(l => (l.blocks || []).flatMap(b => b.examples || []))[0];
-
-    const old = document.getElementById('ltGuardianModal');
-    if (old) old.remove();
-
-    let taskHtml = '';
-    if (gMeta.type === 'demon' && exItem) {
-      const safeTarget = (exItem.target || '').replace(/'/g, "\\'");
-      taskHtml =
-        '<div style="font-size:0.82rem; color:#fca5a5; margin-bottom:8px;">😈 Демон требует произнести фразу по теме <strong>«' + topic.title + '»</strong>:</div>' +
-        '<div style="padding:12px; background:rgba(220,38,38,0.12); border:1px solid rgba(220,38,38,0.45); margin-bottom:10px;">' +
-          '<div style="font-size:0.75rem; color:#9ca3af;">Скажи на ' + (this.lang === 'ko' ? 'корейском' : 'английском') + ':</div>' +
-          '<div style="font-size:1.05rem; font-weight:800; color:#fff; margin:4px 0;">«' + (exItem.ru || '') + '»</div>' +
-          '<div style="font-size:0.78rem; color:#fde047;">Подсказка: ' + (exItem.target || '') + ' [' + (exItem.tr || '') + ']</div>' +
-        '</div>' +
-        '<div style="display:flex; gap:8px;">' +
-          '<button type="button" class="lt-btn-secondary" style="flex:1; border-radius:0;" onclick="GrammarPage.speak(\'' + safeTarget + '\')">🔊 Послушать</button>' +
-          '<button type="button" class="lt-btn-primary" style="flex:1; border-radius:0;" onclick="GrammarPage.completeGuardian(\'' + topic.id + '\')">Произнёс! Пройти (+5 👻)</button>' +
-        '</div>';
-    } else if (quizItem) {
-      const promptText = gMeta.type === 'ghost'
-        ? '👻 Призрак преградил путь и спрашивает в диалоге: <strong>' + quizItem.question + '</strong>'
-        : '💀 Скелет-привратник выложил карту: <strong>' + quizItem.question + '</strong>';
-
-      const optsHtml = (quizItem.options || []).map((opt, oIdx) =>
-        '<button type="button" class="lt-glass-drop-item" style="border-radius:0; padding:10px 12px; border:1px solid rgba(255,255,255,0.16);" onclick="GrammarPage.checkGuardianOption(\'' + topic.id + '\', ' + (oIdx === quizItem.correct) + ', this)">' +
-          '<span class="lt-glass-drop-title">' + opt + '</span>' +
-        '</button>'
-      ).join('');
-
-      taskHtml =
-        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:12px; line-height:1.45;">' + promptText + '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:8px;">' + optsHtml + '</div>';
-    } else {
-      taskHtml =
-        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:12px;">Страж пропускает путника, изучившего тему «' + topic.title + '».</div>' +
-        '<button type="button" class="lt-btn-primary" style="width:100%; border-radius:0;" onclick="GrammarPage.completeGuardian(\'' + topic.id + '\')">Принять награду (+5 👻)</button>';
-    }
-
-    const modal = document.createElement('div');
-    modal.id = 'ltGuardianModal';
-    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
-    modal.innerHTML =
-      '<div style="width:100%; max-width:460px; background:rgba(14,16,22,0.97); border:1.5px solid ' + gMeta.color + '; padding:20px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
-          '<div style="display:flex; align-items:center; gap:10px;">' +
-            gMeta.svg +
-            '<div>' +
-              '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1px; color:' + gMeta.color + '; font-weight:800;">' + gMeta.badge + '</div>' +
-              '<div style="font-size:1.05rem; font-weight:800; color:#fff;">' + gMeta.name + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<button type="button" onclick="document.getElementById(\'ltGuardianModal\').remove()" style="background:none; border:none; color:#9ca3af; font-size:1.1rem; cursor:pointer;">✕</button>' +
-        '</div>' +
-        taskHtml +
-      '</div>';
-    document.body.appendChild(modal);
-  },
-
-  checkGuardianOption(topicId, isOk, btn) {
-    if (isOk) {
-      this.completeGuardian(topicId);
-    } else if (btn) {
-      btn.style.borderColor = '#ef4444';
-      btn.style.background = 'rgba(239,68,68,0.18)';
-      if (window.WordsPage) WordsPage.showToast('Страж не пропускает! Попробуй другой ответ.', false);
-    }
-  },
-
-  async completeGuardian(topicId) {
-    const key = 'lt_defeated_guardians_' + this.lang;
-    const list = JSON.parse(localStorage.getItem(key) || '[]');
-    const gId = 'guard_' + topicId;
-    if (!list.includes(gId)) {
-      list.push(gId);
-      localStorage.setItem(key, JSON.stringify(list));
-      if (AppState.user && window.fbDb && window.firebase) {
-        await window.fbDb.collection('users').doc(AppState.user.uid).update({
-          xp: firebase.firestore.FieldValue.increment(5)
-        }).catch(() => {});
-      }
-    }
-    const m = document.getElementById('ltGuardianModal');
-    if (m) m.remove();
-    if (window.WordsPage) WordsPage.showToast('Страж побеждён! Путь открыт (+5 душ 👻)', true);
-    const root = document.getElementById('appRoot');
-    if (root) this.renderTopics(root);
-  },
-
-
+  
   changePage(delta) {
     this.pageNum += delta;
     const root = document.getElementById('appRoot');
@@ -540,36 +401,6 @@ window.GrammarPage = {
     this.activeLessonId = null;
     const root = document.getElementById('appRoot');
     if (root) this.renderTopicLessons(root);
-  },
-
-  renderTopicLessons(root) {
-    const topic = this.getTopics().find(t => t.id === this.activeTopicId);
-    if (!topic) return this.renderTopics(root);
-
-    const lessons = topic.lessons || [];
-    const cardsHtml = lessons.map((l, i) => {
-      const isDone = this.completedLessons.includes(l.id);
-      return '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); border:1px solid ' +
-        (isDone ? 'rgba(16,185,129,0.45)' : 'rgba(255,255,255,0.16)') + '; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="GrammarPage.openLesson(\'' + l.id + '\')">' +
-        '<div>' +
-          '<div class="lt-glass-drop-title"><span style="color:#f87171;">Урок ' + (i + 1) + '.</span> ' + l.title + '</div>' +
-          '<div class="lt-glass-drop-sub" style="margin-top:3px;">' + l.summary + '</div>' +
-        '</div>' +
-        '<span style="font-size:0.78rem; font-weight:700; color:' + (isDone ? '#6ee7b7' : '#9ca3af') + '; white-space:nowrap;">' + (isDone ? 'Пройден ✓' : 'Открыть →') + '</span>' +
-      '</button>';
-    }).join('');
-
-    root.innerHTML =
-      '<div style="width:100%; max-width:720px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
-          '<div>' +
-            '<h2 style="font-size:1.12rem; margin:0;">' + topic.title + '</h2>' +
-            '<div style="font-size:0.8rem; color:#9ca3af; margin-top:2px;">' + topic.desc + '</div>' +
-          '</div>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="GrammarPage.render(document.getElementById(\'appRoot\'), { lang: \'' + this.lang + '\' })">← К списку тем</button>' +
-        '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:8px;">' + cardsHtml + '</div>' +
-      '</div>';
   },
   openLesson(lessonId) {
     this.activeLessonId = lessonId;
@@ -615,86 +446,135 @@ window.GrammarPage = {
     const quizHtml = (lesson.quiz || []).map((q, qIdx) => {
       const picked = this.quizAnswers[qIdx];
       const optsHtml = q.options.map((opt, oIdx) => {
-        let border = 'rgba(255,255,255,0.14)';
+       renderLesson(root) {
+    this.injectHorrorStyles();
+    if (!document.getElementById('ltChainGhostStyles')) {
+      const st = document.createElement('style');
+      st.id = 'ltChainGhostStyles';
+      st.textContent =
+        '@keyframes ltChainSway { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }' +
+        '@keyframes ltFlameFlicker { 0%,100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.12); opacity: 1; } }' +
+        '@keyframes ltMonsterLunge { 0% { transform: scale(1) translateY(0); } 35% { transform: scale(1.32) translateY(14px); filter: drop-shadow(0 0 24px #ef4444); } 100% { transform: scale(1) translateY(0); } }' +
+        '.lt-chain-sway { transform-origin: 50% 0%; animation: ltChainSway 2.4s ease-in-out infinite; }' +
+        '.lt-flame-core { transform-origin: 50% 60%; animation: ltFlameFlicker 1.1s ease-in-out infinite; }' +
+        '.lt-monster-lunge { animation: ltMonsterLunge 0.5s ease-out; }';
+      document.head.appendChild(st);
+    }
+
+    const topic = this.getTopics().find(t => t.id === this.activeTopicId);
+    const lesson = (topic?.lessons || []).find(l => l.id === this.activeLessonId);
+    if (!topic || !lesson) return this.renderTopics(root);
+
+    const lIdx = topic.lessons.findIndex(l => l.id === lesson.id);
+    const nextLesson = topic.lessons[lIdx + 1] || null;
+    const isDone = this.completedLessons.includes(lesson.id);
+
+    const blocksHtml = (lesson.blocks || []).map(b => {
+      const examplesHtml = (b.examples || []).map(ex => {
+        const safe = (ex.target || '').replace(/'/g, "\\'");
+        return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; background:rgba(255,255,255,0.04); border-left:2px solid #dc2626;">' +
+          '<div>' +
+            '<div style="font-size:0.96rem; font-weight:700; color:#fff;">' + ex.target + ' <span style="font-size:0.8rem; color:#f87171; font-weight:400;">[' + ex.tr + ']</span></div>' +
+            '<div style="font-size:0.82rem; color:#d1d5db; margin-top:2px;">' + ex.ru + '</div>' +
+          '</div>' +
+          '<button type="button" class="lt-icon-btn" style="padding:4px 9px; font-size:0.76rem; flex-shrink:0; border-radius:0;" onclick="GrammarPage.speak(\'' + safe + '\')">🔊 Звук</button>' +
+        '</div>';
+      }).join('');
+
+      return '<div style="background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); padding:16px;">' +
+        '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1px; color:#fca5a5; font-weight:700; margin-bottom:4px;">📜 Свиток знаний</div>' +
+        '<h3 style="margin:0 0 8px 0; font-size:1rem; color:#fff;">' + b.heading + '</h3>' +
+        '<div style="font-size:0.9rem; color:#e5e7eb; line-height:1.58; white-space:pre-line;">' + b.text + '</div>' +
+        (examplesHtml ? '<div style="display:flex; flex-direction:column; gap:6px; margin-top:12px;">' + examplesHtml + '</div>' : '') +
+      '</div>';
+    }).join('');
+    const quizzes = lesson.quiz || [];
+    const correctCount = quizzes.filter((q, idx) => this.quizAnswers[idx] === q.correct).length;
+    const hpLeft = Math.max(0, quizzes.length - correctCount);
+    const hpIcons = quizzes.map((_, i) =>
+      '<span style="font-size:1rem; filter:' + (i < hpLeft ? 'drop-shadow(0 0 6px #ef4444)' : 'grayscale(1) opacity(0.25)') + ';">🔥</span>'
+    ).join(' ');
+
+    const guardianBossSvg =
+      '<svg id="ltLessonBossSvg" width="96" height="104" viewBox="0 0 100 110" style="flex-shrink:0; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.85));">' +
+        '<path class="lt-chain-sway" d="M22 45 Q12 65 20 88 M78 45 Q88 65 80 88" stroke="#9ca3af" stroke-width="3" stroke-dasharray="5 3" fill="none"/>' +
+        '<path d="M24 44 C24 14, 76 14, 76 44 L82 96 L68 86 L58 98 L50 86 L42 98 L32 86 L18 96 Z" fill="#12141c" stroke="#dc2626" stroke-width="2.2"/>' +
+        '<ellipse cx="50" cy="42" rx="16" ry="19" fill="#07080c" stroke="#7f1d1d" stroke-width="1.5"/>' +
+        '<path class="lt-flame-core" d="M50 26 Q58 36 55 48 Q50 54 45 48 Q42 36 50 26 Z" fill="#ef4444"/>' +
+        '<circle cx="44" cy="41" r="2.6" fill="#fef08a"/><circle cx="56" cy="41" r="2.6" fill="#fef08a"/>' +
+      '</svg>';
+
+    const quizHtml = quizzes.map((q, qIdx) => {
+      const picked = this.quizAnswers[qIdx];
+      const optsHtml = q.options.map((opt, oIdx) => {
+        let border = 'rgba(255,255,255,0.16)';
         let bg = 'rgba(255,255,255,0.04)';
         if (picked !== undefined) {
           if (oIdx === q.correct) { border = '#10b981'; bg = 'rgba(16,185,129,0.22)'; }
-          else if (oIdx === picked) { border = '#ef4444'; bg = 'rgba(239,68,68,0.22)'; }
+          else if (oIdx === picked) { border = '#ef4444'; bg = 'rgba(239,68,68,0.28)'; }
         }
-        return '<button type="button" style="text-align:left; padding:9px 12px; border-radius:6px; border:1px solid ' + border + '; background:' + bg + '; color:#fff; font-size:0.86rem; cursor:pointer;" onclick="GrammarPage.pickQuizOption(' + qIdx + ', ' + oIdx + ')">' + opt + '</button>';
+        return '<button type="button" style="text-align:left; padding:10px 12px; border-radius:0; border:1px solid ' + border + '; background:' + bg + '; color:#fff; font-size:0.86rem; cursor:pointer;" onclick="GrammarPage.pickQuizOption(' + qIdx + ', ' + oIdx + ')">' + opt + '</button>';
       }).join('');
 
       const noteHtml = picked !== undefined
         ? '<div style="margin-top:8px; font-size:0.82rem; color:' + (picked === q.correct ? '#6ee7b7' : '#fca5a5') + ';">' +
-            (picked === q.correct ? 'Верно! ' : 'Неверно. ') + (q.explain || '') +
+            (picked === q.correct ? '⚔️ Удар точен! ' : '💀 Хранитель атакует! ') + (q.explain || '') +
           '</div>'
         : '';
 
-      return '<div style="padding:12px; background:rgba(0,0,0,0.28); border-radius:6px; border:1px solid rgba(255,255,255,0.08);">' +
+      return '<div style="padding:12px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.08);">' +
         '<div style="font-size:0.92rem; font-weight:700; color:#fff; margin-bottom:8px;">' + (qIdx + 1) + '. ' + q.question + '</div>' +
         '<div style="display:flex; flex-direction:column; gap:6px;">' + optsHtml + '</div>' +
         noteHtml +
       '</div>';
     }).join('');
 
-    const isDone = this.completedLessons.includes(lesson.id);
-
     root.innerHTML =
-      '<div style="width:100%; max-width:760px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
+      '<div id="ltLessonArena" style="width:100%; max-width:760px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); padding:12px 16px;">' +
           '<div>' +
-            '<div style="font-size:0.75rem; color:#f87171; font-weight:700;">' + topic.title + '</div>' +
-            '<h2 style="font-size:1.12rem; margin:2px 0 0 0;">Урок ' + (lIdx + 1) + '. ' + lesson.title + '</h2>' +
+            '<div style="font-size:0.72rem; color:#f87171; font-weight:800;">' + topic.title + ' • ЗАЛ #' + (lIdx + 1) + '</div>' +
+            '<h2 style="font-size:1.12rem; margin:2px 0 0 0;">' + lesson.title + '</h2>' +
           '</div>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="GrammarPage.openTopic(\'' + topic.id + '\')">← К урокам темы</button>' +
+          '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="GrammarPage.openTopic(\'' + topic.id + '\')">← К залам замка</button>' +
         '</div>' +
         '<div style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">' + blocksHtml + '</div>' +
-        '<div style="background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); border-radius:8px; padding:16px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
-            '<h3 style="margin:0; font-size:1.02rem; color:#fff;">Мини-тест по уроку</h3>' +
-            '<span style="font-size:0.78rem; color:#fcd34d;">Награда: +15 XP</span>' +
+        '<div style="background:rgba(12,14,20,0.94); backdrop-filter:blur(12px); border:1.5px solid rgba(220,38,38,0.55); padding:16px;">' +
+          '<div style="display:flex; align-items:center; gap:14px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1);">' +
+            guardianBossSvg +
+            '<div style="flex:1;">' +
+              '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1px; color:#f87171; font-weight:800;">Битва с Хранителем Зала</div>' +
+              '<h3 style="margin:2px 0 4px 0; font-size:1.05rem; color:#fff;">Призрак Цепей</h3>' +
+              '<div style="font-size:0.78rem; color:#d1d5db; margin-bottom:6px;">Огонь душ Хранителя: ' + (hpLeft > 0 ? hpIcons : '<span style="color:#6ee7b7; font-weight:800;">Повержен!</span>') + '</div>' +
+              '<span style="font-size:0.75rem; color:#fcd34d;">Награда за победу: +15 душ 👻</span>' +
+            '</div>' +
           '</div>' +
           '<div style="display:flex; flex-direction:column; gap:12px; margin-bottom:14px;">' + quizHtml + '</div>' +
           '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
-            '<button class="lt-btn-primary" style="padding:8px 16px;" onclick="GrammarPage.finishLesson(\'' + lesson.id + '\')">' + (isDone ? 'Урок пройден ✓' : 'Завершить урок (+15 XP)') + '</button>' +
-            (nextLesson ? '<button class="lt-btn-secondary" style="padding:8px 14px;" onclick="GrammarPage.openLesson(\'' + nextLesson.id + '\')">Следующий урок →</button>' : '') +
+            '<button type="button" class="lt-btn-primary" style="padding:8px 16px; border-radius:0;" onclick="GrammarPage.finishLesson(\'' + lesson.id + '\')">' + (isDone ? 'Зал очищен ✓' : 'Завершить бой (+15 👻)') + '</button>' +
+            (nextLesson ? '<button type="button" class="lt-btn-secondary" style="padding:8px 14px; border-radius:0;" onclick="GrammarPage.openLesson(\'' + nextLesson.id + '\')">Следующий зал →</button>' : '') +
           '</div>' +
         '</div>' +
       '</div>';
   },
-
   pickQuizOption(qIdx, oIdx) {
     this.quizAnswers[qIdx] = oIdx;
+    const topic = this.getTopics().find(t => t.id === this.activeTopicId);
+    const lesson = (topic?.lessons || []).find(l => l.id === this.activeLessonId);
+    const q = lesson?.quiz?.[qIdx];
+    const isWrong = q && oIdx !== q.correct;
+
     const root = document.getElementById('appRoot');
     if (root) this.renderLesson(root);
+
+    if (isWrong) {
+      const boss = document.getElementById('ltLessonBossSvg');
+      const arena = document.getElementById('ltLessonArena');
+      if (boss) boss.classList.add('lt-monster-lunge');
+      if (arena) arena.classList.add('lt-horror-shake');
+    }
   },
-
-  async finishLesson(lessonId) {
-    const topic = this.getTopics().find(t => t.id === this.activeTopicId);
-    const lesson = (topic?.lessons || []).find(l => l.id === lessonId);
-    if (!lesson) return;
-
-    const totalQ = (lesson.quiz || []).length;
-    const allCorrect = (lesson.quiz || []).every((q, idx) => this.quizAnswers[idx] === q.correct);
-    if (totalQ > 0 && !allCorrect) {
-      if (window.WordsPage) WordsPage.showToast('Ответьте правильно на все вопросы мини-теста!', false);
-      return;
-    }
-
-    if (!this.completedLessons.includes(lessonId)) {
-      this.completedLessons.push(lessonId);
-      if (AppState.user && window.fbDb) {
-        await window.fbDb.collection('users').doc(AppState.user.uid).set({
-          completedGrammar: firebase.firestore.FieldValue.arrayUnion(lessonId),
-          xp: firebase.firestore.FieldValue.increment(15)
-        }, { merge: true }).catch(() => {});
-      }
-      if (window.WordsPage) WordsPage.showToast('Урок пройден! Начислено +15 XP', true);
-    } else {
-      if (window.WordsPage) WordsPage.showToast('Урок уже засчитан в прогрессе!', true);
-    }
-
-    const root = document.getElementById('appRoot');
+const root = document.getElementById('appRoot');
     if (root) this.renderLesson(root);
   }
 };
