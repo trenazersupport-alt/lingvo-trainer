@@ -461,13 +461,17 @@ window.GhostCompanion = {
     if (el) el.remove();
   },
 
-  async confirmRemembered(wordId) {
+    async confirmRemembered(wordId) {
     try {
       const store = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"today":[],"mistakes":{}}');
-      if (store.mistakes && store.mistakes[wordId]) {
-        store.mistakes[wordId].count = Math.max(0, store.mistakes[wordId].count - 1);
-        localStorage.setItem('lt_ghost_words', JSON.stringify(store));
+      if (Array.isArray(store.today)) {
+        store.today = store.today.filter(w => w && w.id !== wordId);
       }
+      if (store.mistakes && store.mistakes[wordId]) {
+        delete store.mistakes[wordId];
+      }
+      localStorage.setItem('lt_ghost_words', JSON.stringify(store));
+
       if (window.AppState && AppState.user && window.fbDb && window.firebase) {
         await window.fbDb.collection('users').doc(AppState.user.uid).update({
           xp: firebase.firestore.FieldValue.increment(1)
@@ -477,42 +481,99 @@ window.GhostCompanion = {
     this.hide();
   },
 
+   repeatLater(wordId) {
+    try {
+      const store = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"today":[],"mistakes":{}}');
+      const found = (store.today || []).find(w => w.id === wordId) || (store.mistakes && store.mistakes[wordId]);
+      if (found) {
+        store.mistakes = store.mistakes || {};
+        store.mistakes[wordId] = Object.assign({}, found, { count: (found.count || 0) + 1 });
+        localStorage.setItem('lt_ghost_words', JSON.stringify(store));
+      }
+    } catch (e) {}
+    this.hide();
+  },
+
+  injectStyles() {
+    if (document.getElementById('ltGhostAnimStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'ltGhostAnimStyles';
+    st.textContent =
+      '@keyframes ltGhostRoam {' +
+        '0% { transform: translate(0px, 0px); }' +
+        '25% { transform: translate(-140px, -22px); }' +
+        '50% { transform: translate(-280px, 6px); }' +
+        '75% { transform: translate(-120px, -16px); }' +
+        '100% { transform: translate(0px, 0px); }' +
+      '}' +
+      '@keyframes ltGhostSkirt {' +
+        '0%, 100% { transform: skewX(-4deg) scaleY(1); }' +
+        '50% { transform: skewX(5deg) scaleY(0.95); }' +
+      '}' +
+      '@keyframes ltEyeBlinkRed {' +
+        '0%, 45%, 100% { fill: #181a22; filter: none; }' +
+        '15%, 30% { fill: #ff2a4b; filter: drop-shadow(0 0 5px #ff2a4b); }' +
+      '}' +
+      '#ltFloatingGhost { animation: ltGhostRoam 16s ease-in-out infinite; }' +
+      '#ltFloatingGhost:hover { animation-play-state: paused; }' +
+      '.lt-ghost-skirt { transform-origin: 45px 75px; animation: ltGhostSkirt 1.8s ease-in-out infinite; }' +
+      '.lt-ghost-eye-l { animation: ltEyeBlinkRed 2.6s infinite 0s; }' +
+      '.lt-ghost-eye-r { animation: ltEyeBlinkRed 2.6s infinite 1.3s; }';
+    document.head.appendChild(st);
+  },
   maybeSpawn() {
     if (document.getElementById('ltFloatingGhost')) return;
     const picked = this.pickWord();
     if (!picked) return;
 
+    this.injectStyles();
     const { item, mode } = picked;
     const isQuiz = mode === 'quiz';
     const safeWord = (item.word || '').replace(/'/g, "\\'");
 
     const box = document.createElement('div');
     box.id = 'ltFloatingGhost';
-        box.style.cssText =
-      'position:fixed; right:78px; bottom:22px; z-index:9500; width:290px;' +
-      'background:rgba(14,16,22,0.96); backdrop-filter:blur(12px);' +
-      'border:1px solid rgba(220,38,38,0.55); border-radius:0; padding:12px 14px;' +
-      'box-shadow:0 12px 30px rgba(0,0,0,0.65); color:#fff;';
+    box.style.cssText =
+      'position:fixed; right:85px; bottom:24px; z-index:9500;' +
+      'display:flex; align-items:flex-end; gap:6px; pointer-events:auto;';
+
+    const ghostSvg =
+      '<svg width="86" height="106" viewBox="0 0 90 110" style="flex-shrink:0; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.65));">' +
+        '<path d="M20 48 C20 18, 70 18, 70 48 L70 76 L20 76 Z" fill="rgba(235,238,245,0.92)" stroke="#0f1117" stroke-width="2.5"/>' +
+        '<path class="lt-ghost-skirt" d="M20 74 L16 96 Q27 86 36 96 Q45 86 54 96 Q63 86 74 96 L70 74 Z" fill="rgba(235,238,245,0.92)" stroke="#0f1117" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<ellipse class="lt-ghost-eye-l" cx="36" cy="46" rx="5.5" ry="7.5" fill="#181a22"/>' +
+        '<ellipse class="lt-ghost-eye-r" cx="55" cy="46" rx="5.5" ry="7.5" fill="#181a22"/>' +
+      '</svg>';
 
     box.innerHTML =
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
-        '<span style="font-size:0.68rem; font-weight:800; letter-spacing:0.8px; text-transform:uppercase; color:#f87171;">' +
-          (isQuiz ? '👻 Проверка слова-ловушки' : '👻 Слово дня') +
-        '</span>' +
-        '<button type="button" title="Усыпить на 1 час" onclick="GhostCompanion.snooze(1)" style="background:none; border:none; color:#9ca3af; cursor:pointer; font-size:0.85rem;">✕</button>' +
-      '</div>' +
-      '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">' +
-        '<span style="font-size:1.05rem; font-weight:800; color:#fff;">' + item.word + '</span>' +
-        '<button type="button" onclick="GhostCompanion.speak(\'' + safeWord + '\', \'' + (item.lang || 'ko') + '\')" style="background:rgba(220,38,38,0.18); border:1px solid rgba(220,38,38,0.45); color:#fca5a5; padding:2px 8px; font-size:0.72rem; cursor:pointer; border-radius:0;">🔊 Звук</button>' +
-      '</div>' +
-      '<div id="ltGhostReveal" style="font-size:0.8rem; color:#d1d5db; margin-bottom:10px;' + (isQuiz ? 'display:none;' : '') + '">' +
-        '[' + (item.tr || '') + '] — <strong>' + (item.mean || '') + '</strong>' +
-      '</div>' +
-      '<div style="display:flex; gap:6px;">' +
-        (isQuiz
-          ? '<button type="button" id="ltGhostShowBtn" class="lt-btn-secondary" style="flex:1; padding:5px 8px; font-size:0.74rem; border-radius:0;" onclick="document.getElementById(\'ltGhostReveal\').style.display=\'block\'; this.style.display=\'none\';">Показать перевод</button>'
-          : '') +
-        '<button type="button" class="lt-btn-primary" style="flex:1; padding:5px 8px; font-size:0.74rem; border-radius:0;" onclick="GhostCompanion.confirmRemembered(\'' + item.id + '\')">Помню (+1 👻)</button>' +
+      ghostSvg +
+      '<div style="position:relative; margin-bottom:44px; display:flex; align-items:flex-end; gap:5px;">' +
+        '<div style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px;">' +
+          '<span style="width:11px; height:11px; border-radius:50%; background:rgba(16,18,26,0.95); border:1.5px solid rgba(220,38,38,0.65); display:block; margin-left:8px;"></span>' +
+          '<span style="width:7px; height:7px; border-radius:50%; background:rgba(16,18,26,0.95); border:1.5px solid rgba(220,38,38,0.65); display:block;"></span>' +
+        '</div>' +
+        '<div style="width:255px; background:rgba(16,18,26,0.96); backdrop-filter:blur(12px); border:1.5px solid rgba(220,38,38,0.65); border-radius:26px; padding:12px 15px; box-shadow:0 10px 26px rgba(0,0,0,0.7); color:#fff;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+            '<span style="font-size:0.64rem; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#f87171;">' +
+              (isQuiz ? 'Ловушка' : 'Слово дня') +
+            '</span>' +
+            '<button type="button" title="Усыпить на 1 час" onclick="GhostCompanion.snooze(1)" style="background:none; border:none; color:#9ca3af; cursor:pointer; font-size:0.8rem; line-height:1;">✕</button>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:3px;">' +
+            '<span style="font-size:0.98rem; font-weight:800; color:#fff;">' + item.word + '</span>' +
+            '<button type="button" onclick="GhostCompanion.speak(\'' + safeWord + '\', \'' + (item.lang || 'ko') + '\')" style="background:rgba(220,38,38,0.2); border:1px solid rgba(220,38,38,0.5); color:#fca5a5; padding:2px 7px; font-size:0.68rem; cursor:pointer; border-radius:10px;">🔊</button>' +
+          '</div>' +
+          '<div id="ltGhostReveal" style="font-size:0.76rem; color:#d1d5db; margin-bottom:8px;' + (isQuiz ? 'display:none;' : '') + '">' +
+            '[' + (item.tr || '') + '] — <strong>' + (item.mean || '') + '</strong>' +
+          '</div>' +
+          '<div style="display:flex; gap:5px; flex-wrap:wrap;">' +
+            (isQuiz
+              ? '<button type="button" class="lt-btn-secondary" style="flex:1; padding:4px 6px; font-size:0.68rem; border-radius:10px;" onclick="document.getElementById(\'ltGhostReveal\').style.display=\'block\'; this.style.display=\'none\';">Перевод</button>'
+              : '') +
+            '<button type="button" class="lt-btn-secondary" style="flex:1; padding:4px 6px; font-size:0.68rem; border-radius:10px;" onclick="GhostCompanion.repeatLater(\'' + item.id + '\')">Повторить</button>' +
+            '<button type="button" class="lt-btn-primary" style="flex:1; padding:4px 7px; font-size:0.68rem; border-radius:10px;" onclick="GhostCompanion.confirmRemembered(\'' + item.id + '\')">Выучил (+1 👻)</button>' +
+          '</div>' +
+        '</div>' +
       '</div>';
 
     document.body.appendChild(box);
