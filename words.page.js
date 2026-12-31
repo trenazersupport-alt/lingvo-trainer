@@ -212,7 +212,8 @@ window.WordsPage = {
       '</div>';
   },
 
-  openCategory(catId) {
+ openCategory(catId) {
+  document.body.style.backgroundImage = '';
     this.activeCat = catId;
     this.search = '';
     this.filterSub = '';
