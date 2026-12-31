@@ -1,19 +1,25 @@
 /* --- БАЗА СЛОВ ДЛЯ ОБУЧЕНИЯ KR И GB (words.data.js) --- */
 window.WordsDatabase = {
   categories: [
-    { id: 'concrete', group: 'meaning', title: 'Конкретные сущности', desc: 'Люди, животные, растения, предметы, явления природы, места', posBadge: 'Сущ.' },
-    { id: 'abstract', group: 'meaning', title: 'Абстрактные понятия', desc: 'Чувства, идеи, свойства, отношения, время, числа', posBadge: 'Абстр. сущ.' },
-    { id: 'actions', group: 'meaning', title: 'Действия и процессы', desc: 'Физическая активность, мышление, перемещение, изменения', posBadge: 'Глагол' },
-    { id: 'qualities', group: 'meaning', title: 'Признаки и характеристики', desc: 'Цвет, размер, форма, качество, степень, количество', posBadge: 'Прил.' },
-    { id: 'pointers', group: 'meaning', title: 'Указатели и связи', desc: 'Ссылки на объекты, время, место, логические связки', posBadge: 'Связка' },
-    { id: 'common_lex', group: 'style', title: 'Общеупотребительная лексика', desc: 'Базовые слова, понятные всем носителям языка в повседневной речи', posBadge: 'Базовая' },
-    { id: 'restricted_lex', group: 'style', title: 'Сленг, термины и жаргонизмы', desc: 'Разговорный сленг, профессионализмы, диалектизмы и термины', posBadge: 'Сленг / Термин' },
-    { id: 'origin_lex', group: 'style', title: 'Исконные и заимствованные слова', desc: 'Собственная лексика языка и современные заимствования', posBadge: 'Происхождение' },
-    { id: 'activity_lex', group: 'style', title: 'Актуальная лексика, неологизмы и архаизмы', desc: 'Новые трендовые слова, повседневная речь и историзмы', posBadge: 'Активность' }
+    { id: 'basics', stage: 1, zone: 'Ворота Кладбища', title: 'Азбука, звуки и счёт', desc: 'Базовые звуки, чтение слогов и цифры для уверенного старта', posBadge: 'База' },
+    { id: 'common_lex', stage: 2, zone: 'Тропа Фонарей', title: 'Первые слова и приветствия', desc: 'Самые частые слова выживания и базовые фразы общения', posBadge: 'Старт' },
+    { id: 'concrete', stage: 3, zone: 'Аллея Предметов', title: 'Мир вокруг нас', desc: 'Люди, животные, природа, еда, предметы и городские места', posBadge: 'Сущ.' },
+    { id: 'actions', stage: 4, zone: 'Перекрёсток Движений', title: 'Действия и процессы', desc: 'Глаголы движения, общения, мышления и повседневных дел', posBadge: 'Глагол' },
+    { id: 'qualities', stage: 5, zone: 'Сад Теней и Красок', title: 'Признаки и описания', desc: 'Цвета, размеры, эмоции, свойства и оценка происходящего', posBadge: 'Прил.' },
+    { id: 'abstract', stage: 6, zone: 'Склеп Смыслов', title: 'Чувства, время и идеи', desc: 'Любовь, счастье, время, мечты и абстрактные понятия', posBadge: 'Абстр.' },
+    { id: 'pointers', stage: 7, zone: 'Мост Связей', title: 'Связки и указатели', desc: 'Слова-мосты для построения сложных и красивых предложений', posBadge: 'Связка' },
+    { id: 'restricted_lex', stage: 8, zone: 'Забытый Квартал', title: 'Сленг и живая речь', desc: 'Разговорные выражения из дорам, сериалов и молодёжный сленг', posBadge: 'Сленг' },
+    { id: 'origin_lex', stage: 8, zone: 'Забытый Квартал', title: 'Заимствования и термины', desc: 'Современные слова, техника и международная лексика', posBadge: 'Термин' },
+    { id: 'activity_lex', stage: 8, zone: 'Забытый Квартал', title: 'Неологизмы и тренды', desc: 'Актуальные слова современной культуры и повседневных трендов', posBadge: 'Тренд' }
   ],
 
   words: {
     ko: [
+          /* 0. Азбука и счёт (KR) */
+    { id: 'ko_b1', cat: 'basics', sub: 'Приветствие и основа', word: '네 / 아니요', tr: 'нэ / аниё', mean: 'Да / Нет', syllables: 4, morphemes: 'базовые частицы', ex: '네, 알겠습니다. 아니요, 괜찮아요.', exTr: 'Да, я понял. Нет, всё в порядке.' },
+    { id: 'ko_b2', cat: 'basics', sub: 'Счёт (корейский)', word: '하나, 둘, 셋', tr: 'хана, туль, сэт', mean: 'Один, два, три (счёт предметов)', syllables: 4, morphemes: 'исконно корейские числительные', ex: '커피 하나, 물 둘 주세요.', exTr: 'Дайте, пожалуйста, один кофе и две воды.' },
+    { id: 'ko_b3', cat: 'basics', sub: 'Счёт (китайский)', word: '일, 이, 삼', tr: 'иль, и, сам', mean: 'Один, два, три (даты, деньги, минуты)', syllables: 3, morphemes: 'ханча-числительные', ex: '오늘은 삼 월 일 일이에요.', exTr: 'Сегодня первое марта.' },
+    { id: 'ko_b4', cat: 'basics', sub: 'Вежливость', word: '감사합니다', tr: 'камсахамнида', mean: 'Спасибо (официально-вежливо)', syllables: 5, morphemes: 'корень: 감사 + окончание: 합니다', ex: '도와주셔서 정말 감사합니다.', exTr: 'Большое спасибо, что помогли.' },
       /* 1. Конкретные сущности (Сущ.) */
       { id: 'ko_c1', cat: 'concrete', sub: 'Люди и семья', word: '친구', tr: 'чхингу', mean: 'Друг', syllables: 2, morphemes: 'корень: 친구', ex: '내 친구가 서울에 살아요.', exTr: 'Мой друг живёт в Сеуле.' },
       { id: 'ko_c2', cat: 'concrete', sub: 'Люди и семья', word: '선생님', tr: 'сонсэнним', mean: 'Учитель / Преподаватель', syllables: 3, morphemes: 'корень: 선생 + суффикс: 님', ex: '선생님이 한국어를 가르쳐요.', exTr: 'Учитель преподаёт корейский язык.' },
@@ -54,6 +60,11 @@ window.WordsDatabase = {
       { id: 'ko_s4', cat: 'activity_lex', sub: 'Неологизм', word: '혼밥', tr: 'хонбап', mean: 'Обед в одиночку', syllables: 2, morphemes: 'приставка: 혼 + корень: 밥', ex: '오늘은 바빠서 혼밥을 했어요.', exTr: 'Сегодня я был занят, поэтому пообедал один.' }
     ],
     en: [
+          /* 0. Азбука и счёт (GB) */
+    { id: 'en_b1', cat: 'basics', sub: 'Счёт и порядок', word: 'one, two, three', tr: 'уан, ту, сри', mean: 'Один, два, три (базовый счёт)', syllables: 3, stress: 1, morphemes: 'базовые числительные', ex: 'I have two books and three pens.', exTr: 'У меня есть две книги и три ручки.' },
+    { id: 'en_b2', cat: 'basics', sub: 'Приветствие', word: 'hello / thank you', tr: 'хэллоу / сэнк ю', mean: 'Привет / Спасибо', syllables: 4, stress: 2, morphemes: 'базовый этикет', ex: 'Hello! Thank you for your help.', exTr: 'Привет! Спасибо за вашу помощь.' },
+    { id: 'en_b3', cat: 'basics', sub: 'Базовый вопрос', word: 'where / when', tr: 'уэа / уэн', mean: 'Где, куда / Когда', syllables: 2, stress: 1, morphemes: 'вопросительные слова', ex: 'Where is the station and when does the train leave?', exTr: 'Где вокзал и когда отправляется поезд?' },
+
       /* 1. Конкретные сущности (Сущ.) */
       { id: 'en_c1', cat: 'concrete', sub: 'Люди и окружение', word: 'neighbor', tr: 'нэ́йбор', mean: 'Сосед / Соседка', syllables: 2, stress: 1, morphemes: 'корень: neighbor', ex: 'Our new neighbor is very friendly.', exTr: 'Наш новый сосед очень дружелюбный.' },
       { id: 'en_c2', cat: 'concrete', sub: 'Природа и явления', word: 'thunderstorm', tr: 'са́ндэрсторм', mean: 'Гроза', syllables: 3, stress: 1, morphemes: 'корень: thunder + корень: storm', ex: 'A heavy thunderstorm started in the evening.', exTr: 'Вечером началась сильная гроза.' },
