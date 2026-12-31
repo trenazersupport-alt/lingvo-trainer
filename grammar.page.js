@@ -123,16 +123,23 @@ window.GrammarPage = {
     const all = this.getTopics();
     const defeated = JSON.parse(localStorage.getItem('lt_defeated_guardians_' + this.lang) || '[]');
 
-    const nodes = [];
+        const nodes = [];
+    let prevUnlocked = true;
+
     all.forEach((t, idx) => {
       const lessons = t.lessons || [];
       const doneCnt = lessons.filter(l => this.completedLessons.includes(l.id)).length;
       const isDone = lessons.length > 0 && doneCnt >= lessons.length;
-      nodes.push({ kind: 'module', topic: t, idx, doneCnt, total: lessons.length, isDone });
+      const modUnlocked = prevUnlocked;
+      nodes.push({ kind: 'module', topic: t, idx, doneCnt, total: lessons.length, isDone, unlocked: modUnlocked });
 
       const gMeta = this.getGuardianMeta(idx);
       const gId = 'guard_' + t.id;
-      nodes.push({ kind: 'guardian', id: gId, topic: t, idx, meta: gMeta, isDefeated: defeated.includes(gId) });
+      const isDefeated = defeated.includes(gId);
+      const guardUnlocked = modUnlocked && isDone;
+      nodes.push({ kind: 'guardian', id: gId, topic: t, idx, meta: gMeta, isDefeated, unlocked: guardUnlocked });
+
+      prevUnlocked = guardUnlocked && isDefeated;
     });
 
     const mapHeight = Math.max(820, nodes.length * 68);
@@ -161,33 +168,219 @@ window.GrammarPage = {
       return '<polygon points="' + px + ',' + (py - 28) + ' ' + (px - 12) + ',' + py + ' ' + (px + 12) + ',' + py + '" fill="#090d12" stroke="rgba(220,38,38,0.22)" stroke-width="1"/>' +
              '<polygon points="' + px + ',' + (py - 40) + ' ' + (px - 9) + ',' + (py - 16) + ' ' + (px + 9) + ',' + (py - 16) + '" fill="#0d1219"/>';
     }).join('');
-
     const nodesHtml = nodes.map((n, i) => {
       const pt = points[i];
       const leftPct = (pt.x / 10).toFixed(1);
+
       if (n.kind === 'module') {
+        const clickAttr = n.unlocked
+          ? 'GrammarPage.openTopic(\'' + n.topic.id + '\')'
+          : 'WordsPage && WordsPage.showToast(\'🔒 Замок запечатан! Сначала пройди предыдущий замок и изгони его стража.\', false)';
+
         return (
-          '<div onclick="GrammarPage.openTopic(\'' + n.topic.id + '\')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:176px;">' +
-            '<div style="display:inline-block;">' + this.getBuildingSvg(n.idx, n.isDone) + '</div>' +
+          '<div onclick="' + clickAttr + '" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:176px; opacity:' + (n.unlocked ? '1' : '0.48') + ';">' +
+            '<div style="display:inline-block; position:relative;">' +
+              this.getBuildingSvg(n.idx, n.isDone) +
+              (!n.unlocked ? '<span style="position:absolute; right:-4px; top:-4px; background:#090a0f; border:1px solid #ef4444; font-size:0.7rem; padding:1px 4px;">🔒</span>' : '') +
+            '</div>' +
             '<div style="margin-top:2px; background:rgba(8,10,15,0.95); border:1px solid ' + (n.isDone ? 'rgba(16,185,129,0.6)' : 'rgba(220,38,38,0.5)') + '; padding:4px 7px; font-size:0.71rem; font-weight:800; color:#fff; line-height:1.25; box-shadow:0 6px 16px rgba(0,0,0,0.85);">' +
               '<span style="color:#f87171;">#' + (n.idx + 1) + '</span> ' + n.topic.title +
-              '<div style="font-size:0.63rem; font-weight:600; color:' + (n.isDone ? '#6ee7b7' : '#9ca3af') + '; margin-top:2px;">Уроков: ' + n.doneCnt + ' / ' + n.total + '</div>' +
+              '<div style="font-size:0.63rem; font-weight:600; color:' + (n.isDone ? '#6ee7b7' : '#9ca3af') + '; margin-top:2px;">' +
+                (n.unlocked ? ('Уроков: ' + n.doneCnt + ' / ' + n.total) : 'Запечатано 🔒') +
+              '</div>' +
             '</div>' +
           '</div>'
         );
       }
 
+      const gClick = n.unlocked
+        ? 'GrammarPage.openGuardianChallenge(\'' + n.topic.id + '\', ' + n.idx + ')'
+        : 'WordsPage && WordsPage.showToast(\'🔒 Сначала очисти все залы этого замка, чтобы вызвать стража!\', false)';
+
       return (
-        '<div class="lt-guard-node" onclick="GrammarPage.openGuardianChallenge(\'' + n.topic.id + '\', ' + n.idx + ')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; z-index:5; cursor:pointer; text-align:center;">' +
-          '<div style="width:50px; height:50px; border-radius:50%; background:radial-gradient(circle, rgba(30,14,20,0.98), rgba(10,12,18,0.98)); border:2px solid ' + (n.isDefeated ? '#10b981' : n.meta.color) + '; display:flex; align-items:center; justify-content:center; box-shadow:0 0 22px ' + (n.isDefeated ? 'rgba(16,185,129,0.55)' : 'rgba(220,38,38,0.7)') + ';">' +
+        '<div class="' + (n.unlocked ? 'lt-guard-node' : '') + '" onclick="' + gClick + '" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px;' + (!n.unlocked ? ' transform:translate(-50%, -50%);' : '') + ' z-index:5; cursor:pointer; text-align:center; opacity:' + (n.unlocked ? '1' : '0.45') + ';">' +
+          '<div style="width:50px; height:50px; border-radius:50%; background:radial-gradient(circle, rgba(30,14,20,0.98), rgba(10,12,18,0.98)); border:2px solid ' + (n.isDefeated ? '#10b981' : (n.unlocked ? n.meta.color : '#4b5563')) + '; display:flex; align-items:center; justify-content:center; box-shadow:0 0 22px ' + (n.isDefeated ? 'rgba(16,185,129,0.55)' : (n.unlocked ? 'rgba(220,38,38,0.7)' : 'none')) + ';">' +
             n.meta.svg +
           '</div>' +
-          '<div style="margin-top:3px; background:rgba(8,10,15,0.95); border:1px solid rgba(255,255,255,0.18); padding:2px 6px; font-size:0.62rem; font-weight:800; color:' + (n.isDefeated ? '#6ee7b7' : n.meta.color) + '; white-space:nowrap;">' +
-            (n.isDefeated ? '✓ Изгнан' : n.meta.badge) +
+          '<div style="margin-top:3px; background:rgba(8,10,15,0.95); border:1px solid rgba(255,255,255,0.18); padding:2px 6px; font-size:0.62rem; font-weight:800; color:' + (n.isDefeated ? '#6ee7b7' : (n.unlocked ? n.meta.color : '#9ca3af')) + '; white-space:nowrap;">' +
+            (n.isDefeated ? '✓ Изгнан' : (n.unlocked ? n.meta.badge : '🔒 Закрыто')) +
           '</div>' +
         '</div>'
       );
     }).join('');
+
+    root.innerHTML =
+      '<div style="width:100%; max-width:960px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.35); padding:12px 16px;">' +
+          '<div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:800;">Проклятые земли грамматики</div>' +
+            '<h2 style="font-size:1.18rem; margin:2px 0 0 0;">Путь Тёмных Замков (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
+          '</div>' +
+          '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
+        '</div>' +
+        '<div style="position:relative; width:100%; height:' + mapHeight + 'px; background:radial-gradient(ellipse at 50% 25%, #1d1016 0%, #0d0f15 55%, #07080c 100%); border:1px solid rgba(220,38,38,0.45); box-shadow:inset 0 0 80px rgba(0,0,0,0.9); overflow:hidden;">' +
+          '<div style="position:absolute; left:6%; top:2%; font-size:0.82rem; font-weight:900; letter-spacing:2px; color:#fca5a5; border:1px solid rgba(220,38,38,0.65); padding:4px 10px; background:rgba(10,12,18,0.88); z-index:3;">🔥 СТАРТ</div>' +
+          '<div style="position:absolute; left:4%; bottom:2.5%; font-size:0.82rem; font-weight:900; letter-spacing:2px; color:#6ee7b7; border:1px solid rgba(16,185,129,0.65); padding:4px 10px; background:rgba(10,12,18,0.88); z-index:3;">💀 ФИНИШ</div>' +
+          '<svg viewBox="0 0 1000 ' + mapHeight + '" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;">' +
+            '<ellipse cx="210" cy="' + Math.round(mapHeight * 0.44) + '" rx="125" ry="52" fill="rgba(127,29,29,0.16)" stroke="rgba(220,38,38,0.22)" stroke-width="2"/>' +
+            '<ellipse cx="790" cy="' + Math.round(mapHeight * 0.72) + '" rx="140" ry="58" fill="rgba(15,23,42,0.55)" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>' +
+            trees +
+            '<path d="' + pathD + '" fill="none" stroke="#050608" stroke-width="22" stroke-linecap="round"/>' +
+            '<path d="' + pathD + '" fill="none" stroke="rgba(120,113,108,0.32)" stroke-width="15" stroke-linecap="round"/>' +
+            '<path d="' + pathD + '" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="10 9" stroke-linecap="round"/>' +
+          '</svg>' +
+          nodesHtml +
+        '</div>' +
+      '</div>';
+  },  openGuardianChallenge(topicId, idx) {
+    const topic = this.getTopics().find(t => t.id === topicId);
+    if (!topic) return;
+    const gMeta = this.getGuardianMeta(idx);
+    const quizItem = (topic.lessons || []).flatMap(l => l.quiz || [])[0];
+    const exItem = (topic.lessons || []).flatMap(l => (l.blocks || []).flatMap(b => b.examples || []))[0];
+
+    const old = document.getElementById('ltGuardianModal');
+    if (old) old.remove();
+
+    let taskHtml = '';
+    if (gMeta.type === 'demon' && exItem) {
+      const safeTarget = (exItem.target || '').replace(/'/g, "\\'");
+      taskHtml =
+        '<div style="font-size:0.82rem; color:#fca5a5; margin-bottom:8px;">😈 Демон требует произнести фразу по теме <strong>«' + topic.title + '»</strong>:</div>' +
+        '<div style="padding:12px; background:rgba(220,38,38,0.12); border:1px solid rgba(220,38,38,0.45); margin-bottom:10px;">' +
+          '<div style="font-size:0.75rem; color:#9ca3af;">Скажи на ' + (this.lang === 'ko' ? 'корейском' : 'английском') + ':</div>' +
+          '<div style="font-size:1.05rem; font-weight:800; color:#fff; margin:4px 0;">«' + (exItem.ru || '') + '»</div>' +
+          '<div style="font-size:0.78rem; color:#fde047;">Подсказка: ' + (exItem.target || '') + ' [' + (exItem.tr || '') + ']</div>' +
+        '</div>' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button type="button" class="lt-btn-secondary" style="flex:1; border-radius:0;" onclick="GrammarPage.speak(\'' + safeTarget + '\')">🔊 Послушать</button>' +
+          '<button type="button" class="lt-btn-primary" style="flex:1; border-radius:0;" onclick="GrammarPage.completeGuardian(\'' + topic.id + '\')">Произнёс! Пройти (+5 👻)</button>' +
+        '</div>';
+    } else if (quizItem) {
+      const promptText = gMeta.type === 'ghost'
+        ? '👻 Призрак преградил путь и спрашивает в диалоге: <strong>' + quizItem.question + '</strong>'
+        : '💀 Скелет-привратник выложил карту: <strong>' + quizItem.question + '</strong>';
+
+      const optsHtml = (quizItem.options || []).map((opt, oIdx) =>
+        '<button type="button" class="lt-glass-drop-item" style="border-radius:0; padding:10px 12px; border:1px solid rgba(255,255,255,0.16);" onclick="GrammarPage.checkGuardianOption(\'' + topic.id + '\', ' + (oIdx === quizItem.correct) + ', this)">' +
+          '<span class="lt-glass-drop-title">' + opt + '</span>' +
+        '</button>'
+      ).join('');
+
+      taskHtml =
+        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:12px; line-height:1.45;">' + promptText + '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:8px;">' + optsHtml + '</div>';
+    } else {
+      taskHtml =
+        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:12px;">Страж пропускает путника, изучившего тему «' + topic.title + '».</div>' +
+        '<button type="button" class="lt-btn-primary" style="width:100%; border-radius:0;" onclick="GrammarPage.completeGuardian(\'' + topic.id + '\')">Принять награду (+5 👻)</button>';
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'ltGuardianModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div style="width:100%; max-width:460px; background:rgba(14,16,22,0.97); border:1.5px solid ' + gMeta.color + '; padding:20px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+          '<div style="display:flex; align-items:center; gap:10px;">' +
+            gMeta.svg +
+            '<div>' +
+              '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1px; color:' + gMeta.color + '; font-weight:800;">' + gMeta.badge + '</div>' +
+              '<div style="font-size:1.05rem; font-weight:800; color:#fff;">' + gMeta.name + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" onclick="document.getElementById(\'ltGuardianModal\').remove()" style="background:none; border:none; color:#9ca3af; font-size:1.1rem; cursor:pointer;">✕</button>' +
+        '</div>' +
+        taskHtml +
+      '</div>';
+    document.body.appendChild(modal);
+  },
+
+  checkGuardianOption(topicId, isOk, btn) {
+    if (isOk) {
+      this.completeGuardian(topicId);
+    } else {
+      const card = document.querySelector('#ltGuardianModal > div');
+      if (card) {
+        card.classList.remove('lt-horror-shake');
+        void card.offsetWidth;
+        card.classList.add('lt-horror-shake');
+      }
+      if (btn) {
+        btn.style.borderColor = '#ef4444';
+        btn.style.background = 'rgba(220,38,38,0.28)';
+      }
+      if (window.WordsPage) WordsPage.showToast('💀 Страж в ярости! Неверный ответ — попробуй снова!', false);
+    }
+  },
+
+  async completeGuardian(topicId) {
+    const key = 'lt_defeated_guardians_' + this.lang;
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    const gId = 'guard_' + topicId;
+    if (!list.includes(gId)) {
+      list.push(gId);
+      localStorage.setItem(key, JSON.stringify(list));
+      if (AppState.user && window.fbDb && window.firebase) {
+        await window.fbDb.collection('users').doc(AppState.user.uid).update({
+          xp: firebase.firestore.FieldValue.increment(5)
+        }).catch(() => {});
+      }
+    }
+    const m = document.getElementById('ltGuardianModal');
+    if (m) m.remove();
+    if (window.WordsPage) WordsPage.showToast('Страж побеждён! Путь открыт (+5 душ 👻)', true);
+    const root = document.getElementById('appRoot');
+    if (root) this.renderTopics(root);
+  },
+    renderTopicLessons(root) {
+    const topic = this.getTopics().find(t => t.id === this.activeTopicId);
+    if (!topic) return this.renderTopics(root);
+
+    const lessons = topic.lessons || [];
+    const cardsHtml = lessons.map((l, i) => {
+      const isDone = this.completedLessons.includes(l.id);
+      const prevDone = i === 0 || this.completedLessons.includes(lessons[i - 1].id);
+      const clickAttr = prevDone
+        ? 'GrammarPage.openLesson(\'' + l.id + '\')'
+        : 'WordsPage && WordsPage.showToast(\'🔒 Сначала очисти предыдущий зал замка!\', false)';
+
+      return (
+        '<div onclick="' + clickAttr + '" style="background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid ' + (isDone ? 'rgba(16,185,129,0.55)' : (prevDone ? 'rgba(220,38,38,0.5)' : 'rgba(255,255,255,0.12)')) + '; padding:16px 18px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:14px; opacity:' + (prevDone ? '1' : '0.5') + ';">' +
+          '<div style="display:flex; align-items:center; gap:14px; min-width:0;">' +
+            '<div style="width:44px; height:44px; flex-shrink:0; background:' + (isDone ? 'rgba(16,185,129,0.14)' : 'rgba(220,38,38,0.14)') + '; border:1px solid ' + (isDone ? '#10b981' : '#dc2626') + '; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.95rem; color:' + (isDone ? '#6ee7b7' : '#fca5a5') + ';">' +
+              (prevDone ? ('0' + (i + 1)).slice(-2) : '🔒') +
+            '</div>' +
+            '<div style="min-width:0;">' +
+              '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1px; color:' + (isDone ? '#6ee7b7' : '#f87171') + '; font-weight:800; margin-bottom:3px;">' +
+                'ЗАЛ ЗАМКА #' + (i + 1) + ' • +15 ДУШ 👻' +
+              '</div>' +
+              '<div style="font-size:1rem; font-weight:800; color:#fff;">' + l.title + '</div>' +
+              '<div style="font-size:0.78rem; color:#9ca3af; margin-top:3px;">' + (l.summary || '') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="flex-shrink:0;">' +
+            '<span class="' + (prevDone && !isDone ? 'lt-btn-primary' : 'lt-btn-secondary') + '" style="display:inline-block; padding:7px 12px; font-size:0.76rem; border-radius:0;">' +
+              (isDone ? '✓ Очищен' : (prevDone ? 'Войти в зал →' : 'Закрыто 🔒')) +
+            '</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    root.innerHTML =
+      '<div style="width:100%; max-width:760px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; background:rgba(12,14,20,0.9); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); padding:14px 18px;">' +
+          '<div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:800;">Внутри замка</div>' +
+            '<h2 style="font-size:1.18rem; margin:2px 0 0 0;">' + topic.title + '</h2>' +
+            '<div style="font-size:0.78rem; color:#9ca3af; margin-top:2px;">' + (topic.desc || '') + '</div>' +
+          '</div>' +
+          '<button type="button" class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="GrammarPage.render(document.getElementById(\'appRoot\'), { lang: \'' + this.lang + '\' })">← На карту замков</button>' +
+        '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:10px;">' + cardsHtml + '</div>' +
+      '</div>';
+  },
 
     root.innerHTML =
       '<div style="width:100%; max-width:960px; margin:0 auto;">' +
