@@ -109,7 +109,9 @@ window.AuthUI = {
       { title: 'Рейтинг учеников', sub: 'Общая лига и прогресс душ 👻', onClick: () => Router.go('rating') },
       { title: 'Настройки', sub: 'Профиль, видимость и безопасность', onClick: () => Router.go('settings') },
       { title: 'Выйти из аккаунта', danger: true, onClick: () => { if (window.CloudAuth) CloudAuth.signOut(); } }
-    ]);
+      ]);
+  }
+};
 
 window.DailyBonusUI = {
   async show() {
