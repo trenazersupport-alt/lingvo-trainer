@@ -43,60 +43,221 @@ window.GrammarPage = {
     return window.GrammarEnData || [];
   },
 
+    getMapCoords(index) {
+    const waypoints = [
+      { x: 22, y: 8 },  { x: 35, y: 14 }, { x: 48, y: 13 }, { x: 58, y: 21 },
+      { x: 54, y: 31 }, { x: 38, y: 42 }, { x: 49, y: 54 }, { x: 64, y: 37 },
+      { x: 76, y: 33 }, { x: 89, y: 43 }, { x: 82, y: 53 }, { x: 72, y: 46 },
+      { x: 61, y: 69 }, { x: 48, y: 83 }, { x: 32, y: 71 }, { x: 21, y: 64 },
+      { x: 13, y: 74 }, { x: 10, y: 88 }
+    ];
+    if (index < waypoints.length) return waypoints[index];
+    const extra = index - waypoints.length;
+    return { x: extra % 2 === 0 ? 28 : 68, y: 92 + extra * 8 };
+  },
+
+  getBuildingSvg(idx, done) {
+    const stroke = done ? '#10b981' : '#dc2626';
+    const shapes = [
+      '<path d="M8 38 V16 L13 11 L18 16 V22 H26 V16 L31 11 L36 16 V38 Z M19 38 V28 H25 V38" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>',
+      '<path d="M10 38 V20 Q22 8 34 20 V38 Z M18 22 H26 M22 18 V27" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>',
+      '<path d="M12 38 L15 14 L22 7 L29 14 L32 38 Z M19 21 H25 V27 H19 Z" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>',
+      '<path d="M6 38 L14 18 L20 26 L26 14 L38 38 Z" fill="rgba(16,18,26,0.95)" stroke="' + stroke + '" stroke-width="2"/>'
+    ];
+    return '<svg width="44" height="44" viewBox="0 0 44 44" style="filter:drop-shadow(0 4px 10px rgba(0,0,0,0.8));">' + shapes[idx % shapes.length] + '</svg>';
+  },
+
+  getGuardianMeta(idx) {
+    const types = [
+      { type: 'ghost', name: 'Призрак Перекрёстка', badge: 'Мини-диалог', color: '#a5b4fc',
+        svg: '<svg width="38" height="42" viewBox="0 0 40 44"><path d="M8 20 C8 7, 32 7, 32 20 L34 38 L27 33 L20 38 L13 33 L6 38 Z" fill="rgba(226,232,240,0.9)" stroke="#0f1117" stroke-width="2"/><circle cx="16" cy="19" r="2.5" fill="#dc2626"/><circle cx="24" cy="19" r="2.5" fill="#dc2626"/></svg>' },
+      { type: 'skeleton', name: 'Скелет-Привратник', badge: 'Блиц-перевод', color: '#fde047',
+        svg: '<svg width="38" height="42" viewBox="0 0 40 44"><circle cx="20" cy="17" r="11" fill="#e5e7eb" stroke="#0f1117" stroke-width="2"/><rect x="15" y="25" width="10" height="8" fill="#e5e7eb" stroke="#0f1117" stroke-width="2"/><circle cx="16" cy="17" r="2.8" fill="#0f1117"/><circle cx="24" cy="17" r="2.8" fill="#0f1117"/><path d="M17 29 V33 M20 29 V33 M23 29 V33" stroke="#0f1117" stroke-width="1.5"/></svg>' },
+      { type: 'demon', name: 'Демон Пламени', badge: 'Голосовой вызов', color: '#f87171',
+        svg: '<svg width="38" height="42" viewBox="0 0 40 44"><path d="M9 14 L5 4 L14 10 Q20 8 26 10 L35 4 L31 14 Q34 24 20 38 Q6 24 9 14 Z" fill="#991b1b" stroke="#fca5a5" stroke-width="1.8"/><polygon points="14,18 18,21 13,21" fill="#fef08a"/><polygon points="26,18 22,21 27,21" fill="#fef08a"/></svg>' }
+    ];
+    return types[idx % types.length];
+  },
+
   renderTopics(root) {
     const isKo = this.lang === 'ko';
-    const all = this.getTopics().filter(t => {
-      if (!this.search) return true;
-      const q = this.search.toLowerCase();
-      return t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
-    });
+    const all = this.getTopics();
+    const defeated = JSON.parse(localStorage.getItem('lt_defeated_guardians_' + this.lang) || '[]');
 
-    const totalPages = Math.max(1, Math.ceil(all.length / this.perPage));
-    if (this.pageNum > totalPages) this.pageNum = totalPages;
-    const start = (this.pageNum - 1) * this.perPage;
-    const slice = all.slice(start, start + this.perPage);
-
-    const listHtml = slice.length ? slice.map((t, idx) => {
+    const nodes = [];
+    all.forEach((t, idx) => {
       const lessons = t.lessons || [];
       const doneCnt = lessons.filter(l => this.completedLessons.includes(l.id)).length;
-      const num = start + idx + 1;
-      return '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="GrammarPage.openTopic(\'' + t.id + '\')">' +
-        '<div style="min-width:0;">' +
-          '<div class="lt-glass-drop-title">' +
-            '<span style="color:#f87171; margin-right:6px;">#' + num + '</span>' + t.title +
-          '</div>' +
-          '<div class="lt-glass-drop-sub" style="margin-top:3px;">' + t.desc + '</div>' +
-        '</div>' +
-        '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">' +
-          '<span style="font-size:0.76rem; font-weight:700; color:' + (doneCnt === lessons.length && lessons.length > 0 ? '#6ee7b7' : '#fcd34d') + '; background:rgba(255,255,255,0.06); padding:3px 9px; border-radius:10px;">Уроков: ' + doneCnt + ' / ' + lessons.length + '</span>' +
-        '</div>' +
-      '</button>';
-    }).join('') : '<div style="padding:24px; text-align:center; color:#9ca3af; background:rgba(12,14,20,0.84); border-radius:6px;">Темы по запросу не найдены</div>';
+      const isDone = lessons.length > 0 && doneCnt >= lessons.length;
+      nodes.push({ kind: 'module', topic: t, idx, doneCnt, total: lessons.length, isDone });
 
-    const pagerHtml = totalPages > 1
-      ? '<div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-top:16px;">' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" ' + (this.pageNum <= 1 ? 'disabled' : '') + ' onclick="GrammarPage.changePage(-1)">← Назад</button>' +
-          '<span style="font-size:0.84rem; color:#d1d5db;">Страница ' + this.pageNum + ' из ' + totalPages + '</span>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" ' + (this.pageNum >= totalPages ? 'disabled' : '') + ' onclick="GrammarPage.changePage(1)">Вперёд →</button>' +
+      const gMeta = this.getGuardianMeta(idx);
+      const gId = 'guard_' + t.id;
+      nodes.push({ kind: 'guardian', id: gId, topic: t, idx, meta: gMeta, isDefeated: defeated.includes(gId) });
+    });
+
+    const mapHeight = Math.max(780, nodes.length * 68);
+    const points = nodes.map((_, i) => {
+      const c = this.getMapCoords(i);
+      return { x: c.x * 10, y: Math.round((c.y / 100) * mapHeight) };
+    });
+
+    let pathD = '';
+    points.forEach((pt, i) => {
+      if (i === 0) {
+        pathD += 'M ' + pt.x + ' ' + pt.y;
+      } else {
+        const prev = points[i - 1];
+        const cx = Math.round((prev.x + pt.x) / 2 + (i % 2 === 0 ? 45 : -45));
+        const cy = Math.round((prev.y + pt.y) / 2);
+        pathD += ' Q ' + cx + ' ' + cy + ', ' + pt.x + ' ' + pt.y;
+      }
+    });
+
+    const nodesHtml = nodes.map((n, i) => {
+      const pt = points[i];
+      const leftPct = (pt.x / 10).toFixed(1);
+      if (n.kind === 'module') {
+        return (
+          '<div onclick="GrammarPage.openTopic(\'' + n.topic.id + '\')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:175px;">' +
+            '<div style="display:inline-block; padding:4px; background:rgba(12,14,20,0.92); border:1.5px solid ' + (n.isDone ? '#10b981' : '#dc2626') + '; box-shadow:0 0 16px rgba(220,38,38,0.35);">' +
+              this.getBuildingSvg(n.idx, n.isDone) +
+            '</div>' +
+            '<div style="margin-top:4px; background:rgba(10,12,18,0.94); border:1px solid rgba(255,255,255,0.18); padding:4px 7px; font-size:0.72rem; font-weight:800; color:#fff; line-height:1.25;">' +
+              '<span style="color:#f87171;">#' + (n.idx + 1) + '</span> ' + n.topic.title +
+              '<div style="font-size:0.64rem; font-weight:600; color:' + (n.isDone ? '#6ee7b7' : '#9ca3af') + '; margin-top:2px;">Уроков: ' + n.doneCnt + ' / ' + n.total + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      return (
+        '<div onclick="GrammarPage.openGuardianChallenge(\'' + n.topic.id + '\', ' + n.idx + ')" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:5; cursor:pointer; text-align:center;">' +
+          '<div style="width:48px; height:48px; border-radius:50%; background:rgba(16,18,26,0.95); border:2px solid ' + (n.isDefeated ? '#10b981' : n.meta.color) + '; display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px ' + (n.isDefeated ? 'rgba(16,185,129,0.45)' : 'rgba(220,38,38,0.55)') + ';">' +
+            n.meta.svg +
+          '</div>' +
+          '<div style="margin-top:3px; background:rgba(10,12,18,0.92); border:1px solid rgba(255,255,255,0.15); padding:2px 6px; font-size:0.62rem; font-weight:700; color:' + (n.isDefeated ? '#6ee7b7' : n.meta.color) + '; white-space:nowrap;">' +
+            (n.isDefeated ? '✓ Пройдено' : n.meta.badge) +
+          '</div>' +
         '</div>'
-      : '';
+      );
+    }).join('');
 
     root.innerHTML =
-      '<div style="width:100%; max-width:720px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
+      '<div style="width:100%; max-width:960px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); padding:12px 16px;">' +
           '<div>' +
-            '<h2 style="font-size:1.15rem; margin:0;">Грамматика (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
-            '<div style="font-size:0.8rem; color:#9ca3af; margin-top:2px;">Пошаговые уроки с понятными схемами и мини-тестами</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700;">Карта испытаний грамматики</div>' +
+            '<h2 style="font-size:1.18rem; margin:2px 0 0 0;">Путь Тёмных Замков (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
           '</div>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
+          '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
         '</div>' +
-        '<div style="margin-bottom:12px;">' +
-          '<input type="text" class="lt-input" style="padding:8px 12px; font-size:0.85rem;" placeholder="Поиск грамматической темы..." value="' + this.search + '" oninput="GrammarPage.setSearch(this.value)">' +
+        '<div style="position:relative; width:100%; height:' + mapHeight + 'px; background:radial-gradient(circle at 50% 35%, rgba(45,14,22,0.55), rgba(10,12,18,0.96)); border:1px solid rgba(220,38,38,0.35); overflow:hidden;">' +
+          '<div style="position:absolute; left:6%; top:2%; font-size:0.85rem; font-weight:900; letter-spacing:2px; color:#fca5a5; border:1px solid rgba(220,38,38,0.5); padding:3px 10px; background:rgba(0,0,0,0.65); z-index:3;">🚩 СТАРТ</div>' +
+          '<div style="position:absolute; left:5%; bottom:2%; font-size:0.85rem; font-weight:900; letter-spacing:2px; color:#6ee7b7; border:1px solid rgba(16,185,129,0.5); padding:3px 10px; background:rgba(0,0,0,0.65); z-index:3;">🏁 ФИНИШ</div>' +
+          '<svg viewBox="0 0 1000 ' + mapHeight + '" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;">' +
+            '<path d="' + pathD + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="14" stroke-linecap="round"/>' +
+            '<path d="' + pathD + '" fill="none" stroke="#dc2626" stroke-width="4" stroke-dasharray="12 10" stroke-linecap="round"/>' +
+          '</svg>' +
+          nodesHtml +
         '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:8px;">' + listHtml + '</div>' +
-        pagerHtml +
       '</div>';
   },
+
+  openGuardianChallenge(topicId, idx) {
+    const topic = this.getTopics().find(t => t.id === topicId);
+    if (!topic) return;
+    const gMeta = this.getGuardianMeta(idx);
+    const quizItem = (topic.lessons || []).flatMap(l => l.quiz || [])[0];
+    const exItem = (topic.lessons || []).flatMap(l => (l.blocks || []).flatMap(b => b.examples || []))[0];
+
+    const old = document.getElementById('ltGuardianModal');
+    if (old) old.remove();
+
+    let taskHtml = '';
+    if (gMeta.type === 'demon' && exItem) {
+      const safeTarget = (exItem.target || '').replace(/'/g, "\\'");
+      taskHtml =
+        '<div style="font-size:0.82rem; color:#fca5a5; margin-bottom:8px;">😈 Демон требует произнести фразу по теме <strong>«' + topic.title + '»</strong>:</div>' +
+        '<div style="padding:12px; background:rgba(220,38,38,0.12); border:1px solid rgba(220,38,38,0.45); margin-bottom:10px;">' +
+          '<div style="font-size:0.75rem; color:#9ca3af;">Скажи на ' + (this.lang === 'ko' ? 'корейском' : 'английском') + ':</div>' +
+          '<div style="font-size:1.05rem; font-weight:800; color:#fff; margin:4px 0;">«' + (exItem.ru || '') + '»</div>' +
+          '<div style="font-size:0.78rem; color:#fde047;">Подсказка: ' + (exItem.target || '') + ' [' + (exItem.tr || '') + ']</div>' +
+        '</div>' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button type="button" class="lt-btn-secondary" style="flex:1; border-radius:0;" onclick="GrammarPage.speak(\'' + safeTarget + '\')">🔊 Послушать</button>' +
+          '<button type="button" class="lt-btn-primary" style="flex:1; border-radius:0;" onclick="GrammarPage.completeGuardian(\'' + topic.id + '\')">Произнёс! Пройти (+5 👻)</button>' +
+        '</div>';
+    } else if (quizItem) {
+      const promptText = gMeta.type === 'ghost'
+        ? '👻 Призрак преградил путь и спрашивает в диалоге: <strong>' + quizItem.question + '</strong>'
+        : '💀 Скелет-привратник выложил карту: <strong>' + quizItem.question + '</strong>';
+
+      const optsHtml = (quizItem.options || []).map((opt, oIdx) =>
+        '<button type="button" class="lt-glass-drop-item" style="border-radius:0; padding:10px 12px; border:1px solid rgba(255,255,255,0.16);" onclick="GrammarPage.checkGuardianOption(\'' + topic.id + '\', ' + (oIdx === quizItem.correct) + ', this)">' +
+          '<span class="lt-glass-drop-title">' + opt + '</span>' +
+        '</button>'
+      ).join('');
+
+      taskHtml =
+        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:12px; line-height:1.45;">' + promptText + '</div>' +
+        '<div style="display:flex; flex-direction:column; gap:8px;">' + optsHtml + '</div>';
+    } else {
+      taskHtml =
+        '<div style="font-size:0.84rem; color:#e5e7eb; margin-bottom:12px;">Страж пропускает путника, изучившего тему «' + topic.title + '».</div>' +
+        '<button type="button" class="lt-btn-primary" style="width:100%; border-radius:0;" onclick="GrammarPage.completeGuardian(\'' + topic.id + '\')">Принять награду (+5 👻)</button>';
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'ltGuardianModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    modal.innerHTML =
+      '<div style="width:100%; max-width:460px; background:rgba(14,16,22,0.97); border:1.5px solid ' + gMeta.color + '; padding:20px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+          '<div style="display:flex; align-items:center; gap:10px;">' +
+            gMeta.svg +
+            '<div>' +
+              '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1px; color:' + gMeta.color + '; font-weight:800;">' + gMeta.badge + '</div>' +
+              '<div style="font-size:1.05rem; font-weight:800; color:#fff;">' + gMeta.name + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" onclick="document.getElementById(\'ltGuardianModal\').remove()" style="background:none; border:none; color:#9ca3af; font-size:1.1rem; cursor:pointer;">✕</button>' +
+        '</div>' +
+        taskHtml +
+      '</div>';
+    document.body.appendChild(modal);
+  },
+
+  checkGuardianOption(topicId, isOk, btn) {
+    if (isOk) {
+      this.completeGuardian(topicId);
+    } else if (btn) {
+      btn.style.borderColor = '#ef4444';
+      btn.style.background = 'rgba(239,68,68,0.18)';
+      if (window.WordsPage) WordsPage.showToast('Страж не пропускает! Попробуй другой ответ.', false);
+    }
+  },
+
+  async completeGuardian(topicId) {
+    const key = 'lt_defeated_guardians_' + this.lang;
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    const gId = 'guard_' + topicId;
+    if (!list.includes(gId)) {
+      list.push(gId);
+      localStorage.setItem(key, JSON.stringify(list));
+      if (AppState.user && window.fbDb && window.firebase) {
+        await window.fbDb.collection('users').doc(AppState.user.uid).update({
+          xp: firebase.firestore.FieldValue.increment(5)
+        }).catch(() => {});
+      }
+    }
+    const m = document.getElementById('ltGuardianModal');
+    if (m) m.remove();
+    if (window.WordsPage) WordsPage.showToast('Страж побеждён! Путь открыт (+5 душ 👻)', true);
+    const root = document.getElementById('appRoot');
+    if (root) this.renderTopics(root);
+  },
+
 
   changePage(delta) {
     this.pageNum += delta;
