@@ -30,7 +30,7 @@ window.VoicePage = {
     if (params.cat !== undefined) this.selectedCat = params.cat;
     if (params.numSystem !== undefined) this.numSystem = params.numSystem;
 
-    document.body.classList.remove('theme-ko', 'theme-en');
+       document.body.classList.remove('theme-ko', 'theme-en');
     document.body.classList.add(this.lang === 'ko' ? 'theme-ko' : 'theme-en');
 
     await this.loadUserData();
@@ -39,8 +39,8 @@ window.VoicePage = {
       this.renderCastle(root);
     } else if (this.scene === 'vestibule' && typeof this.renderVestibule === 'function') {
       this.renderVestibule(root);
-    } else if (this.scene === 'corridor' && typeof this. === 'function') {
-      this.(root);
+    } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
+      this.renderCorridor(root);
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
       this.renderRoom(root);
     } else {
