@@ -913,7 +913,7 @@ window.VoicePage = {
     }
     this.initCorridorEngine();
   },
-  initCorridorEngine() {
+   initCorridorEngine() {
     const stage = document.getElementById('ltCorridorStage');
     const canvas = document.getElementById('ltCorridorCanvas');
     if (!stage || !canvas) return;
@@ -934,102 +934,92 @@ window.VoicePage = {
       const vx = w * 0.5, vy = h * 0.45;
       const boxW = 190, boxH = 135;
 
-      // Левая и правая стены с объёмным градиентом
       const leftWall = ctx.createLinearGradient(0, 0, vx - boxW / 2, 0);
-      leftWall.addColorStop(0, '#182026');
-      leftWall.addColorStop(0.65, '#0d1217');
-      leftWall.addColorStop(1, '#05070a');
+      leftWall.addColorStop(0, '#1a2229'); leftWall.addColorStop(0.65, '#0d1218'); leftWall.addColorStop(1, '#040609');
       ctx.fillStyle = leftWall;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
       const rightWall = ctx.createLinearGradient(w, 0, vx + boxW / 2, 0);
-      rightWall.addColorStop(0, '#182026');
-      rightWall.addColorStop(0.65, '#0d1217');
-      rightWall.addColorStop(1, '#05070a');
+      rightWall.addColorStop(0, '#1a2229'); rightWall.addColorStop(0.65, '#0d1218'); rightWall.addColorStop(1, '#040609');
       ctx.fillStyle = rightWall;
       ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
-      // Потолок с деревянными балками
+      // Вертикальные стыки обоев и трещины на стенах
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.lineWidth = 1.5;
+      [0.12, 0.25, 0.36, 0.43].forEach(p => {
+        const lx = (vx - boxW / 2) * (p / 0.45);
+        const rx = w - lx;
+        const topY = (vy - boxH / 2) * (p / 0.45);
+        const botY = h - (h - (vy + boxH / 2)) * (p / 0.45);
+        ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx, botY); ctx.moveTo(rx, topY); ctx.lineTo(rx, botY); ctx.stroke();
+      });
+
+      // Фоновые заколоченные двери в глубине коридора для плотной перспективы
+      [0.24, 0.34, 0.40].forEach(p => {
+        const t = p / 0.45;
+        const dw = 95 * (1 - t * 0.65);
+        const dh = 230 * (1 - t * 0.65);
+        const lx = (vx - boxW / 2) * t;
+        const rx = w - lx;
+        const botY = h - (h - (vy + boxH / 2)) * t;
+        ctx.fillStyle = '#080607';
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(lx, botY - dh, dw, dh); ctx.strokeRect(lx, botY - dh, dw, dh);
+        ctx.fillRect(rx - dw, botY - dh, dw, dh); ctx.strokeRect(rx - dw, botY - dh, dw, dh);
+      });
+
       const ceilG = ctx.createLinearGradient(0, 0, 0, vy - boxH / 2);
-      ceilG.addColorStop(0, '#12161f');
-      ceilG.addColorStop(1, '#05070a');
+      ceilG.addColorStop(0, '#12161f'); ceilG.addColorStop(1, '#040609');
       ctx.fillStyle = ceilG;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.closePath(); ctx.fill();
 
-      // Пол с перспективными досками
       const floorG = ctx.createLinearGradient(0, vy + boxH / 2, 0, h);
-      floorG.addColorStop(0, '#06080c');
-      floorG.addColorStop(0.5, '#11161f');
-      floorG.addColorStop(1, '#1a202c');
+      floorG.addColorStop(0, '#05070b'); floorG.addColorStop(0.5, '#11161f'); floorG.addColorStop(1, '#1b222e');
       ctx.fillStyle = floorG;
       ctx.beginPath(); ctx.moveTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-      // Перспективные доски пола и стыки стен
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
       ctx.lineWidth = 1.6;
       for (let i = -8; i <= 8; i++) {
-        ctx.beginPath();
-        ctx.moveTo(vx + i * 11, vy + boxH / 2);
-        ctx.lineTo(vx + i * 95, h);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(vx + i * 11, vy + boxH / 2); ctx.lineTo(vx + i * 95, h); ctx.stroke();
       }
       [0.12, 0.25, 0.36].forEach(p => {
         const bx1 = (vx - boxW / 2) * (p / 0.45);
-        const bx2 = w - bx1;
         const by = (vy - boxH / 2) * (p / 0.45);
-        ctx.strokeStyle = '#07090d';
-        ctx.lineWidth = 6 * (1 - p);
-        ctx.beginPath(); ctx.moveTo(bx1, by); ctx.lineTo(bx2, by); ctx.stroke();
+        ctx.strokeStyle = '#07090d'; ctx.lineWidth = 6 * (1 - p);
+        ctx.beginPath(); ctx.moveTo(bx1, by); ctx.lineTo(w - bx1, by); ctx.stroke();
       });
 
-      // Дальняя стена коридора с холодным готическим окном
-      ctx.fillStyle = '#070a0f';
-      ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      ctx.fillStyle = '#070a0f'; ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.lineWidth = 2; ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
 
-      const endWinG = ctx.createRadialGradient(vx, vy - 8, 4, vx, vy - 8, 65);
-      endWinG.addColorStop(0, 'rgba(103, 232, 249, 0.45)');
-      endWinG.addColorStop(1, 'rgba(7, 10, 15, 0)');
-      ctx.fillStyle = endWinG;
-      ctx.fillRect(vx - 60, vy - 55, 120, 100);
-      ctx.fillStyle = '#164e63';
-      ctx.fillRect(vx - 18, vy - 42, 36, 68);
-      ctx.strokeStyle = '#040609';
-      ctx.lineWidth = 2;
+      const endWinG = ctx.createRadialGradient(vx, vy - 8, 4, vx, vy - 8, 70);
+      endWinG.addColorStop(0, 'rgba(103, 232, 249, 0.48)'); endWinG.addColorStop(1, 'rgba(7, 10, 15, 0)');
+      ctx.fillStyle = endWinG; ctx.fillRect(vx - 60, vy - 55, 120, 100);
+      ctx.fillStyle = '#164e63'; ctx.fillRect(vx - 18, vy - 42, 36, 68);
+      ctx.strokeStyle = '#040609'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(vx, vy - 42); ctx.lineTo(vx, vy + 26); ctx.moveTo(vx - 18, vy - 8); ctx.lineTo(vx + 18, vy - 8); ctx.stroke();
 
-      // Призрачный силуэт в глубине коридора
-      const ghostAlpha = 0.25 + 0.2 * Math.sin(tick * 1.8);
+      const ghostAlpha = 0.28 + 0.22 * Math.sin(tick * 1.8);
       ctx.fillStyle = `rgba(203, 213, 225, ${ghostAlpha})`;
       ctx.beginPath();
       ctx.arc(vx + Math.sin(tick) * 14, vy + 18, 9, Math.PI, 0);
-      ctx.lineTo(vx + 13 + Math.sin(tick) * 14, vy + 58);
-      ctx.lineTo(vx - 13 + Math.sin(tick) * 14, vy + 58);
-      ctx.closePath();
-      ctx.fill();
+      ctx.lineTo(vx + 13 + Math.sin(tick) * 14, vy + 58); ctx.lineTo(vx - 13 + Math.sin(tick) * 14, vy + 58);
+      ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(vx - 3 + Math.sin(tick) * 14, vy + 17, 1.4, 0, Math.PI * 2);
-      ctx.arc(vx + 3 + Math.sin(tick) * 14, vy + 17, 1.4, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(vx - 3 + Math.sin(tick) * 14, vy + 17, 1.5, 0, Math.PI * 2); ctx.arc(vx + 3 + Math.sin(tick) * 14, vy + 17, 1.5, 0, Math.PI * 2); ctx.fill();
 
-      // Мигающие подвесные лампы с конусами света
       [0.11, 0.24, 0.34].forEach((prog, idx) => {
         const ly = h * prog;
         const flicker = (idx === 1 && Math.sin(tick * 14) > 0.72) ? 0.15 : (0.85 + 0.15 * Math.sin(tick * 5 + idx));
         const rad = (210 - idx * 50) * flicker;
-        ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#090b10'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(vx, ly - 32); ctx.lineTo(vx, ly); ctx.stroke();
-
         const lg = ctx.createRadialGradient(vx, ly, 4, vx, ly, rad);
-        lg.addColorStop(0, `rgba(254, 240, 138, ${0.9 * flicker})`);
-        lg.addColorStop(0.35, `rgba(245, 158, 11, ${0.26 * flicker})`);
-        lg.addColorStop(1, 'rgba(5, 7, 11, 0)');
-        ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(vx, ly, rad, 0, Math.PI * 2); ctx.fill();
+        lg.addColorStop(0, `rgba(254, 240, 138, ${0.9 * flicker})`); lg.addColorStop(0.35, `rgba(245, 158, 11, ${0.26 * flicker})`); lg.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(vx, ly, rad, 0, Math.PI * 2); ctx.fill();
       });
 
       mist.forEach(f => {
@@ -1037,10 +1027,8 @@ window.VoicePage = {
         if (f.x - f.rx > w) f.x = -f.rx;
         if (f.x + f.rx < 0) f.x = w + f.rx;
         const fg = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.rx);
-        fg.addColorStop(0, `rgba(148, 163, 184, ${f.alpha})`);
-        fg.addColorStop(1, 'rgba(5, 7, 11, 0)');
-        ctx.fillStyle = fg;
-        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
+        fg.addColorStop(0, `rgba(148, 163, 184, ${f.alpha})`); fg.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
       });
 
       this.animFrameId = requestAnimationFrame(loop);
@@ -1048,4 +1036,3 @@ window.VoicePage = {
     this.animFrameId = requestAnimationFrame(loop);
   }
 };
-
