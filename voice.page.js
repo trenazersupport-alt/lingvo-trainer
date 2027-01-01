@@ -823,7 +823,7 @@ window.VoicePage = {
     }
   },
 
-       renderCorridor(root) {
+        renderCorridor(root) {
     const groups = this.buildGroupsForCurrentMode();
     const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
     const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
@@ -849,45 +849,61 @@ window.VoicePage = {
       </div>`;
     }
 
-    const doorSpots = [
-      { left: 10.5, bottom: 7.5, scale: 1.0, skew: -21 },
-      { left: 89.5, bottom: 7.5, scale: 1.0, skew: 21 },
-      { left: 25.5, bottom: 23.0, scale: 0.72, skew: -18 },
-      { left: 74.5, bottom: 23.0, scale: 0.72, skew: 18 },
-      { left: 35.5, bottom: 33.0, scale: 0.52, skew: -15 },
-      { left: 64.5, bottom: 33.0, scale: 0.52, skew: 15 },
-      { left: 42.0, bottom: 39.5, scale: 0.38, skew: -12 },
-      { left: 58.0, bottom: 39.5, scale: 0.38, skew: 12 }
+    // Точные координаты 8 дверей в перспективе левой и правой стен (совпадают с нарисованными на Canvas)
+    const doorRects = [
+      { side: 'left',  t1: 0.14, t2: 0.34 },
+      { side: 'right', t1: 0.14, t2: 0.34 },
+      { side: 'left',  t1: 0.44, t2: 0.59 },
+      { side: 'right', t1: 0.44, t2: 0.59 },
+      { side: 'left',  t1: 0.67, t2: 0.78 },
+      { side: 'right', t1: 0.67, t2: 0.78 },
+      { side: 'left',  t1: 0.83, t2: 0.90 },
+      { side: 'right', t1: 0.83, t2: 0.90 }
     ];
 
-    const corridorDoorsHtml = groups.slice(0, doorSpots.length).map((grp, idx) => {
-      const sp = doorSpots[idx];
-      const isUnlocked = idx < unlockedLimit;
+    const corridorDoorsHtml = doorRects.map((dr, idx) => {
+      const grp = groups[idx] || null;
+      const isUnlocked = grp && idx < unlockedLimit;
       const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + idx) || 0);
-      const hasPriority = grp.some(w => this.priorityIds.has(w.id));
-      const borderCol = !isUnlocked ? '#3f3f46' : (clears >= 3 ? '#10b981' : '#dc2626');
+      const borderCol = !isUnlocked ? 'rgba(148,163,184,0.35)' : (clears >= 3 ? '#10b981' : '#dc2626');
 
-      return `<div onclick="VoicePage.openCorridorDoor(${idx}, ${isUnlocked})"
-        onmouseenter="if(${isUnlocked}) this.style.filter='brightness(1.28)';"
-        onmouseleave="this.style.filter='brightness(1)';"
-        style="position:absolute; left:${sp.left}%; bottom:${sp.bottom}%; transform:translateX(-50%) scale(${sp.scale}) skewY(${sp.skew}deg); transform-origin:bottom center; width:154px; height:430px; background:linear-gradient(180deg, #2b1815 0%, #170d0b 55%, #090504 100%); border:4px solid #1c120e; outline:2px solid ${borderCol}; box-shadow:0 20px 45px rgba(0,0,0,0.96), 0 0 ${isUnlocked ? '34px' : '0px'} ${borderCol}88, inset 0 0 28px rgba(0,0,0,0.92); cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; justify-content:space-between; padding:14px 11px; text-align:center; transition:filter 0.22s ease;">
-        ${!isUnlocked ? '<div style="position:absolute; inset:0; background:repeating-linear-gradient(24deg, rgba(4,6,10,0.85), rgba(4,6,10,0.85) 16px, rgba(82,82,91,0.32) 17px, rgba(82,82,91,0.32) 21px); display:flex; align-items:center; justify-content:center; font-size:2.1rem; z-index:4;">🔒</div>' : ''}
-        <div style="background:rgba(10,12,18,0.94); border:1px solid ${borderCol}; padding:8px 6px; box-shadow:0 4px 12px rgba(0,0,0,0.85);">
-          <div style="font-size:0.95rem; font-weight:900; color:#fff; letter-spacing:0.8px;">ДВЕРЬ №${idx + 1}</div>
-          <div style="font-size:0.72rem; color:#fca5a5; margin-top:2px;">${grp.length} слов · ${Math.min(3, clears)}/3</div>
-        </div>
-        <div style="flex:1; margin:12px 4px; border:2px solid rgba(120,53,15,0.55); background:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.6)); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:12px 6px;">
-          <div style="width:100%; height:42%; border:1px solid rgba(146,64,14,0.4); background:rgba(12,8,6,0.5); display:flex; align-items:center; justify-content:center;">
-            <span style="font-size:0.72rem; color:${hasPriority ? '#f87171' : '#e2e8f0'}; font-weight:700;">${hasPriority ? '⚠ Сложные слова' : (clears >= 3 ? '✦ Запечатано' : 'От простого к сложному')}</span>
+      // Расчёт точных процентов перспективы коридора (vx=50%, vy=46%, boxW~14%, boxH~22%)
+      const xL = 43;
+      const yT = 35;
+      const yB = 57;
+      const getPts = (t) => {
+        const x = dr.side === 'left' ? xL * t : 100 - xL * t;
+        const topWall = yT * t;
+        const botWall = 100 - (100 - yB) * t;
+        const wallH = botWall - topWall;
+        return { x, top: botWall - wallH * 0.80, bot: botWall };
+      };
+      const p1 = getPts(dr.t1);
+      const p2 = getPts(dr.t2);
+      const leftPct = Math.min(p1.x, p2.x);
+      const widthPct = Math.abs(p2.x - p1.x);
+      const topPct = Math.min(p1.top, p2.top);
+      const heightPct = Math.max(p1.bot, p2.bot) - topPct;
+
+      // Ровный трапециевидный клип с вертикальными косяками, точно повторяющий перспективу стены
+      const clipPoly = dr.side === 'left'
+        ? `polygon(0% 0%, 100% ${((p2.top - topPct) / heightPct * 100).toFixed(1)}%, 100% ${((p2.bot - topPct) / heightPct * 100).toFixed(1)}%, 0% 100%)`
+        : `polygon(0% ${((p2.top - topPct) / heightPct * 100).toFixed(1)}%, 100% 0%, 100% 100%, 0% ${((p2.bot - topPct) / heightPct * 100).toFixed(1)}%)`;
+
+      const fontScale = Math.max(0.55, 1 - idx * 0.08);
+
+      return `<div onclick="VoicePage.openCorridorDoor(${idx}, ${Boolean(isUnlocked)})"
+        onmouseenter="this.querySelector('.lt-door-lock-badge').style.opacity='1';"
+        onmouseleave="this.querySelector('.lt-door-lock-badge').style.opacity='${isUnlocked ? '1' : '0.45'}';"
+        style="position:absolute; left:${leftPct.toFixed(2)}%; top:${topPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%; height:${heightPct.toFixed(2)}%; clip-path:${clipPoly}; background:${isUnlocked ? 'linear-gradient(180deg, rgba(220,38,38,0.22), rgba(10,12,18,0.65))' : 'rgba(4,6,10,0.48)'}; cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px; transition:background 0.2s ease;">
+        <div class="lt-door-lock-badge" style="opacity:${isUnlocked ? '1' : '0.45'}; transition:opacity 0.2s ease; background:rgba(10,12,18,0.92); border:1px solid ${borderCol}; padding:${Math.round(6 * fontScale)}px ${Math.round(8 * fontScale)}px; box-shadow:0 0 18px ${isUnlocked ? 'rgba(220,38,38,0.55)' : 'rgba(0,0,0,0.85)'};">
+          <div style="font-size:${(0.86 * fontScale).toFixed(2)}rem; font-weight:900; color:#fff;">
+            ${isUnlocked ? `ДВЕРЬ №${idx + 1}` : `🔒 №${idx + 1}`}
           </div>
-          <div style="width:100%; height:48%; border:1px solid rgba(146,64,14,0.4); background:rgba(12,8,6,0.65); display:flex; align-items:center; justify-content:flex-end; padding-right:8px;">
-            <div style="width:12px; height:12px; border-radius:50%; background:radial-gradient(circle, #fef08a, #b45309); box-shadow:0 0 12px #f59e0b;"></div>
+          <div style="font-size:${(0.66 * fontScale).toFixed(2)}rem; color:${isUnlocked ? '#fde047' : '#94a3b8'}; margin-top:2px; font-weight:700;">
+            ${isUnlocked ? `${grp.length} слов · ${Math.min(3, clears)}/3` : 'ЗАПЕРТО'}
           </div>
         </div>
-        <div style="font-size:0.74rem; font-weight:800; color:${isUnlocked ? '#fde047' : '#71717a'}; background:rgba(0,0,0,0.86); padding:7px 0; border-top:1px solid ${borderCol}; letter-spacing:0.8px;">
-          ${isUnlocked ? 'ВОЙТИ В КОМНАТУ' : 'ЗАПЕРТО'}
-        </div>
-        ${isUnlocked ? `<div style="position:absolute; left:0; right:0; bottom:-9px; height:9px; background:${borderCol}; filter:blur(5px); opacity:0.95;"></div>` : ''}
       </div>`;
     }).join('');
 
@@ -1038,8 +1054,8 @@ window.VoicePage = {
       c.closePath(); c.fill();
     };
 
-    // Рисуем высокие двери вдоль обеих стен уходящими в глубину!
-    [[0.46, 0.60], [0.68, 0.78], [0.83, 0.90], [0.93, 0.97]].forEach(([t1, t2]) => {
+        // Рисуем высокие двери вдоль обеих стен уходящими в глубину!
+    [[0.14, 0.34], [0.44, 0.59], [0.67, 0.78], [0.83, 0.90]].forEach(([t1, t2]) => {
       drawPerspectiveDoor('left', t1, t2);
       drawPerspectiveDoor('right', t1, t2);
     });
