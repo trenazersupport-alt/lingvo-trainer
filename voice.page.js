@@ -40,7 +40,7 @@ window.VoicePage = {
     } else if (this.scene === 'vestibule' && typeof this.renderVestibule === 'function') {
       this.renderVestibule(root);
     } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
-      this.renderCorridor(root);
+      this.;
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
       this.renderRoom(root);
     } else {
@@ -823,7 +823,7 @@ window.VoicePage = {
     }
   },
 
-    renderCorridor(root) {
+      renderCorridor(root) {
     const groups = this.buildGroupsForCurrentMode();
     const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
     const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
@@ -850,14 +850,14 @@ window.VoicePage = {
     }
 
     const doorSpots = [
-      { left: 13, bottom: 8, scale: 1.08, skew: 14 },
-      { left: 87, bottom: 8, scale: 1.08, skew: -14 },
-      { left: 26, bottom: 23, scale: 0.76, skew: 12 },
-      { left: 74, bottom: 23, scale: 0.76, skew: -12 },
-      { left: 36, bottom: 33, scale: 0.56, skew: 10 },
-      { left: 64, bottom: 33, scale: 0.56, skew: -10 },
-      { left: 43, bottom: 40, scale: 0.42, skew: 8 },
-      { left: 57, bottom: 40, scale: 0.42, skew: -8 }
+      { left: 10, bottom: 11.5, scale: 1.12, skew: -21 },
+      { left: 90, bottom: 11.5, scale: 1.12, skew: 21 },
+      { left: 25, bottom: 25.5, scale: 0.78, skew: -18 },
+      { left: 75, bottom: 25.5, scale: 0.78, skew: 18 },
+      { left: 35, bottom: 34.5, scale: 0.56, skew: -15 },
+      { left: 65, bottom: 34.5, scale: 0.56, skew: 15 },
+      { left: 42, bottom: 40.5, scale: 0.42, skew: -12 },
+      { left: 58, bottom: 40.5, scale: 0.42, skew: 12 }
     ];
 
     const corridorDoorsHtml = groups.slice(0, doorSpots.length).map((grp, idx) => {
@@ -870,21 +870,21 @@ window.VoicePage = {
       return `<div onclick="VoicePage.openCorridorDoor(${idx}, ${isUnlocked})"
         onmouseenter="if(${isUnlocked}) this.style.filter='brightness(1.25)';"
         onmouseleave="this.style.filter='brightness(1)';"
-        style="position:absolute; left:${sp.left}%; bottom:${sp.bottom}%; transform:translateX(-50%) scale(${sp.scale}) skewY(${sp.skew}deg); transform-origin:bottom center; width:132px; height:268px; background:linear-gradient(180deg, #241714 0%, #140c0b 60%, #080505 100%); border:3px solid ${borderCol}; box-shadow:0 16px 35px rgba(0,0,0,0.95), 0 0 ${isUnlocked ? '28px' : '0px'} ${borderCol}88, inset 0 0 20px rgba(0,0,0,0.85); cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; justify-content:space-between; padding:10px 8px; text-align:center; transition:filter 0.2s ease;">
-        ${!isUnlocked ? '<div style="position:absolute; inset:0; background:repeating-linear-gradient(25deg, rgba(4,6,10,0.82), rgba(4,6,10,0.82) 14px, rgba(71,85,105,0.28) 15px, rgba(71,85,105,0.28) 18px); display:flex; align-items:center; justify-content:center; font-size:1.7rem; z-index:4;">🔒</div>' : ''}
-        <div style="background:rgba(10,12,18,0.92); border:1px solid ${borderCol}; padding:6px 4px;">
+        style="position:absolute; left:${sp.left}%; bottom:${sp.bottom}%; transform:translateX(-50%) scale(${sp.scale}) skewY(${sp.skew}deg); transform-origin:bottom center; width:126px; height:282px; background:linear-gradient(180deg, #241614 0%, #120b0a 60%, #070404 100%); border:3px solid ${borderCol}; box-shadow:0 16px 35px rgba(0,0,0,0.95), 0 0 ${isUnlocked ? '28px' : '0px'} ${borderCol}88, inset 0 0 22px rgba(0,0,0,0.9); cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; justify-content:space-between; padding:10px 8px; text-align:center; transition:filter 0.2s ease;">
+        ${!isUnlocked ? '<div style="position:absolute; inset:0; background:repeating-linear-gradient(25deg, rgba(4,6,10,0.84), rgba(4,6,10,0.84) 14px, rgba(71,85,105,0.28) 15px, rgba(71,85,105,0.28) 18px); display:flex; align-items:center; justify-content:center; font-size:1.7rem; z-index:4;">🔒</div>' : ''}
+        <div style="background:rgba(10,12,18,0.94); border:1px solid ${borderCol}; padding:6px 4px;">
           <div style="font-size:0.82rem; font-weight:900; color:#fff; letter-spacing:0.6px;">ДВЕРЬ №${idx + 1}</div>
           <div style="font-size:0.66rem; color:#fca5a5; margin-top:2px;">${grp.length} слов · ${Math.min(3, clears)}/3</div>
         </div>
-        <div style="flex:1; margin:8px 4px; border:1px solid rgba(146,64,14,0.4); background:rgba(0,0,0,0.35); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px;">
+        <div style="flex:1; margin:8px 4px; border:1px solid rgba(146,64,14,0.45); background:rgba(0,0,0,0.4); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px;">
           <div style="font-size:0.66rem; color:${hasPriority ? '#f87171' : '#cbd5e1'}; font-weight:700;">
             ${hasPriority ? '⚠ Сложные слова' : (clears >= 3 ? '✦ Запечатано' : 'От простого к сложному')}
           </div>
         </div>
-        <div style="font-size:0.66rem; font-weight:800; color:${isUnlocked ? '#fde047' : '#64748b'}; background:rgba(0,0,0,0.78); padding:5px 0; border-top:1px solid ${borderCol};">
+        <div style="font-size:0.66rem; font-weight:800; color:${isUnlocked ? '#fde047' : '#64748b'}; background:rgba(0,0,0,0.82); padding:5px 0; border-top:1px solid ${borderCol};">
           ${isUnlocked ? 'ВОЙТИ В КОМНАТУ' : 'ЗАПЕРТО'}
         </div>
-        ${isUnlocked ? `<div style="position:absolute; left:4px; right:4px; bottom:-6px; height:6px; background:${borderCol}; filter:blur(4px); opacity:0.85;"></div>` : ''}
+        ${isUnlocked ? `<div style="position:absolute; left:2px; right:2px; bottom:-7px; height:7px; background:${borderCol}; filter:blur(4px); opacity:0.9;"></div>` : ''}
       </div>`;
     }).join('');
 
@@ -913,7 +913,7 @@ window.VoicePage = {
     }
     this.initCorridorEngine();
   },
-   initCorridorEngine() {
+  initCorridorEngine() {
     const stage = document.getElementById('ltCorridorStage');
     const canvas = document.getElementById('ltCorridorCanvas');
     if (!stage || !canvas) return;
@@ -921,9 +921,9 @@ window.VoicePage = {
     const w = (canvas.width = stage.clientWidth);
     const h = (canvas.height = stage.clientHeight);
 
-    const mist = Array.from({ length: 14 }, (_, i) => ({
-      x: (w / 7) * i, y: h * (0.64 + (i % 4) * 0.08),
-      rx: 170 + Math.random() * 140, ry: 22 + Math.random() * 16,
+    const mist = Array.from({ length: 16 }, (_, i) => ({
+      x: (w / 8) * i, y: h * (0.62 + (i % 4) * 0.08),
+      rx: 175 + Math.random() * 145, ry: 22 + Math.random() * 16,
       speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.09 + Math.random() * 0.08
     }));
 
@@ -935,81 +935,105 @@ window.VoicePage = {
       const boxW = 190, boxH = 135;
 
       const leftWall = ctx.createLinearGradient(0, 0, vx - boxW / 2, 0);
-      leftWall.addColorStop(0, '#1a2229'); leftWall.addColorStop(0.65, '#0d1218'); leftWall.addColorStop(1, '#040609');
+      leftWall.addColorStop(0, '#1d252d'); leftWall.addColorStop(0.6, '#0e1319'); leftWall.addColorStop(1, '#040609');
       ctx.fillStyle = leftWall;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
       const rightWall = ctx.createLinearGradient(w, 0, vx + boxW / 2, 0);
-      rightWall.addColorStop(0, '#1a2229'); rightWall.addColorStop(0.65, '#0d1218'); rightWall.addColorStop(1, '#040609');
+      rightWall.addColorStop(0, '#1d252d'); rightWall.addColorStop(0.6, '#0e1319'); rightWall.addColorStop(1, '#040609');
       ctx.fillStyle = rightWall;
       ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
-      // Вертикальные стыки обоев и трещины на стенах
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
-      ctx.lineWidth = 1.5;
-      [0.12, 0.25, 0.36, 0.43].forEach(p => {
-        const lx = (vx - boxW / 2) * (p / 0.45);
+      // Полосы старых обоев, трещины и подтёки на стенах
+      [0.08, 0.16, 0.24, 0.32, 0.39].forEach((p, idx) => {
+        const t = p / 0.45;
+        const lx = (vx - boxW / 2) * t;
         const rx = w - lx;
-        const topY = (vy - boxH / 2) * (p / 0.45);
-        const botY = h - (h - (vy + boxH / 2)) * (p / 0.45);
+        const topY = (vy - boxH / 2) * t;
+        const botY = h - (h - (vy + boxH / 2)) * t;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx, botY); ctx.moveTo(rx, topY); ctx.lineTo(rx, botY); ctx.stroke();
+
+        if (idx % 2 === 0) {
+          ctx.fillStyle = 'rgba(5, 7, 10, 0.55)';
+          ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx + 14 * (1 - t * 0.6), topY + 25); ctx.lineTo(lx, topY + 75 * (1 - t * 0.5)); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(rx, topY); ctx.lineTo(rx - 14 * (1 - t * 0.6), topY + 25); ctx.lineTo(rx, topY + 75 * (1 - t * 0.5)); ctx.closePath(); ctx.fill();
+        }
       });
 
-      // Фоновые заколоченные двери в глубине коридора для плотной перспективы
-      [0.24, 0.34, 0.40].forEach(p => {
+      // Фоновые заколоченные двери вдоль коридора
+      [0.25, 0.34, 0.40].forEach(p => {
         const t = p / 0.45;
-        const dw = 95 * (1 - t * 0.65);
-        const dh = 230 * (1 - t * 0.65);
+        const dw = 92 * (1 - t * 0.65);
+        const dh = 235 * (1 - t * 0.65);
         const lx = (vx - boxW / 2) * t;
         const rx = w - lx;
         const botY = h - (h - (vy + boxH / 2)) * t;
         ctx.fillStyle = '#080607';
-        ctx.strokeStyle = 'rgba(71, 85, 105, 0.28)';
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.32)';
         ctx.lineWidth = 1.5;
         ctx.fillRect(lx, botY - dh, dw, dh); ctx.strokeRect(lx, botY - dh, dw, dh);
         ctx.fillRect(rx - dw, botY - dh, dw, dh); ctx.strokeRect(rx - dw, botY - dh, dw, dh);
       });
 
       const ceilG = ctx.createLinearGradient(0, 0, 0, vy - boxH / 2);
-      ceilG.addColorStop(0, '#12161f'); ceilG.addColorStop(1, '#040609');
+      ceilG.addColorStop(0, '#141923'); ceilG.addColorStop(1, '#040609');
       ctx.fillStyle = ceilG;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.closePath(); ctx.fill();
 
       const floorG = ctx.createLinearGradient(0, vy + boxH / 2, 0, h);
-      floorG.addColorStop(0, '#05070b'); floorG.addColorStop(0.5, '#11161f'); floorG.addColorStop(1, '#1b222e');
+      floorG.addColorStop(0, '#05070b'); floorG.addColorStop(0.5, '#121822'); floorG.addColorStop(1, '#1e2634');
       ctx.fillStyle = floorG;
       ctx.beginPath(); ctx.moveTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+      // Доски пола + горизонтальные стыки
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
       ctx.lineWidth = 1.6;
-      for (let i = -8; i <= 8; i++) {
-        ctx.beginPath(); ctx.moveTo(vx + i * 11, vy + boxH / 2); ctx.lineTo(vx + i * 95, h); ctx.stroke();
+      for (let i = -9; i <= 9; i++) {
+        ctx.beginPath(); ctx.moveTo(vx + i * 10, vy + boxH / 2); ctx.lineTo(vx + i * 95, h); ctx.stroke();
       }
+      [0.54, 0.65, 0.78, 0.91].forEach(fy => {
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(0, h * fy); ctx.lineTo(w, h * fy); ctx.stroke();
+      });
+
       [0.12, 0.25, 0.36].forEach(p => {
         const bx1 = (vx - boxW / 2) * (p / 0.45);
         const by = (vy - boxH / 2) * (p / 0.45);
-        ctx.strokeStyle = '#07090d'; ctx.lineWidth = 6 * (1 - p);
+        ctx.strokeStyle = '#07090d'; ctx.lineWidth = 7 * (1 - p);
         ctx.beginPath(); ctx.moveTo(bx1, by); ctx.lineTo(w - bx1, by); ctx.stroke();
       });
 
-      ctx.fillStyle = '#070a0f'; ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.lineWidth = 2; ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      // Паутина в верхних углах коридора
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.14)';
+      ctx.lineWidth = 1;
+      for (let r = 25; r <= 125; r += 25) {
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(w, 0, r, Math.PI / 2, Math.PI); ctx.stroke();
+      }
 
-      const endWinG = ctx.createRadialGradient(vx, vy - 8, 4, vx, vy - 8, 70);
-      endWinG.addColorStop(0, 'rgba(103, 232, 249, 0.48)'); endWinG.addColorStop(1, 'rgba(7, 10, 15, 0)');
-      ctx.fillStyle = endWinG; ctx.fillRect(vx - 60, vy - 55, 120, 100);
+      // Дальняя стена и окно с призраком + его отражение на мокром полу
+      ctx.fillStyle = '#070a0f'; ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)'; ctx.lineWidth = 2; ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+
+      const endWinG = ctx.createRadialGradient(vx, vy - 8, 4, vx, vy - 8, 75);
+      endWinG.addColorStop(0, 'rgba(103, 232, 249, 0.5)'); endWinG.addColorStop(1, 'rgba(7, 10, 15, 0)');
+      ctx.fillStyle = endWinG; ctx.fillRect(vx - 65, vy - 55, 130, 105);
       ctx.fillStyle = '#164e63'; ctx.fillRect(vx - 18, vy - 42, 36, 68);
       ctx.strokeStyle = '#040609'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(vx, vy - 42); ctx.lineTo(vx, vy + 26); ctx.moveTo(vx - 18, vy - 8); ctx.lineTo(vx + 18, vy - 8); ctx.stroke();
 
-      const ghostAlpha = 0.28 + 0.22 * Math.sin(tick * 1.8);
+      const gx = vx + Math.sin(tick) * 14;
+      const ghostAlpha = 0.3 + 0.22 * Math.sin(tick * 1.8);
       ctx.fillStyle = `rgba(203, 213, 225, ${ghostAlpha})`;
-      ctx.beginPath();
-      ctx.arc(vx + Math.sin(tick) * 14, vy + 18, 9, Math.PI, 0);
-      ctx.lineTo(vx + 13 + Math.sin(tick) * 14, vy + 58); ctx.lineTo(vx - 13 + Math.sin(tick) * 14, vy + 58);
-      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx, vy + 18, 9, Math.PI, 0); ctx.lineTo(gx + 13, vy + 58); ctx.lineTo(gx - 13, vy + 58); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(203, 213, 225, ${ghostAlpha * 0.32})`;
+      ctx.beginPath(); ctx.moveTo(gx - 12, vy + 72); ctx.lineTo(gx + 12, vy + 72); ctx.lineTo(gx + 18, vy + 118); ctx.lineTo(gx - 18, vy + 118); ctx.closePath(); ctx.fill();
+
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(vx - 3 + Math.sin(tick) * 14, vy + 17, 1.5, 0, Math.PI * 2); ctx.arc(vx + 3 + Math.sin(tick) * 14, vy + 17, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx - 3, vy + 17, 1.5, 0, Math.PI * 2); ctx.arc(gx + 3, vy + 17, 1.5, 0, Math.PI * 2); ctx.fill();
 
       [0.11, 0.24, 0.34].forEach((prog, idx) => {
         const ly = h * prog;
