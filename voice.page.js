@@ -1099,7 +1099,7 @@ window.VoicePage = {
 
     return off;
   },
-  initCorridorEngine() {
+    initCorridorEngine() {
     const stage = document.getElementById('ltCorridorStage');
     const canvas = document.getElementById('ltCorridorCanvas');
     if (!stage || !canvas) return;
@@ -1108,9 +1108,9 @@ window.VoicePage = {
     const h = (canvas.height = stage.clientHeight);
     const backdrop = this.buildCorridorBackdrop(w, h);
 
-    const mist = Array.from({ length: 16 }, (_, i) => ({
-      x: (w / 8) * i, y: h * (0.64 + (i % 4) * 0.08),
-      rx: 180 + Math.random() * 145, ry: 22 + Math.random() * 16,
+    const mist = Array.from({ length: 14 }, (_, i) => ({
+      x: (w / 7) * i, y: h * (0.64 + (i % 4) * 0.08),
+      rx: 180 + Math.random() * 140, ry: 22 + Math.random() * 16,
       speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.09 + Math.random() * 0.08
     }));
 
@@ -1125,7 +1125,6 @@ window.VoicePage = {
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(backdrop, 0, 0);
 
-      // Готическая арка с лунным светом в тупике коридора
       ctx.fillStyle = '#05070b';
       ctx.fillRect(xL, yT, boxW, boxH);
       const archG = ctx.createRadialGradient(vx, vy - 6, 8, vx, vy - 6, 95);
@@ -1135,26 +1134,13 @@ window.VoicePage = {
       ctx.fillStyle = archG;
       ctx.fillRect(xL + 8, yT + 6, boxW - 16, boxH - 12);
 
-      ctx.fillStyle = '#155e75';
-      ctx.beginPath();
-      ctx.moveTo(vx - 30, yB - 14); ctx.lineTo(vx - 30, vy - 28);
-      ctx.quadraticCurveTo(vx - 30, yT + 14, vx, yT + 10);
-      ctx.quadraticCurveTo(vx + 30, yT + 14, vx + 30, vy - 28);
-      ctx.lineTo(vx + 30, yB - 14); ctx.closePath(); ctx.fill();
-
-      // Призрак в конце коридора + зеркальное отражение на мокром паркете
       const gx = vx + Math.sin(tick * 0.9) * 12;
       const gAlpha = 0.38 + 0.22 * Math.sin(tick * 1.8);
       ctx.fillStyle = `rgba(226, 232, 240, ${gAlpha})`;
       ctx.beginPath(); ctx.arc(gx, vy + 6, 11, Math.PI, 0); ctx.lineTo(gx + 18, yB - 10); ctx.lineTo(gx - 18, yB - 10); ctx.closePath(); ctx.fill();
-
-      ctx.fillStyle = `rgba(186, 230, 253, ${gAlpha * 0.35})`;
-      ctx.beginPath(); ctx.moveTo(gx - 16, yB + 8); ctx.lineTo(gx + 16, yB + 8); ctx.lineTo(gx + 24, yB + 74); ctx.lineTo(gx - 24, yB + 74); ctx.closePath(); ctx.fill();
-
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.arc(gx - 4, vy + 5, 1.6, 0, Math.PI * 2); ctx.arc(gx + 4, vy + 5, 1.6, 0, Math.PI * 2); ctx.fill();
 
-      // Мигающие кованые бра на стенах
       [0.36, 0.64, 0.81, 0.91].forEach((t, idx) => {
         const lx = xL * t + 10 * (1 - t * 0.5);
         const rx = w - lx;
@@ -1168,8 +1154,6 @@ window.VoicePage = {
           bg.addColorStop(1, 'rgba(20, 8, 10, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath(); ctx.arc(bx, lampY, rad, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(bx - 2, lampY - 5, 4, 9);
         });
       });
 
@@ -1182,9 +1166,11 @@ window.VoicePage = {
         fg.addColorStop(1, 'rgba(5, 7, 11, 0)');
         ctx.fillStyle = fg;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
-          });
+      });
+
       this.animFrameId = requestAnimationFrame(loop);
     };
+    this.animFrameId = requestAnimationFrame(loop);
   },
 
   renderRoom(root) {
