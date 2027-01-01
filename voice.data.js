@@ -91,43 +91,53 @@ window.VoiceDataBase = {
     ]
   },
 
-   numbers: (() => {
+     numbers: (() => {
     const koNativeUnits = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
+    const koNativeUnitsTr = ['', 'хана', 'туль', 'сет', 'нет', 'тасот', 'ёсот', 'ильгоп', 'ёдоль', 'ахоп'];
     const koNativeTens = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+    const koNativeTensTr = ['', 'ёль', 'сымуль', 'сорын', 'махын', 'щвин', 'есун', 'ирхын', 'ёдын', 'ахын'];
     const koNative = [];
     for (let n = 1; n <= 100; n++) {
-      let w = '';
-      if (n === 100) w = '온';
-      else w = koNativeTens[Math.floor(n / 10)] + koNativeUnits[n % 10];
-      koNative.push({ id: 'v_kon_' + n, word: w, mean: 'Число ' + n + ' (корейское)' });
+      let w = '', tr = '';
+      if (n === 100) { w = '온'; tr = 'он'; }
+      else {
+        const t = Math.floor(n / 10), u = n % 10;
+        w = koNativeTens[t] + koNativeUnits[u];
+        tr = [koNativeTensTr[t], koNativeUnitsTr[u]].filter(Boolean).join(' ');
+      }
+      koNative.push({ id: 'v_kon_' + n, word: w, tr, mean: 'Число ' + n + ' (корейское)' });
     }
 
     const koSinoUnits = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+    const koSinoUnitsTr = ['', 'иль', 'и', 'сам', 'са', 'о', 'юк', 'чхиль', 'пхаль', 'ку'];
     const koSino = [];
     for (let n = 1; n <= 100; n++) {
-      let w = '';
-      if (n === 100) w = '백';
+      let w = '', tr = '';
+      if (n === 100) { w = '백'; tr = 'пэк'; }
       else {
-        const t = Math.floor(n / 10);
-        const u = n % 10;
+        const t = Math.floor(n / 10), u = n % 10;
         w = (t > 0 ? (t === 1 ? '십' : koSinoUnits[t] + '십') : '') + koSinoUnits[u];
+        const tenTr = t > 0 ? (t === 1 ? 'щип' : koSinoUnitsTr[t] + '-щип') : '';
+        tr = [tenTr, koSinoUnitsTr[u]].filter(Boolean).join(' ');
       }
-      koSino.push({ id: 'v_kos_' + n, word: w, mean: 'Число ' + n + ' (китайское)' });
+      koSino.push({ id: 'v_kos_' + n, word: w, tr, mean: 'Число ' + n + ' (китайское)' });
     }
 
     const en1to19 = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const en1to19Tr = ['', 'уан', 'ту', 'сри', 'фо', 'файв', 'сикс', 'сэвэн', 'эйт', 'найн', 'тэн', 'илэвэн', 'туэлв', 'сётин', 'фотин', 'фифтин', 'сикстин', 'сэвэнтин', 'эйтин', 'найнтин'];
     const enTens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const enTensTr = ['', '', 'туэнти', 'сёти', 'фоти', 'фифти', 'сиксти', 'сэвэнти', 'эйти', 'найнти'];
     const enNums = [];
     for (let n = 1; n <= 100; n++) {
-      let w = '';
-      if (n === 100) w = 'One hundred';
-      else if (n < 20) w = en1to19[n];
+      let w = '', tr = '';
+      if (n === 100) { w = 'One hundred'; tr = 'уан хандрэд'; }
+      else if (n < 20) { w = en1to19[n]; tr = en1to19Tr[n]; }
       else {
-        const t = Math.floor(n / 10);
-        const u = n % 10;
+        const t = Math.floor(n / 10), u = n % 10;
         w = enTens[t] + (u > 0 ? '-' + en1to19[u].toLowerCase() : '');
+        tr = enTensTr[t] + (u > 0 ? ' ' + en1to19Tr[u] : '');
       }
-      enNums.push({ id: 'v_enn_' + n, word: w, mean: 'Число ' + n });
+      enNums.push({ id: 'v_enn_' + n, word: w, tr, mean: 'Число ' + n });
     }
 
     return { koNative, koSino, en: enNums };
