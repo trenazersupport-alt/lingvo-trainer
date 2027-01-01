@@ -410,7 +410,6 @@ window.VoicePage = {
     };
     this.animFrameId = requestAnimationFrame(loop);
   }
-};
   ,
   selectMode(modeId) {
     this.mode = modeId;
