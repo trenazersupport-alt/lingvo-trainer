@@ -846,6 +846,11 @@ window.VoicePage = {
       }));
     }
 
+        if (this.mode === 'numbers') {
+      const res = [];
+      for (let i = 0; i < pool.length; i += 10) res.push(pool.slice(i, i + 10));
+      return res;
+    }
     return this.chunkBy11(pool);
   },
 
