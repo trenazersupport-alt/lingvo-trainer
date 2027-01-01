@@ -433,4 +433,170 @@ window.HanjaPage = {
     };
     this.animFrameId = requestAnimationFrame(loop);
   },
+  openLantern(rootId, isUnlocked) {
+    if (!isUnlocked) {
+      if (window.WordsPage) WordsPage.showToast('🔒 Сначала распредели все слова предыдущего фонаря!', false);
+      return;
+    }
+    this.activeLanternId = rootId;
+    this.activeWordIdx = 0;
+    const r = document.getElementById('appRoot');
+    if (r) this.render(r);
+  },
+
+  closeLantern() {
+    this.activeLanternId = null;
+    const r = document.getElementById('appRoot');
+    if (r) this.render(r);
+  },
+
+  selectWordIdx(i) {
+    this.activeWordIdx = i;
+    const r = document.getElementById('appRoot');
+    if (r) this.render(r);
+  },
+
+  markWordHandled(rootObj, wordObj) {
+    this.processedWords.add(rootObj.id + ':' + wordObj.word);
+    localStorage.setItem('lt_hanja_done_words', JSON.stringify([...this.processedWords]));
+
+    const words = rootObj.words || [];
+    const nextIdx = words.findIndex(item => !this.processedWords.has(rootObj.id + ':' + item.word));
+    if (nextIdx >= 0) {
+      this.activeWordIdx = nextIdx;
+    } else {
+      this.sealedRoots.add(rootObj.id);
+      localStorage.setItem('lt_sealed_hanja', JSON.stringify([...this.sealedRoots]));
+      this.activeLanternId = null;
+      if (window.WordsPage) WordsPage.showToast('✦ Фонарь «' + rootObj.hanja + '» очищен! Открыт следующий фонарь!', true);
+    }
+    const r = document.getElementById('appRoot');
+    if (r) this.render(r);
+  },
+
+  async learnCurrentWord() {
+    const db = window.HanjaDataBase;
+    const rootObj = (db?.roots || []).find(r => r.id === this.activeLanternId);
+    const wObj = rootObj?.words?.[this.activeWordIdx];
+    if (!rootObj || !wObj) return;
+
+    const customObj = {
+      id: 'hanja_' + wObj.word,
+      lang: 'ko',
+      cat: wObj.cat || 'abstract',
+      sub: 'Ханча: ' + rootObj.hanja + ' (' + rootObj.hangul + ')',
+      word: wObj.word,
+      tr: wObj.tr,
+      mean: wObj.mean,
+      ex: '',
+      exTr: 'Формула: ' + wObj.formula,
+      isCustom: true
+    };
+
+    if (AppState.user && window.fbDb) {
+      await window.fbDb.collection('users').doc(AppState.user.uid).set({
+        customWords: firebase.firestore.FieldValue.arrayUnion(customObj),
+        personalDict: firebase.firestore.FieldValue.arrayUnion(customObj.id),
+        xp: firebase.firestore.FieldValue.increment(1)
+      }, { merge: true }).catch(() => {});
+    }
+
+    if (window.WordsPage) WordsPage.showToast('✓ «' + wObj.word + '» в Личном словаре (+1 👻)', true);
+    this.markWordHandled(rootObj, wObj);
+  },
+
+  repeatWordLater() {
+    const db = window.HanjaDataBase;
+    const rootObj = (db?.roots || []).find(r => r.id === this.activeLanternId);
+    const wObj = rootObj?.words?.[this.activeWordIdx];
+    if (!rootObj || !wObj) return;
+
+    const wordId = 'hanja_' + wObj.word;
+    const store = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"date":"","today":[],"mistakes":{}}');
+    store.date = new Date().toISOString().slice(0, 10);
+    store.today = Array.isArray(store.today) ? store.today : [];
+    store.mistakes = store.mistakes || {};
+
+    const entry = {
+      id: wordId,
+      lang: 'ko',
+      word: wObj.word,
+      tr: wObj.tr,
+      mean: wObj.mean,
+      ex: '',
+      exTr: wObj.formula
+    };
+
+    if (!store.today.some(x => x.id === wordId)) {
+      store.today.push(entry);
+    }
+    store.mistakes[wordId] = Object.assign({}, entry, { count: (store.mistakes[wordId]?.count || 0) + 1 });
+    localStorage.setItem('lt_ghost_words', JSON.stringify(store));
+    localStorage.removeItem('lt_ghost_snooze');
+
+    if (window.GhostCompanion && typeof window.GhostCompanion.tryShow === 'function') {
+      setTimeout(() => window.GhostCompanion.tryShow(), 600);
+    }
+    if (window.WordsPage) WordsPage.showToast('👻 Призрак забрал «' + wObj.word + '» на повторение каждые 2.5 мин!', true);
+    this.markWordHandled(rootObj, wObj);
+  },
+
+  speak(t) { if (window.WordsPage) { WordsPage.lang = 'ko'; WordsPage.speak(t); } },
+  checkSpeech(t) { if (window.WordsPage) { WordsPage.lang = 'ko'; WordsPage.checkSpeech(t); } },
+
+  openQuizModal() {
+    const pool = [];
+    (window.HanjaDataBase?.roots || []).forEach(r => (r.words || []).forEach(w => pool.push(w)));
+    if (pool.length < 4) return;
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const options = [target, ...pool.filter(x => x.word !== target.word).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
+    document.getElementById('ltHanjaQuizModal')?.remove();
+    const modal = document.createElement('div');
+    modal.id = 'ltHanjaQuizModal';
+    modal.style.cssText = 'position:fixed; inset:0; background:rgba(7,8,12,0.85); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:100%; max-width:440px; background:#0c0e14; border:1px solid #dc2626; border-radius:0; padding:22px; text-align:center;';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:0.72rem; color:#f87171; font-weight:700; margin-bottom:8px;';
+    title.textContent = '👻 РИТУАЛ СЛИЯНИЯ (+10 👻)';
+    const formulaEl = document.createElement('div');
+    formulaEl.style.cssText = 'font-size:1.05rem; font-weight:800; color:#fcd34d; background:rgba(220,38,38,0.1); border:1px solid rgba(220,38,38,0.35); padding:10px; margin-bottom:14px;';
+    formulaEl.textContent = target.formula;
+    box.append(title, formulaEl);
+    options.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.14); border-radius:0; padding:10px; color:#fff; cursor:pointer; width:100%; margin-bottom:8px;';
+      b.textContent = o.word + ' [' + o.tr + '] — ' + o.mean;
+      b.onclick = () => this.answerQuiz(b, o.word === target.word, target.word);
+      box.appendChild(b);
+    });
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'lt-btn-secondary';
+    closeBtn.style.cssText = 'padding:7px 16px; border-radius:0; margin-top:6px;';
+    closeBtn.textContent = 'Отступить';
+    closeBtn.onclick = () => modal.remove();
+    box.appendChild(closeBtn);
+    modal.appendChild(box);
+    document.body.appendChild(modal);
+  },
+
+  async answerQuiz(btn, ok, word) {
+    if (ok) {
+      btn.style.borderColor = '#10b981';
+      btn.style.background = 'rgba(16,185,129,0.22)';
+      if (window.WordsPage) WordsPage.showToast('Дух рассеян: ' + word + ' (+10 👻)', true);
+      if (AppState.user && window.fbDb) {
+        await window.fbDb.collection('users').doc(AppState.user.uid).update({
+          xp: firebase.firestore.FieldValue.increment(10)
+        }).catch(() => {});
+      }
+      setTimeout(() => this.openQuizModal(), 1000);
+    } else {
+      btn.style.borderColor = '#ef4444';
+      btn.style.background = 'rgba(239,68,68,0.22)';
+      if (window.WordsPage) WordsPage.showToast('Неверно, попробуй другую печать!', false);
+    }
+  }
+};
 
