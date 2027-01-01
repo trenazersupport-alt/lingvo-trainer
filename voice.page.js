@@ -621,3 +621,4 @@ window.VoicePage = {
     };
     this.animFrameId = requestAnimationFrame(loop);
   }
+};
