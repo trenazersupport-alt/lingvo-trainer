@@ -751,10 +751,30 @@ window.VoicePage = {
     return res;
   },
 
-  getCategoryList() {
-    const db = window.WordsDataBase?.[this.lang] || window.WordsDataBase?.ko || {};
+   getCategoryList() {
+    const voiceCats = window.VoiceDataBase?.categories2?.[this.lang] || [];
+    const db = window.WordsDataBase?.[this.lang] || {};
     const rawCats = Array.isArray(db.categories) ? db.categories : Object.values(db.categories || {});
-    return rawCats.map(c => ({ id: c.id || c.key || c.name, title: c.title || c.name || c.id }));
+
+    const list = [];
+    const seen = new Set();
+
+    voiceCats.forEach(c => {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        list.push({ id: c.id, title: c.title });
+      }
+    });
+
+    rawCats.forEach(c => {
+      const id = c.id || c.key;
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        list.push({ id, title: c.title || c.name || id });
+      }
+    });
+
+    return list;
   },
 
   buildGroupsForCurrentMode() {
@@ -781,12 +801,24 @@ window.VoicePage = {
         allDict.slice(0, 33).forEach(w => map.set(w.word, { id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || '' }));
       }
       pool = Array.from(map.values()).sort((a, b) => (this.priorityIds.has(b.id) ? 1 : 0) - (this.priorityIds.has(a.id) ? 1 : 0));
-    } else if (this.mode === 'categories') {
+      } else if (this.mode === 'categories') {
       const cats = this.getCategoryList();
       if (!this.selectedCat && cats.length) this.selectedCat = cats[0].id;
-      pool = allDict.filter(w => !this.selectedCat || w.cat === this.selectedCat).map(w => ({
-        id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || ''
-      }));
+
+      const voiceCatObj = (window.VoiceDataBase?.categories2?.[this.lang] || []).find(c => c.id === this.selectedCat);
+      if (voiceCatObj && Array.isArray(voiceCatObj.items)) {
+        pool = voiceCatObj.items.map((w, i) => ({
+          id: w.id || (`vcat_${this.selectedCat}_${i}`),
+          prompt: w.mean,
+          target: w.word,
+          tr: w.tr || '',
+          hint: w.hint || ''
+        }));
+      } else {
+        pool = allDict.filter(w => !this.selectedCat || w.cat === this.selectedCat).map(w => ({
+          id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || ''
+        }));
+      }
     } else if (this.mode === 'alphabet') {
       const arr = window.VoiceDataBase?.alphabet?.[this.lang] || [];
       pool = arr.map((item, i) => ({
