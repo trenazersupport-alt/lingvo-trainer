@@ -1182,8 +1182,9 @@ window.VoicePage = {
         fg.addColorStop(1, 'rgba(5, 7, 11, 0)');
         ctx.fillStyle = fg;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
-      });
-    this.animFrameId = requestAnimationFrame(loop);
+          });
+      this.animFrameId = requestAnimationFrame(loop);
+    };
   },
 
   renderRoom(root) {
