@@ -131,7 +131,7 @@ window.VoiceDatabase = {
     }
 
     return { koNative, koSino, en: enNums };
-  })()
+  })(),
     categories2: {
     ko: [
       {
