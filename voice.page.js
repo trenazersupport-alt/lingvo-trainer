@@ -743,4 +743,252 @@ window.VoicePage = {
     this.animFrameId = requestAnimationFrame(loop);
   }
 };
+  ,
+  chunkBy11(arr) {
+    const res = [];
+    for (let i = 0; i < arr.length; i += 11) {
+      res.push(arr.slice(i, i + 11));
+    }
+    return res;
+  },
+
+  getCategoryList() {
+    const db = window.WordsDataBase?.[this.lang] || window.WordsDataBase?.ko || {};
+    const rawCats = Array.isArray(db.categories) ? db.categories : Object.values(db.categories || {});
+    return rawCats.map(c => ({ id: c.id || c.key || c.name, title: c.title || c.name || c.id }));
+  },
+
+  buildGroupsForCurrentMode() {
+    const allDict = [];
+    const db = window.WordsDataBase?.[this.lang] || {};
+    const wordsSource = Array.isArray(db.words) ? db.words : Object.values(db.words || {}).flat();
+    wordsSource.forEach(w => { if (w && w.word) allDict.push(w); });
+
+    let pool = [];
+    if (this.mode === 'repeat') {
+      const ghostStore = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"today":[],"mistakes":{}}');
+      const ghostList = [...(ghostStore.today || []), ...Object.values(ghostStore.mistakes || {})].filter(x => !x.lang || x.lang === this.lang);
+      const repSet = new Set(this.userData.repeat || []);
+      const lrnSet = new Set(this.userData.learned || []);
+      const map = new Map();
+
+      ghostList.forEach(g => map.set(g.word, { id: g.id || g.word, prompt: g.mean || g.tr || g.word, target: g.word, tr: g.tr || '', hint: g.exTr || '' }));
+      allDict.forEach(w => {
+        if ((repSet.has(w.id) || repSet.has(w.word) || lrnSet.has(w.id) || lrnSet.has(w.word)) && !map.has(w.word)) {
+          map.set(w.word, { id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || '' });
+        }
+      });
+      if (map.size === 0) {
+        allDict.slice(0, 33).forEach(w => map.set(w.word, { id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || '' }));
+      }
+      pool = Array.from(map.values()).sort((a, b) => (this.priorityIds.has(b.id) ? 1 : 0) - (this.priorityIds.has(a.id) ? 1 : 0));
+    } else if (this.mode === 'categories') {
+      const cats = this.getCategoryList();
+      if (!this.selectedCat && cats.length) this.selectedCat = cats[0].id;
+      pool = allDict.filter(w => !this.selectedCat || w.cat === this.selectedCat).map(w => ({
+        id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || ''
+      }));
+    } else if (this.mode === 'alphabet') {
+      const arr = window.VoiceDataBase?.alphabet?.[this.lang] || [];
+      pool = arr.map((item, i) => ({
+        id: 'alpha_' + i, prompt: item.name || item.tr || item.char, target: item.char, tr: item.tr || '', hint: item.hint || '', isLetter: true
+      }));
+    } else if (this.mode === 'numbers') {
+      if (this.lang === 'ko' && !this.numSystem) this.numSystem = 'koNative';
+      if (this.lang !== 'ko') this.numSystem = 'enNum';
+      const arr = window.VoiceDataBase?.numbers?.[this.numSystem] || [];
+      pool = arr.map((item, i) => ({
+        id: 'num_' + this.numSystem + '_' + i, prompt: String(item.num) + (item.hint ? ' (' + item.hint + ')' : ''), target: item.word, tr: item.tr || '', hint: item.hint || ''
+      }));
+    } else if (this.mode === 'custom') {
+      pool = (this.userData.customVoice || []).map((c, i) => ({
+        id: c.id || ('cust_' + i), prompt: c.prompt, target: c.target, tr: c.tr || '', hint: c.hint || ''
+      }));
+    }
+
+    return this.chunkBy11(pool);
+  },
+
+  openCorridorDoor(groupIdx, isUnlocked) {
+    if (!isUnlocked) {
+      if (window.WordsPage) WordsPage.showToast('🔒 Эта дверь заперта! Сначала пройдите предыдущую группу из 11 слов.', false);
+      return;
+    }
+    this.activeGroupIdx = groupIdx;
+    if (typeof this.renderRoom === 'function') {
+      this.scene = 'room';
+      const r = document.getElementById('appRoot');
+      if (r) this.render(r);
+    } else {
+      if (window.WordsPage) WordsPage.showToast('Дверь №' + (groupIdx + 1) + ' открыта! Готовим Этап 4 — Комнату с Призраком...', true);
+    }
+  },
+
+  renderCorridor(root) {
+    const groups = this.buildGroupsForCurrentMode();
+    const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
+    const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
+
+    let unlockedLimit = 1;
+    for (let i = 0; i < groups.length - 1; i++) {
+      const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + i) || 0);
+      if (clears >= 1) unlockedLimit++;
+      else break;
+    }
+
+    let subBarHtml = '';
+    if (this.mode === 'categories') {
+      const cats = this.getCategoryList();
+      subBarHtml = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${cats.map(c => {
+        const act = c.id === this.selectedCat;
+        return `<button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene:'corridor', cat:'${c.id}' })" style="padding:5px 11px; border-radius:0; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${act ? '#dc2626' : 'rgba(255,255,255,0.15)'}; background:${act ? 'rgba(220,38,38,0.28)' : 'rgba(12,14,20,0.88)'}; color:${act ? '#fff' : '#9ca3af'};">${c.title}</button>`;
+      }).join('')}</div>`;
+    } else if (this.mode === 'numbers' && this.lang === 'ko') {
+      subBarHtml = `<div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene:'corridor', numSystem:'koNative' })" style="padding:5px 12px; border-radius:0; font-size:0.75rem; font-weight:700; cursor:pointer; border:1px solid ${this.numSystem === 'koNative' ? '#dc2626' : 'rgba(255,255,255,0.15)'}; background:${this.numSystem === 'koNative' ? 'rgba(220,38,38,0.28)' : 'rgba(12,14,20,0.88)'}; color:#fff;">Исконно-корейские (하나, 둘...)</button>
+        <button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene:'corridor', numSystem:'koSino' })" style="padding:5px 12px; border-radius:0; font-size:0.75rem; font-weight:700; cursor:pointer; border:1px solid ${this.numSystem === 'koSino' ? '#dc2626' : 'rgba(255,255,255,0.15)'}; background:${this.numSystem === 'koSino' ? 'rgba(220,38,38,0.28)' : 'rgba(12,14,20,0.88)'}; color:#fff;">Китайско-корейские (일, 이...)</button>
+      </div>`;
+    }
+
+    const doorSpots = [
+      { left: 14, bottom: 10, scale: 1.04 },
+      { left: 86, bottom: 10, scale: 1.04 },
+      { left: 26, bottom: 23, scale: 0.78 },
+      { left: 74, bottom: 23, scale: 0.78 },
+      { left: 35, bottom: 32, scale: 0.60 },
+      { left: 65, bottom: 32, scale: 0.60 },
+      { left: 42, bottom: 39, scale: 0.46 },
+      { left: 58, bottom: 39, scale: 0.46 }
+    ];
+
+    const corridorDoorsHtml = groups.slice(0, doorSpots.length).map((grp, idx) => {
+      const sp = doorSpots[idx];
+      const isUnlocked = idx < unlockedLimit;
+      const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + idx) || 0);
+      const hasPriority = grp.some(w => this.priorityIds.has(w.id));
+      const borderCol = !isUnlocked ? 'rgba(100,116,139,0.4)' : (clears >= 3 ? '#10b981' : '#dc2626');
+
+      return `<div onclick="VoicePage.openCorridorDoor(${idx}, ${isUnlocked})"
+        style="position:absolute; left:${sp.left}%; bottom:${sp.bottom}%; transform:translateX(-50%) scale(${sp.scale}); transform-origin:bottom center; width:136px; height:245px; background:linear-gradient(180deg, #1a1110, #090606); border:2px solid ${borderCol}; box-shadow:0 12px 28px rgba(0,0,0,0.92), 0 0 ${isUnlocked ? '22px' : '0px'} ${borderCol}66; cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; justify-content:space-between; padding:10px 8px; text-align:center;">
+        ${!isUnlocked ? '<div style="position:absolute; inset:0; background:rgba(4,6,10,0.76); display:flex; align-items:center; justify-content:center; font-size:1.6rem; z-index:4;">🔒</div>' : ''}
+        <div style="background:rgba(12,14,20,0.9); border:1px solid ${borderCol}; padding:5px 4px;">
+          <div style="font-size:0.78rem; font-weight:900; color:#fff;">ДВЕРЬ №${idx + 1}</div>
+          <div style="font-size:0.64rem; color:#fca5a5;">${grp.length} слов · ${Math.min(3, clears)}/3</div>
+        </div>
+        <div style="font-size:0.65rem; color:${hasPriority ? '#f87171' : '#9ca3af'}; font-weight:700;">
+          ${hasPriority ? '⚠ Есть сложные слова' : (clears >= 3 ? '✦ Запечатано' : 'От простого к сложному')}
+        </div>
+        <div style="font-size:0.65rem; font-weight:800; color:${isUnlocked ? '#fcd34d' : '#64748b'}; background:rgba(0,0,0,0.7); padding:4px 0; border-top:1px solid rgba(255,255,255,0.08);">
+          ${isUnlocked ? 'ВОЙТИ В КОМНАТУ' : 'ЗАПЕРТО'}
+        </div>
+      </div>`;
+    }).join('');
+
+    root.innerHTML = `<div style="width:100%; max-width:1440px; margin:0 auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); border-radius:0;">
+        <div>
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">ЖУТКИЙ КОРИДОР · ${modeNames[this.mode] || 'ЗАЛ'}</div>
+          <h2 style="font-size:1.18rem; margin:2px 0 0 0; letter-spacing:0.5px;">ОТКРЫТО ДВЕРЕЙ: ${unlockedLimit} ИЗ ${Math.max(1, groups.length)} (ПО 11 СЛОВ)</h2>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'vestibule' })">← В вестибюль</button>
+        </div>
+      </div>
+      ${subBarHtml}
+      <div id="ltCorridorStage" style="position:relative; width:100%; height:680px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
+        <canvas id="ltCorridorCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
+        <div id="ltCorridorDoorsLayer" style="position:absolute; inset:0; z-index:10;"></div>
+      </div>
+    </div>`;
+
+    const layer = document.getElementById('ltCorridorDoorsLayer');
+    if (layer) {
+      layer.innerHTML = groups.length === 0
+        ? '<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(12,14,20,0.92); border:1px solid #dc2626; padding:22px; color:#e5e7eb; text-align:center;">В этом разделе пока нет слов. Добавьте карточки или изучите слова в Базе!</div>'
+        : corridorDoorsHtml;
+    }
+    this.initCorridorEngine();
+  },
+
+  initCorridorEngine() {
+    const stage = document.getElementById('ltCorridorStage');
+    const canvas = document.getElementById('ltCorridorCanvas');
+    if (!stage || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = (canvas.width = stage.clientWidth);
+    const h = (canvas.height = stage.clientHeight);
+
+    const mist = Array.from({ length: 14 }, (_, i) => ({
+      x: (w / 7) * i, y: h * (0.62 + (i % 4) * 0.08),
+      rx: 170 + Math.random() * 140, ry: 22 + Math.random() * 16,
+      speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.08 + Math.random() * 0.07
+    }));
+
+    let tick = 0;
+    const loop = () => {
+      if (!document.getElementById('ltCorridorCanvas')) return;
+      tick += 0.025;
+      const vx = w * 0.5, vy = h * 0.44;
+
+      ctx.fillStyle = '#05070b';
+      ctx.fillRect(0, 0, w, h);
+
+      const floorG = ctx.createLinearGradient(0, vy, 0, h);
+      floorG.addColorStop(0, '#040508');
+      floorG.addColorStop(1, '#12161f');
+      ctx.fillStyle = floorG;
+      ctx.beginPath(); ctx.moveTo(vx - 80, vy + 55); ctx.lineTo(vx + 80, vy + 55); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+      const ceilG = ctx.createLinearGradient(0, 0, 0, vy);
+      ceilG.addColorStop(0, '#090c12');
+      ceilG.addColorStop(1, '#030407');
+      ctx.fillStyle = ceilG;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(vx + 80, vy - 55); ctx.lineTo(vx - 80, vy - 55); ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(vx - 80, vy - 55);
+      ctx.moveTo(w, 0); ctx.lineTo(vx + 80, vy - 55);
+      ctx.moveTo(0, h); ctx.lineTo(vx - 80, vy + 55);
+      ctx.moveTo(w, h); ctx.lineTo(vx + 80, vy + 55);
+      ctx.stroke();
+
+      ctx.fillStyle = '#020305';
+      ctx.fillRect(vx - 80, vy - 55, 160, 110);
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.4)';
+      ctx.strokeRect(vx - 80, vy - 55, 160, 110);
+
+      [0.14, 0.27, 0.36].forEach((prog, idx) => {
+        const ly = h * prog;
+        const flicker = (idx === 1 && Math.sin(tick * 13) > 0.78) ? 0.18 : (0.82 + 0.18 * Math.sin(tick * 5 + idx));
+        const rad = (175 - idx * 45) * flicker;
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(vx, ly - 24); ctx.lineTo(vx, ly); ctx.stroke();
+
+        const lg = ctx.createRadialGradient(vx, ly, 3, vx, ly, rad);
+        lg.addColorStop(0, `rgba(254, 240, 138, ${0.85 * flicker})`);
+        lg.addColorStop(0.35, `rgba(245, 158, 11, ${0.24 * flicker})`);
+        lg.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(vx, ly, rad, 0, Math.PI * 2); ctx.fill();
+      });
+
+      mist.forEach(f => {
+        f.x += f.speed;
+        if (f.x - f.rx > w) f.x = -f.rx;
+        if (f.x + f.rx < 0) f.x = w + f.rx;
+        const fg = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.rx);
+        fg.addColorStop(0, `rgba(148, 163, 184, ${f.alpha})`);
+        fg.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      this.animFrameId = requestAnimationFrame(loop);
+    };
+    this.animFrameId = requestAnimationFrame(loop);
+  }
+};
 
