@@ -1550,6 +1550,7 @@ window.VoicePage = {
     const cur = s.queue.shift();
     cur.fails = (cur.fails || 0) + 1;
     s.mood = 'angry';
+    s.revealedItem = cur;
     s.revealTarget = true;
     s.revealReason = 'Тень открыла слово — запомни и повтори позже';
     s.lastHeard = '';
@@ -1671,7 +1672,7 @@ window.VoicePage = {
       return;
     }
 
-    const cur = s.queue[0];
+    const cur = (s.revealTarget && s.revealedItem) ? s.revealedItem : s.queue[0];
     if (!cur) return;
     const isAngry = s.mood === 'angry';
     const isPleased = s.mood === 'pleased';
