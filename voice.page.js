@@ -1329,10 +1329,16 @@ window.VoicePage = {
     return s.replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
   },
 
-  checkPhraseMatch(spokenRaw, targetRaw) {
+    checkPhraseMatch(spokenRaw, targetRaw) {
     const variants = String(targetRaw || '').split(/[/|]/).map(v => this.normalizeSpeech(v)).filter(Boolean);
     const spoken = this.normalizeSpeech(spokenRaw);
     if (!spoken) return false;
+
+    const cur = this.session?.queue?.[0];
+    if (cur && this.mode === 'numbers') {
+      const numMatch = String(cur.prompt || '').match(/\d+/);
+      if (numMatch && spoken.split(' ').includes(numMatch[0])) return true;
+    }
 
     return variants.some(expected => {
       if (spoken === expected || spoken.includes(expected)) return true;
