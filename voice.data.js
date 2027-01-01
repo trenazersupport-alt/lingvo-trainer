@@ -1,5 +1,5 @@
 /* --- БАЗА ДЛЯ ТРЕНИРОВКИ ГОЛОСА: АЛФАВИТ И ЧИСЛА (voice.data.js) --- */
-window.VoiceDatabase = {
+window.VoiceDataBase = {
   alphabet2: {
     ko: [
       // Дверь 1: Базовые согласные (произносятся со слогом ㅏ)
