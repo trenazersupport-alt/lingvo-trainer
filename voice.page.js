@@ -424,7 +424,7 @@ window.VoicePage = {
     }
   },
 
-   renderVestibule(root) {
+    renderVestibule(root) {
     const isKo = this.lang === 'ko';
     const doors = [
       { id: 'repeat', title: 'Повторение', sub: 'Группы по 11 слов', left: 10 },
@@ -436,19 +436,22 @@ window.VoicePage = {
 
     const doorsHtml = doors.map(d => {
       return `<div onclick="VoicePage.selectMode('${d.id}')"
-        onmouseenter="this.style.borderColor='#dc2626'; this.style.boxShadow='0 0 32px rgba(220,38,38,0.6), inset 0 0 24px rgba(220,38,38,0.32)'; this.style.transform='translateX(-50%) translateY(-3px)';"
-        onmouseleave="this.style.borderColor='rgba(120,53,15,0.65)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.9), inset 0 0 18px rgba(0,0,0,0.85)'; this.style.transform='translateX(-50%) translateY(0)';"
-        style="position:absolute; left:${d.left}%; bottom:11.5%; transform:translateX(-50%); width:126px; height:228px; background:linear-gradient(180deg, #1c1210 0%, #120b0a 55%, #090606 100%); border:2px solid rgba(120,53,15,0.65); box-shadow:0 10px 25px rgba(0,0,0,0.9), inset 0 0 18px rgba(0,0,0,0.85); cursor:pointer; z-index:10; display:flex; flex-direction:column; justify-content:space-between; padding:10px 9px; text-align:center; transition:all 0.22s ease;">
-        <div style="position:absolute; left:-2px; top:28px; width:16px; height:6px; background:#090a0f; border:1px solid #475569;"></div>
-        <div style="position:absolute; left:-2px; bottom:34px; width:16px; height:6px; background:#090a0f; border:1px solid #475569;"></div>
-        <div style="border:1px solid rgba(220,38,38,0.35); padding:6px 4px; background:rgba(12,14,20,0.88); box-shadow:inset 0 0 8px rgba(220,38,38,0.2);">
-          <div style="font-size:0.76rem; font-weight:800; color:#f8fafc; text-transform:uppercase; letter-spacing:0.6px;">${d.title}</div>
-          <div style="font-size:0.63rem; color:#fca5a5; margin-top:2px;">${d.sub}</div>
+        onmouseenter="this.querySelector('.lt-door-leaf').style.transform='perspective(600px) rotateY(-28deg)'; this.querySelector('.lt-door-glow').style.opacity='1';"
+        onmouseleave="this.querySelector('.lt-door-leaf').style.transform='perspective(600px) rotateY(0deg)'; this.querySelector('.lt-door-glow').style.opacity='0.18';"
+        style="position:absolute; left:${d.left}%; bottom:11%; transform:translateX(-50%); width:128px; height:236px; background:#030407; border:3px solid #1e242d; box-shadow:0 14px 32px rgba(0,0,0,0.95), inset 0 0 25px rgba(220,38,38,0.45); cursor:pointer; z-index:10; overflow:hidden;">
+        <div class="lt-door-glow" style="position:absolute; inset:0; background:radial-gradient(circle at 80% 50%, rgba(220,38,38,0.75), rgba(127,29,29,0.2) 60%, transparent 85%); opacity:0.18; transition:opacity 0.3s ease; pointer-events:none;"></div>
+        <div class="lt-door-leaf" style="position:relative; width:100%; height:100%; transform-origin:left center; transition:transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); background:linear-gradient(180deg, #1f1412 0%, #120b0a 52%, #080505 100%); border-right:2px solid #78350f; display:flex; flex-direction:column; justify-content:space-between; padding:10px 8px; text-align:center;">
+          <div style="position:absolute; left:0; top:26px; width:18px; height:6px; background:#090b10; border:1px solid #475569;"></div>
+          <div style="position:absolute; left:0; bottom:32px; width:18px; height:6px; background:#090b10; border:1px solid #475569;"></div>
+          <div style="border:1px solid rgba(220,38,38,0.4); padding:6px 4px; background:rgba(10,12,18,0.9); box-shadow:0 2px 10px rgba(0,0,0,0.8);">
+            <div style="font-size:0.76rem; font-weight:800; color:#f8fafc; text-transform:uppercase; letter-spacing:0.6px;">${d.title}</div>
+            <div style="font-size:0.62rem; color:#fca5a5; margin-top:2px;">${d.sub}</div>
+          </div>
+          <div style="flex:1; margin:8px 5px; border:1px solid rgba(146,64,14,0.45); background:repeating-linear-gradient(90deg, rgba(0,0,0,0.3) 0px, rgba(0,0,0,0.3) 2px, transparent 2px, transparent 13px); display:flex; align-items:center; justify-content:flex-end; padding-right:6px;">
+            <div style="width:11px; height:11px; border-radius:50%; background:radial-gradient(circle, #fef08a, #b45309); box-shadow:0 0 12px #f59e0b;"></div>
+          </div>
+          <div style="font-size:0.62rem; font-weight:800; color:#f87171; letter-spacing:1.1px; background:rgba(0,0,0,0.72); padding:3px 0; border-top:1px solid rgba(220,38,38,0.3);">ОТКРЫТЬ</div>
         </div>
-        <div style="flex:1; margin:8px 4px; border:1px solid rgba(120,53,15,0.4); background:repeating-linear-gradient(90deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 2px, transparent 2px, transparent 14px); display:flex; align-items:center; justify-content:flex-end; padding-right:6px;">
-          <div style="width:11px; height:11px; border-radius:50%; background:radial-gradient(circle, #fde047, #b45309); box-shadow:0 0 10px #f59e0b;"></div>
-        </div>
-        <div style="font-size:0.62rem; font-weight:800; color:#f87171; letter-spacing:1px; background:rgba(0,0,0,0.6); padding:3px 0; border-top:1px solid rgba(220,38,38,0.25);">ВОЙТИ</div>
       </div>`;
     }).join('');
 
@@ -463,11 +466,11 @@ window.VoicePage = {
           <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="Router.go('\\/courses\\/', { lang: '${this.lang}' })">К курсу</button>
         </div>
       </div>
-      <div id="ltVestibuleStage" style="position:relative; width:100%; height:680px; background:#05070a; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
+      <div id="ltVestibuleStage" style="position:relative; width:100%; height:680px; background:#040609; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
         <canvas id="ltVestibuleCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
         <div onclick="if(window.WordsPage) WordsPage.showToast('🔒 Второй этаж запечатан до следующего обновления!', false);"
-          style="position:absolute; right:6%; top:9%; width:185px; height:158px; background:linear-gradient(180deg, #131116, #08070a); border:2px solid rgba(100,116,139,0.4); box-shadow:0 12px 30px rgba(0,0,0,0.9); z-index:10; cursor:not-allowed; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px; text-align:center;">
-          <div style="position:absolute; inset:0; background:repeating-linear-gradient(25deg, transparent, transparent 18px, rgba(148,163,184,0.14) 19px, rgba(148,163,184,0.14) 22px), repeating-linear-gradient(-25deg, transparent, transparent 18px, rgba(148,163,184,0.14) 19px, rgba(148,163,184,0.14) 22px); pointer-events:none;"></div>
+          style="position:absolute; right:6%; top:8.5%; width:188px; height:162px; background:linear-gradient(180deg, #151218, #070609); border:2px solid rgba(100,116,139,0.45); box-shadow:0 14px 34px rgba(0,0,0,0.95); z-index:10; cursor:not-allowed; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px; text-align:center;">
+          <div style="position:absolute; inset:0; background:repeating-linear-gradient(24deg, transparent, transparent 17px, rgba(148,163,184,0.16) 18px, rgba(148,163,184,0.16) 21px), repeating-linear-gradient(-24deg, transparent, transparent 17px, rgba(148,163,184,0.16) 18px, rgba(148,163,184,0.16) 21px); pointer-events:none;"></div>
           <div style="font-size:1.35rem; margin-bottom:4px; position:relative; z-index:2;">🔒</div>
           <div style="font-size:0.74rem; font-weight:800; color:#cbd5e1; text-transform:uppercase; letter-spacing:0.8px; position:relative; z-index:2;">2-й Этаж</div>
           <div style="font-size:0.64rem; color:#94a3b8; margin-top:4px; position:relative; z-index:2;">Откроется в следующих обновлениях</div>
@@ -484,70 +487,81 @@ window.VoicePage = {
     off.height = h;
     const c = off.getContext('2d');
 
-    const wall = c.createRadialGradient(w * 0.42, h * 0.35, 40, w * 0.5, h * 0.5, w * 0.75);
-    wall.addColorStop(0, '#162026');
-    wall.addColorStop(0.55, '#0b1015');
-    wall.addColorStop(1, '#040609');
+    const wall = c.createRadialGradient(w * 0.44, h * 0.36, 40, w * 0.5, h * 0.5, w * 0.78);
+    wall.addColorStop(0, '#182229');
+    wall.addColorStop(0.52, '#0b1016');
+    wall.addColorStop(1, '#030508');
     c.fillStyle = wall;
     c.fillRect(0, 0, w, h);
 
-    c.fillStyle = '#090c10';
-    c.fillRect(0, h * 0.54, w, h * 0.34);
-    for (let x = 12; x < w; x += 56) {
+    c.strokeStyle = '#040609';
+    c.lineWidth = 14;
+    c.beginPath();
+    c.moveTo(0, h * 0.22); c.quadraticCurveTo(w * 0.5, -h * 0.06, w, h * 0.22);
+    c.moveTo(w * 0.14, 0); c.quadraticCurveTo(w * 0.5, h * 0.18, w * 0.86, 0);
+    c.stroke();
+
+    c.fillStyle = '#080b10';
+    c.fillRect(0, h * 0.52, w, h * 0.36);
+    for (let x = 10; x < w; x += 54) {
       c.strokeStyle = 'rgba(148, 163, 184, 0.08)';
       c.lineWidth = 1.5;
-      c.strokeRect(x, h * 0.56, 44, h * 0.29);
-      c.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-      c.strokeRect(x + 3, h * 0.56 + 3, 38, h * 0.29 - 6);
+      c.strokeRect(x, h * 0.54, 42, h * 0.31);
+      c.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      c.strokeRect(x + 3, h * 0.54 + 3, 36, h * 0.31 - 6);
     }
 
-    c.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-    c.lineWidth = 1.5;
-    [[0.12, 0.14], [0.46, 0.18], [0.58, 0.26], [0.35, 0.42]].forEach(([rx, ry]) => {
-      let cx = w * rx, cy = h * ry;
-      c.beginPath(); c.moveTo(cx, cy);
-      for (let s = 0; s < 7; s++) {
-        cx += (Math.random() - 0.5) * 26;
-        cy += 14 + Math.random() * 18;
-        c.lineTo(cx, cy);
-      }
-      c.stroke();
-    });
+    const drawPortrait = (px, py, pw, ph) => {
+      c.fillStyle = '#1c140d';
+      c.fillRect(px - 5, py - 5, pw + 10, ph + 10);
+      c.strokeStyle = '#78350f';
+      c.lineWidth = 2;
+      c.strokeRect(px - 5, py - 5, pw + 10, ph + 10);
+      c.fillStyle = '#090b10';
+      c.fillRect(px, py, pw, ph);
+      c.fillStyle = '#141820';
+      c.beginPath();
+      c.arc(px + pw / 2, py + ph * 0.38, pw * 0.2, 0, Math.PI * 2);
+      c.moveTo(px + pw * 0.2, py + ph);
+      c.quadraticCurveTo(px + pw / 2, py + ph * 0.52, px + pw * 0.8, py + ph);
+      c.fill();
+    };
+    drawPortrait(w * 0.34, h * 0.17, 56, 76);
+    drawPortrait(w * 0.56, h * 0.17, 56, 76);
 
-    const wx = w * 0.19, wy = h * 0.09, ww = 126, wh = 235;
-    const winAura = c.createRadialGradient(wx + ww / 2, wy + wh / 2, 12, wx + ww / 2, wy + wh / 2, 260);
-    winAura.addColorStop(0, 'rgba(103, 232, 249, 0.28)');
-    winAura.addColorStop(0.55, 'rgba(22, 78, 99, 0.12)');
+    const wx = w * 0.18, wy = h * 0.08, ww = 132, wh = 242;
+    const winAura = c.createRadialGradient(wx + ww / 2, wy + wh / 2, 12, wx + ww / 2, wy + wh / 2, 275);
+    winAura.addColorStop(0, 'rgba(103, 232, 249, 0.32)');
+    winAura.addColorStop(0.55, 'rgba(22, 78, 99, 0.14)');
     winAura.addColorStop(1, 'rgba(4, 6, 9, 0)');
     c.fillStyle = winAura;
-    c.fillRect(0, 0, w * 0.65, h * 0.78);
+    c.fillRect(0, 0, w * 0.65, h * 0.82);
 
     c.save();
     c.beginPath();
-    c.moveTo(wx, wy + wh);
-    c.lineTo(wx, wy + 58);
+    c.moveTo(wx, wy + wh); c.lineTo(wx, wy + 58);
     c.quadraticCurveTo(wx, wy, wx + ww / 2, wy - 12);
     c.quadraticCurveTo(wx + ww, wy, wx + ww, wy + 58);
     c.lineTo(wx + ww, wy + wh);
     c.closePath();
     const glassG = c.createLinearGradient(wx, wy, wx, wy + wh);
     glassG.addColorStop(0, '#0c2d3a');
-    glassG.addColorStop(0.5, '#154e63');
+    glassG.addColorStop(0.5, '#155e75');
     glassG.addColorStop(1, '#081c24');
     c.fillStyle = glassG;
     c.fill();
     c.clip();
 
-    c.fillStyle = 'rgba(224, 242, 254, 0.75)';
-    c.beginPath(); c.arc(wx + ww * 0.68, wy + 55, 18, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(224, 242, 254, 0.82)';
+    c.beginPath(); c.arc(wx + ww * 0.68, wy + 52, 19, 0, Math.PI * 2); c.fill();
     c.strokeStyle = '#030608';
-    c.lineWidth = 4;
+    c.lineWidth = 4.5;
     c.beginPath();
-    c.moveTo(wx - 10, wy + 130); c.quadraticCurveTo(wx + 45, wy + 95, wx + 95, wy + 60);
-    c.moveTo(wx + 40, wy + 100); c.lineTo(wx + 75, wy + 125);
+    c.moveTo(wx - 10, wy + 135); c.quadraticCurveTo(wx + 48, wy + 96, wx + 98, wy + 58);
+    c.moveTo(wx + 42, wy + 102); c.lineTo(wx + 78, wy + 128);
     c.stroke();
 
-    c.strokeStyle = '#05080c';
+    c.strokeStyle = '#04070a';
     c.lineWidth = 3;
     c.beginPath();
     c.moveTo(wx + ww / 2, wy - 12); c.lineTo(wx + ww / 2, wy + wh);
@@ -559,77 +573,58 @@ window.VoicePage = {
     c.stroke();
     c.restore();
 
-    c.strokeStyle = '#05080c';
-    c.lineWidth = 6;
+    c.fillStyle = 'rgba(103, 232, 249, 0.07)';
     c.beginPath();
-    c.moveTo(wx, wy + wh); c.lineTo(wx, wy + 58);
-    c.quadraticCurveTo(wx, wy, wx + ww / 2, wy - 12);
-    c.quadraticCurveTo(wx + ww, wy, wx + ww, wy + 58);
-    c.lineTo(wx + ww, wy + wh);
-    c.stroke();
+    c.moveTo(wx, wy + wh); c.lineTo(wx + ww, wy + wh);
+    c.lineTo(wx + ww + 190, h * 0.96); c.lineTo(wx - 50, h * 0.96);
+    c.closePath();
+    c.fill();
 
-    const drawCobweb = (ox, oy, rad, dirX) => {
-      c.save();
-      c.strokeStyle = 'rgba(203, 213, 225, 0.16)';
-      c.lineWidth = 1;
-      for (let a = 0; a <= 5; a++) {
-        const ang = (a / 5) * (Math.PI / 2);
-        c.beginPath();
-        c.moveTo(ox, oy);
-        c.lineTo(ox + Math.cos(ang) * rad * dirX, oy + Math.sin(ang) * rad);
-        c.stroke();
-      }
-      for (let r = 22; r < rad; r += 22) {
-        c.beginPath();
-        for (let a = 0; a <= 5; a++) {
-          const ang = (a / 5) * (Math.PI / 2);
-          const px = ox + Math.cos(ang) * r * dirX;
-          const py = oy + Math.sin(ang) * r;
-          if (a === 0) c.moveTo(px, py);
-          else c.quadraticCurveTo(ox + Math.cos(ang - 0.15) * (r - 6) * dirX, oy + Math.sin(ang - 0.15) * (r - 6), px, py);
-        }
-        c.stroke();
-      }
-      c.restore();
-    };
-    drawCobweb(0, 0, 155, 1);
-    drawCobweb(w, 0, 140, -1);
+    [0.015, 0.985].forEach(rx => {
+      const cx = w * rx;
+      const cg = c.createLinearGradient(cx - 26, 0, cx + 26, 0);
+      cg.addColorStop(0, '#040609');
+      cg.addColorStop(0.5, '#141a23');
+      cg.addColorStop(1, '#040609');
+      c.fillStyle = cg;
+      c.fillRect(cx - 26, 0, 52, h * 0.89);
+    });
 
-    const floor = c.createLinearGradient(0, h * 0.87, 0, h);
-    floor.addColorStop(0, '#06080c');
-    floor.addColorStop(1, '#12161f');
+    const floor = c.createLinearGradient(0, h * 0.88, 0, h);
+    floor.addColorStop(0, '#05070b');
+    floor.addColorStop(1, '#131822');
     c.fillStyle = floor;
-    c.fillRect(0, h * 0.87, w, h * 0.13);
+    c.fillRect(0, h * 0.88, w, h * 0.12);
 
-    c.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+    c.strokeStyle = 'rgba(0, 0, 0, 0.65)';
     c.lineWidth = 1.5;
-    for (let px = -w * 0.3; px < w * 1.3; px += 46) {
+    for (let px = -w * 0.35; px < w * 1.35; px += 44) {
       c.beginPath();
-      c.moveTo(w * 0.5 + (px - w * 0.5) * 0.72, h * 0.87);
+      c.moveTo(w * 0.5 + (px - w * 0.5) * 0.7, h * 0.88);
       c.lineTo(px, h);
       c.stroke();
     }
 
     c.fillStyle = '#07090e';
-    c.fillRect(w * 0.65, h * 0.33, w * 0.35, 16);
+    c.fillRect(w * 0.65, h * 0.32, w * 0.35, 16);
     for (let b = w * 0.67; b < w; b += 20) {
-      c.fillRect(b, h * 0.23, 5, h * 0.1);
+      c.fillRect(b, h * 0.22, 5, h * 0.1);
     }
-    c.fillRect(w * 0.65, h * 0.22, w * 0.35, 7);
+    c.fillRect(w * 0.65, h * 0.21, w * 0.35, 7);
 
     for (let st = 0; st < 15; st++) {
       const sx = w * 0.96 - st * 18;
-      const sy = h * 0.87 - st * 24;
+      const sy = h * 0.88 - st * 24;
       c.fillStyle = st % 2 === 0 ? '#11161f' : '#090c12';
       c.fillRect(sx - 125, sy, 145, 25);
-      c.strokeStyle = 'rgba(220, 38, 38, 0.14)';
+      c.strokeStyle = 'rgba(220, 38, 38, 0.16)';
       c.lineWidth = 1;
       c.strokeRect(sx - 125, sy, 145, 25);
     }
 
     c.strokeStyle = '#1e293b';
     c.lineWidth = 5;
-    c.beginPath(); c.moveTo(w * 0.84, h * 0.87); c.lineTo(w * 0.66, h * 0.33); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.84, h * 0.88); c.lineTo(w * 0.66, h * 0.32); c.stroke();
 
     return off;
   },
@@ -644,21 +639,15 @@ window.VoicePage = {
     const backdrop = this.buildVestibuleBackdrop(w + 30, h + 20);
 
     const mist = Array.from({ length: 18 }, (_, i) => ({
-      x: (w / 9) * i,
-      y: h * (0.74 + (i % 4) * 0.05),
-      rx: 180 + Math.random() * 150,
-      ry: 24 + Math.random() * 18,
-      speed: (0.22 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1),
-      alpha: 0.09 + Math.random() * 0.08
+      x: (w / 9) * i, y: h * (0.75 + (i % 4) * 0.05),
+      rx: 185 + Math.random() * 150, ry: 24 + Math.random() * 18,
+      speed: (0.22 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.09 + Math.random() * 0.08
     }));
 
-    const dust = Array.from({ length: 42 }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h * 0.86,
-      r: 1 + Math.random() * 1.7,
-      vx: (Math.random() - 0.5) * 0.2,
-      vy: -0.08 - Math.random() * 0.2,
-      alpha: 0.2 + Math.random() * 0.55
+    const dust = Array.from({ length: 46 }, () => ({
+      x: Math.random() * w, y: Math.random() * h * 0.87,
+      r: 1 + Math.random() * 1.7, vx: (Math.random() - 0.5) * 0.2,
+      vy: -0.08 - Math.random() * 0.2, alpha: 0.2 + Math.random() * 0.55
     }));
 
     stage.onmousemove = (e) => {
@@ -679,28 +668,46 @@ window.VoicePage = {
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(backdrop, -15 - px, -10 - py);
 
+      [0.34, 0.56].forEach(rx => {
+        const ex = w * rx + 28 - px + this.mouse.x * 6;
+        const ey = h * 0.17 + 28 - py + this.mouse.y * 4;
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.72)';
+        ctx.beginPath(); ctx.arc(ex - 4, ey, 1.4, 0, Math.PI * 2); ctx.arc(ex + 4, ey, 1.4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      [0.032, 0.968].forEach((rx, idx) => {
+        const fx = w * rx - px * 1.1;
+        const fy = h * 0.42 - py;
+        const fl = 0.8 + 0.2 * Math.sin(tick * 8 + idx * 2);
+        const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 68 * fl);
+        fg.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+        fg.addColorStop(0.35, 'rgba(220, 38, 38, 0.35)');
+        fg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(fx, fy, 68 * fl, 0, Math.PI * 2); ctx.fill();
+      });
+
       const lx = w * 0.48 - px * 0.8;
       const ly = 95 + Math.sin(tick * 1.2) * 4;
       ctx.strokeStyle = '#090b10';
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, ly); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(lx - 58, ly); ctx.lineTo(lx + 58, ly); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, ly); ctx.moveTo(lx - 58, ly); ctx.lineTo(lx + 58, ly); ctx.stroke();
       [-52, -26, 0, 26, 52].forEach((cx, idx) => {
         ctx.fillStyle = '#e2e8f0';
         ctx.fillRect(lx + cx - 2.5, ly - 14, 5, 14);
         const fl = 0.75 + 0.25 * Math.sin(tick * 7 + idx * 1.7);
-        const cg = ctx.createRadialGradient(lx + cx, ly - 18, 1, lx + cx, ly - 18, 26 * fl);
+        const cg = ctx.createRadialGradient(lx + cx, ly - 18, 1, lx + cx, ly - 18, 28 * fl);
         cg.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-        cg.addColorStop(0.45, 'rgba(245, 158, 11, 0.35)');
+        cg.addColorStop(0.45, 'rgba(245, 158, 11, 0.38)');
         cg.addColorStop(1, 'rgba(220, 38, 38, 0)');
         ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.arc(lx + cx, ly - 18, 26 * fl, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(lx + cx, ly - 18, 28 * fl, 0, Math.PI * 2); ctx.fill();
       });
 
       const gx = w * 0.77 - px + Math.sin(tick * 0.9) * 14;
       const gy = h * 0.56 + Math.cos(tick * 1.3) * 10;
       const gg = ctx.createLinearGradient(gx, gy - 35, gx, gy + 55);
-      gg.addColorStop(0, 'rgba(203, 213, 225, 0.28)');
+      gg.addColorStop(0, 'rgba(203, 213, 225, 0.3)');
       gg.addColorStop(1, 'rgba(15, 23, 42, 0)');
       ctx.fillStyle = gg;
       ctx.beginPath();
@@ -715,7 +722,7 @@ window.VoicePage = {
       dust.forEach(p => {
         p.x += p.vx + Math.sin(tick + p.y * 0.01) * 0.15;
         p.y += p.vy;
-        if (p.y < 10) { p.y = h * 0.86; p.x = Math.random() * w; }
+        if (p.y < 10) { p.y = h * 0.87; p.x = Math.random() * w; }
         ctx.fillStyle = `rgba(165, 243, 252, ${p.alpha})`;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       });
@@ -736,3 +743,4 @@ window.VoicePage = {
     this.animFrameId = requestAnimationFrame(loop);
   }
 };
+
