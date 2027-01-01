@@ -1187,7 +1187,7 @@ window.VoicePage = {
       this.animFrameId = requestAnimationFrame(loop);
   }
   ,
-  renderRoom(root) {
+   renderRoom(root) {
     const groups = this.buildGroupsForCurrentMode();
     const grp = groups[this.activeGroupIdx] || [];
     if (!grp.length) {
@@ -1204,7 +1204,7 @@ window.VoicePage = {
       solved: 0,
       totalMistakes: 0,
       timeLeft: 13,
-      mood: 'neutral', // 'neutral' | 'angry' | 'pleased'
+      mood: 'neutral',
       revealTarget: false,
       listening: false,
       lastHeard: '',
