@@ -263,174 +263,324 @@ window.HanjaPage = {
 
     this.initLakeEngine(allRoots.slice(0, trailSlots.length), trailSlots, unlockedCount);
   },
-   buildLakeBackdrop(w, h) {
+     buildLakeBackdrop(w, h) {
     const off = document.createElement('canvas');
     off.width = w;
     off.height = h;
     const c = off.getContext('2d');
 
-    const sky = c.createLinearGradient(0, 0, 0, h * 0.44);
-    sky.addColorStop(0, '#05080f');
-    sky.addColorStop(0.45, '#0f1d29');
-    sky.addColorStop(0.85, '#193238');
-    sky.addColorStop(1, '#234246');
+    const sky = c.createLinearGradient(0, 0, 0, h * 0.45);
+    sky.addColorStop(0, '#04070d');
+    sky.addColorStop(0.4, '#0d1b27');
+    sky.addColorStop(0.78, '#19333a');
+    sky.addColorStop(1, '#27494d');
     c.fillStyle = sky;
-    c.fillRect(0, 0, w, h * 0.44);
+    c.fillRect(0, 0, w, h * 0.45);
 
-    for (let s = 0; s < 65; s++) {
-      c.fillStyle = `rgba(226, 232, 240, ${0.15 + Math.random() * 0.55})`;
-      c.fillRect(Math.random() * w, Math.random() * h * 0.28, Math.random() > 0.8 ? 2 : 1, Math.random() > 0.8 ? 2 : 1);
+    for (let s = 0; s < 75; s++) {
+      c.fillStyle = `rgba(226, 232, 240, ${0.15 + Math.random() * 0.6})`;
+      const sz = Math.random() > 0.85 ? 2 : 1;
+      c.fillRect(Math.random() * w, Math.random() * h * 0.27, sz, sz);
     }
 
     const mx = w * 0.72, my = h * 0.14;
-    const moonGlow = c.createRadialGradient(mx, my, 10, mx, my, 175);
-    moonGlow.addColorStop(0, 'rgba(241, 245, 249, 0.9)');
-    moonGlow.addColorStop(0.25, 'rgba(148, 197, 204, 0.32)');
-    moonGlow.addColorStop(0.6, 'rgba(45, 95, 105, 0.12)');
+    const moonGlow = c.createRadialGradient(mx, my, 10, mx, my, 190);
+    moonGlow.addColorStop(0, 'rgba(241, 245, 249, 0.92)');
+    moonGlow.addColorStop(0.24, 'rgba(148, 197, 204, 0.34)');
+    moonGlow.addColorStop(0.58, 'rgba(45, 95, 105, 0.14)');
     moonGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
     c.fillStyle = moonGlow;
-    c.beginPath(); c.arc(mx, my, 175, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(mx, my, 190, 0, Math.PI * 2); c.fill();
 
     c.save();
     c.beginPath();
-    c.arc(mx, my, 22, 0, Math.PI * 2);
-    c.arc(mx - 9, my - 5, 19, 0, Math.PI * 2, true);
+    c.arc(mx, my, 21, 0, Math.PI * 2);
+    c.arc(mx - 8, my - 4, 18, 0, Math.PI * 2, true);
     c.fillStyle = '#f8fafc';
-    c.shadowBlur = 18;
+    c.shadowBlur = 20;
     c.shadowColor = '#e2e8f0';
     c.fill();
     c.restore();
 
-    for (let cl = 0; cl < 26; cl++) {
+    for (let cl = 0; cl < 32; cl++) {
       const cx = Math.random() * w;
-      const cy = h * (0.04 + Math.random() * 0.24);
-      const rx = 65 + Math.random() * 130;
-      const ry = 12 + Math.random() * 18;
-      const distToMoon = Math.hypot(cx - mx, cy - my);
-      const lit = Math.max(0.05, 0.26 - distToMoon / (w * 1.4));
+      const cy = h * (0.04 + Math.random() * 0.25);
+      const rx = 70 + Math.random() * 140;
+      const ry = 11 + Math.random() * 17;
+      const dist = Math.hypot(cx - mx, cy - my);
+      const lit = Math.max(0.05, 0.28 - dist / (w * 1.3));
       const cg = c.createRadialGradient(cx, cy, 4, cx, cy, rx);
-      cg.addColorStop(0, `rgba(186, 220, 226, ${lit})`);
-      cg.addColorStop(0.6, `rgba(30, 52, 64, ${lit * 0.6})`);
+      cg.addColorStop(0, `rgba(195, 228, 232, ${lit})`);
+      cg.addColorStop(0.55, `rgba(28, 48, 60, ${lit * 0.65})`);
       cg.addColorStop(1, 'rgba(10, 18, 26, 0)');
       c.fillStyle = cg;
       c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
     }
 
-    const drawRidge = (baseY, amp, color) => {
-      c.fillStyle = color;
+    const drawSolidSpruce = (x, baseY, height, maxW, fillCol, rimCol) => {
+      const tiers = Math.max(6, Math.floor(height / 14));
+      c.fillStyle = fillCol;
       c.beginPath();
-      c.moveTo(0, h * 0.44);
-      for (let x = 0; x <= w; x += 25) {
-        const y = baseY - Math.sin(x * 0.004) * amp - Math.cos(x * 0.011) * (amp * 0.5);
-        c.lineTo(x, y);
+      c.moveTo(x - maxW * 0.08, baseY);
+      const leftPts = [];
+      const rightPts = [];
+
+      for (let t = 0; t < tiers; t++) {
+        const p = t / tiers;
+        const yBot = baseY - height * (0.06 + p * 0.86);
+        const yTop = yBot - (height / tiers) * 1.25;
+        const span = maxW * (1 - p * 0.86) * (0.85 + Math.sin(t * 2.3 + x) * 0.16);
+        const droop = span * 0.24;
+        leftPts.push({ x: x - span, y: yBot + droop }, { x: x - span * 0.32, y: yTop });
+        rightPts.push({ x: x + span * 0.32, y: yTop }, { x: x + span, y: yBot + droop });
       }
-      c.lineTo(w, h * 0.44);
+
+      leftPts.forEach(pt => c.lineTo(pt.x, pt.y));
+      c.lineTo(x, baseY - height);
+      rightPts.reverse().forEach(pt => c.lineTo(pt.x, pt.y));
+      c.lineTo(x + maxW * 0.08, baseY);
       c.closePath();
       c.fill();
-    };
-    drawRidge(h * 0.33, 28, '#13272d');
-    drawRidge(h * 0.36, 18, '#0c1b20');
 
-    const drawDetailedConifer = (x, baseY, height, maxW, color, rimColor) => {
-      c.strokeStyle = color;
-      c.lineWidth = Math.max(2, maxW * 0.11);
-      c.beginPath(); c.moveTo(x, baseY); c.lineTo(x, baseY - height * 0.96); c.stroke();
-
-      const rows = Math.floor(height / 7);
-      for (let r = 0; r < rows; r++) {
-        const prog = r / rows;
-        const y = baseY - height * 0.1 - prog * height * 0.88;
-        const span = maxW * (1 - prog * 0.88) * (0.82 + Math.sin(r * 2.7) * 0.22);
-        [-1, 1].forEach(dir => {
-          const tipX = x + dir * span;
-          const tipY = y + span * 0.28 + Math.cos(r * 1.9) * 3;
-          c.strokeStyle = color;
-          c.lineWidth = Math.max(1.4, (1 - prog) * 3.2);
-          c.beginPath();
-          c.moveTo(x, y);
-          c.quadraticCurveTo(x + dir * span * 0.55, y + span * 0.06, tipX, tipY);
-          c.stroke();
-
-          if (rimColor && dir === 1 && r % 2 === 0) {
-            c.strokeStyle = rimColor;
-            c.lineWidth = 1;
-            c.beginPath();
-            c.moveTo(x + span * 0.35, y + 1);
-            c.lineTo(tipX, tipY - 1);
-            c.stroke();
-          }
+      if (rimCol) {
+        c.strokeStyle = rimCol;
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.moveTo(x, baseY - height);
+        rightPts.forEach((pt, idx) => {
+          if (idx % 2 === 1) c.lineTo(pt.x, pt.y);
+          else c.moveTo(pt.x, pt.y);
         });
+        c.stroke();
       }
     };
 
-    for (let i = 0; i < 68; i++) {
-      const tx = (w / 66) * i + (Math.random() - 0.5) * 14;
-      const th = 55 + Math.random() * 75;
-      drawDetailedConifer(tx, h * 0.39, th, 14 + Math.random() * 9, '#081318', 'rgba(148, 210, 200, 0.14)');
-    }
+    const drawForestRidge = (baseY, amp, step, hMin, hMax, wMax, fillCol, rimCol) => {
+      c.fillStyle = fillCol;
+      c.beginPath();
+      c.moveTo(0, h * 0.46);
+      for (let x = 0; x <= w; x += 20) {
+        const y = baseY - Math.sin(x * 0.0045 + baseY) * amp - Math.cos(x * 0.012) * (amp * 0.45);
+        c.lineTo(x, y);
+      }
+      c.lineTo(w, h * 0.46);
+      c.closePath();
+      c.fill();
+
+      for (let x = -10; x <= w + 10; x += step) {
+        const jx = x + (Math.random() - 0.5) * (step * 0.7);
+        const groundY = baseY - Math.sin(jx * 0.0045 + baseY) * amp - Math.cos(jx * 0.012) * (amp * 0.45) + 6;
+        const th = hMin + Math.random() * (hMax - hMin);
+        const tw = wMax * (0.75 + Math.random() * 0.45);
+        drawSolidSpruce(jx, groundY, th, tw, fillCol, rimCol);
+      }
+    };
+
+    drawForestRidge(h * 0.32, 24, 16, 48, 82, 16, '#142930', null);
+    drawForestRidge(h * 0.35, 16, 14, 58, 98, 20, '#0c1c22', 'rgba(148, 210, 200, 0.12)');
+    drawForestRidge(h * 0.38, 9, 13, 65, 115, 24, '#071216', 'rgba(167, 243, 208, 0.18)');
 
     const water = c.createLinearGradient(0, h * 0.38, 0, h);
-    water.addColorStop(0, '#162b31');
-    water.addColorStop(0.28, '#0d1c22');
-    water.addColorStop(0.68, '#071116');
+    water.addColorStop(0, '#162c32');
+    water.addColorStop(0.25, '#0d1d23');
+    water.addColorStop(0.65, '#071116');
     water.addColorStop(1, '#03070a');
     c.fillStyle = water;
     c.fillRect(0, h * 0.38, w, h * 0.62);
 
     c.save();
-    c.globalAlpha = 0.24;
-    for (let i = 0; i < 45; i++) {
-      const rx = (w / 44) * i;
-      const rh = 30 + Math.random() * 45;
+    c.globalAlpha = 0.28;
+    for (let x = 0; x <= w; x += 14) {
+      const rh = 38 + Math.sin(x * 0.03) * 18 + Math.random() * 26;
       c.fillStyle = '#040a0d';
       c.beginPath();
-      c.moveTo(rx - 10, h * 0.38);
-      c.lineTo(rx + 10, h * 0.38);
-      c.lineTo(rx, h * 0.38 + rh);
+      c.moveTo(x - 11, h * 0.38);
+      c.lineTo(x + 11, h * 0.38);
+      c.lineTo(x, h * 0.38 + rh);
       c.closePath();
       c.fill();
     }
     c.restore();
 
-    const drawShoreBank = (isLeft) => {
-      c.fillStyle = '#04090c';
+    const drawShore = (isLeft) => {
+      c.fillStyle = '#03080b';
       c.beginPath();
       if (isLeft) {
-        c.moveTo(0, h * 0.52);
-        c.bezierCurveTo(w * 0.16, h * 0.56, w * 0.28, h * 0.68, w * 0.36, h * 0.82);
-        c.quadraticCurveTo(w * 0.24, h * 0.94, 0, h);
+        c.moveTo(0, h * 0.51);
+        c.bezierCurveTo(w * 0.15, h * 0.55, w * 0.27, h * 0.67, w * 0.36, h * 0.82);
+        c.quadraticCurveTo(w * 0.23, h * 0.94, 0, h);
       } else {
-        c.moveTo(w, h * 0.5);
-        c.bezierCurveTo(w * 0.84, h * 0.57, w * 0.76, h * 0.7, w * 0.71, h * 0.85);
+        c.moveTo(w, h * 0.49);
+        c.bezierCurveTo(w * 0.85, h * 0.56, w * 0.77, h * 0.69, w * 0.71, h * 0.85);
         c.quadraticCurveTo(w * 0.82, h * 0.95, w, h);
       }
       c.closePath();
       c.fill();
 
-      const startX = isLeft ? 0 : w * 0.73;
-      const endX = isLeft ? w * 0.35 : w;
-      for (let g = 0; g < 55; g++) {
-        const gx = startX + Math.random() * (endX - startX);
-        const gy = h * (0.64 + Math.random() * 0.35);
-        const gh = 14 + Math.random() * 28;
-        const lean = (Math.random() - 0.5) * 16;
+      const sx = isLeft ? 0 : w * 0.72;
+      const ex = isLeft ? w * 0.35 : w;
+      for (let g = 0; g < 70; g++) {
+        const gx = sx + Math.random() * (ex - sx);
+        const gy = h * (0.62 + Math.random() * 0.37);
+        const gh = 16 + Math.random() * 34;
+        const lean = (Math.random() - 0.5) * 18;
         c.strokeStyle = '#020507';
-        c.lineWidth = 1.6;
+        c.lineWidth = 1.8;
         c.beginPath();
         c.moveTo(gx, gy);
         c.quadraticCurveTo(gx + lean * 0.5, gy - gh * 0.6, gx + lean, gy - gh);
         c.stroke();
       }
     };
-    drawShoreBank(true);
-    drawShoreBank(false);
+    drawShore(true);
+    drawShore(false);
 
-    [[0.03, 0.65, 290, 56], [0.1, 0.72, 220, 44], [0.17, 0.82, 160, 32],
-     [0.96, 0.64, 300, 58], [0.89, 0.71, 215, 42], [0.83, 0.81, 150, 30]].forEach(([rx, ry, ph, pw]) => {
-      drawDetailedConifer(w * rx, h * ry, ph, pw, '#020507', 'rgba(94, 234, 212, 0.16)');
+    [[0.02, 0.68, 330, 68], [0.08, 0.74, 250, 54], [0.15, 0.83, 185, 42],
+     [0.98, 0.67, 340, 70], [0.91, 0.73, 245, 52], [0.84, 0.82, 175, 40]].forEach(([rx, ry, ph, pw]) => {
+      drawSolidSpruce(w * rx, h * ry, ph, pw, '#020507', 'rgba(94, 234, 212, 0.2)');
     });
 
     return off;
+  },
+  initLakeEngine(roots, slots, unlockedCount) {
+    const stage = document.getElementById('ltForestStage');
+    const canvas = document.getElementById('ltForestCanvas');
+    if (!stage || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = (canvas.width = stage.clientWidth);
+    const h = (canvas.height = stage.clientHeight);
+    const backdrop = this.buildLakeBackdrop(w + 40, h + 20);
+
+    const fogLayers = Array.from({ length: 20 }, (_, i) => ({
+      x: (w / 10) * i,
+      y: h * (0.31 + (i % 5) * 0.085),
+      rx: 195 + Math.random() * 180,
+      ry: 26 + Math.random() * 22,
+      speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1),
+      alpha: 0.08 + Math.random() * 0.09
+    }));
+
+    const bioPatches = Array.from({ length: 48 }, (_, i) => {
+      const leftBank = i % 2 === 0;
+      return {
+        x: leftBank ? w * (0.02 + Math.random() * 0.29) : w * (0.72 + Math.random() * 0.26),
+        y: h * (0.6 + Math.random() * 0.37),
+        rx: 9 + Math.random() * 22,
+        ry: 2.5 + Math.random() * 5,
+        phase: Math.random() * Math.PI * 2
+      };
+    });
+
+    const fireflies = Array.from({ length: 34 }, () => ({
+      x: Math.random() * w,
+      y: h * (0.25 + Math.random() * 0.65),
+      r: 1 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -0.1 - Math.random() * 0.25,
+      isTeal: Math.random() > 0.35,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    stage.onmousemove = (e) => {
+      const rect = stage.getBoundingClientRect();
+      this.mouse.targetX = (e.clientX - rect.left) / rect.width - 0.5;
+      this.mouse.targetY = (e.clientY - rect.top) / rect.height - 0.5;
+    };
+
+    let tick = 0;
+    const loop = () => {
+      if (!document.getElementById('ltForestCanvas')) return;
+      tick += 0.02;
+      this.mouse.x += (this.mouse.targetX - this.mouse.x) * 0.07;
+      this.mouse.y += (this.mouse.targetY - this.mouse.y) * 0.07;
+      const px = this.mouse.x * 18;
+      const py = this.mouse.y * 10;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(backdrop, -20 - px, -10 - py);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const moonPathX = w * 0.72 - px * 0.6;
+      for (let r = 0; r < 24; r++) {
+        const ry = h * 0.39 + r * (h * 0.024);
+        const rw = 14 + r * 2.2 + Math.sin(tick * 2.4 + r * 0.7) * 12;
+        const rx = moonPathX - r * 3.5 + Math.cos(tick * 1.8 + r) * 8;
+        ctx.strokeStyle = `rgba(226, 242, 245, ${0.16 - r * 0.005})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(rx - rw, ry); ctx.lineTo(rx + rw, ry); ctx.stroke();
+      }
+
+      bioPatches.forEach(b => {
+        const pulse = 0.4 + 0.6 * Math.sin(tick * 2.3 + b.phase);
+        const bg = ctx.createRadialGradient(b.x - px * 1.1, b.y - py, 1, b.x - px * 1.1, b.y - py, b.rx);
+        bg.addColorStop(0, `rgba(45, 212, 191, ${0.48 * pulse})`);
+        bg.addColorStop(0.55, `rgba(16, 185, 129, ${0.18 * pulse})`);
+        bg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.ellipse(b.x - px * 1.1, b.y - py, b.rx, b.ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      roots.forEach((r, idx) => {
+        if (idx >= unlockedCount) return;
+        const sl = slots[idx];
+        const lx = (sl.x / 100) * w;
+        const ly = (sl.y / 100) * h + 46 * sl.scale;
+        const isDone = this.isRootCompleted(r);
+        const col = isDone ? '52, 211, 153' : '245, 158, 11';
+
+        const waterPool = ctx.createRadialGradient(lx, ly + 14 * sl.scale, 4, lx, ly + 18 * sl.scale, 65 * sl.scale);
+        waterPool.addColorStop(0, `rgba(${col}, 0.34)`);
+        waterPool.addColorStop(0.5, `rgba(${col}, 0.12)`);
+        waterPool.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = waterPool;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly + 18 * sl.scale, 65 * sl.scale, 22 * sl.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const ringProg = (tick * 0.45 + idx * 0.33) % 1;
+        ctx.strokeStyle = `rgba(${col}, ${(1 - ringProg) * 0.38})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly + 4, (24 + ringProg * 48) * sl.scale, (6 + ringProg * 12) * sl.scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let wv = 0; wv < 7; wv++) {
+          const wy = ly + 6 + wv * 7.5 * sl.scale;
+          const ww = (32 - wv * 3.8) * sl.scale + Math.sin(tick * 3.4 + wv + idx) * 6;
+          const shiftX = Math.cos(tick * 2.6 + wv * 1.1 + idx) * 4;
+          ctx.strokeStyle = `rgba(${col}, ${0.42 - wv * 0.05})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(lx - ww + shiftX, wy); ctx.lineTo(lx + ww + shiftX, wy); ctx.stroke();
+        }
+      });
+
+      fireflies.forEach(f => {
+        f.x += f.vx + Math.sin(tick + f.phase) * 0.25;
+        f.y += f.vy;
+        if (f.y < h * 0.2) { f.y = h * 0.92; f.x = Math.random() * w; }
+        const a = 0.3 + 0.7 * Math.abs(Math.sin(tick * 2 + f.phase));
+        ctx.fillStyle = f.isTeal ? `rgba(94, 234, 212, ${a})` : `rgba(251, 191, 36, ${a})`;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.restore();
+
+      fogLayers.forEach(f => {
+        f.x += f.speed;
+        if (f.x - f.rx > w) f.x = -f.rx;
+        if (f.x + f.rx < 0) f.x = w + f.rx;
+        const fg = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.rx);
+        fg.addColorStop(0, `rgba(186, 230, 253, ${f.alpha})`);
+        fg.addColorStop(1, 'rgba(10, 20, 26, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      this.animFrameId = requestAnimationFrame(loop);
+    };
+    this.animFrameId = requestAnimationFrame(loop);
   },
   initLakeEngine(roots, slots, unlockedCount) {
     const stage = document.getElementById('ltForestStage');
