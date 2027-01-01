@@ -1185,10 +1185,7 @@ window.VoicePage = {
       });
 
       this.animFrameId = requestAnimationFrame(loop);
-    };
-    this.animFrameId = requestAnimationFrame(loop);
   }
-};
   ,
   renderRoom(root) {
     const groups = this.buildGroupsForCurrentMode();
