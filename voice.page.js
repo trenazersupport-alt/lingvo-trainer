@@ -814,7 +814,7 @@ window.VoicePage = {
       return;
     }
     this.activeGroupIdx = groupIdx;
-    if (typeof this. === 'function') {
+      if (typeof this.renderRoom === 'function') {
       this.scene = 'room';
       const r = document.getElementById('appRoot');
       if (r) this.render(r);
