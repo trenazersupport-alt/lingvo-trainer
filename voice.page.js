@@ -40,7 +40,7 @@ window.VoicePage = {
     } else if (this.scene === 'vestibule' && typeof this.renderVestibule === 'function') {
       this.renderVestibule(root);
     } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
-      this.;
+      this.renderCorridor(root);
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
       this.renderRoom(root);
     } else {
