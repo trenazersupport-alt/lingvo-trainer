@@ -39,8 +39,8 @@ window.VoicePage = {
       this.renderCastle(root);
     } else if (this.scene === 'vestibule' && typeof this.renderVestibule === 'function') {
       this.renderVestibule(root);
-    } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
-      this.renderCorridor(root);
+    } else if (this.scene === 'corridor' && typeof this. === 'function') {
+      this.(root);
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
       this.renderRoom(root);
     } else {
@@ -415,7 +415,7 @@ window.VoicePage = {
     this.mode = modeId;
     this.selectedCat = null;
     this.numSystem = null;
-    if (typeof this.renderCorridor === 'function') {
+    if (typeof this. === 'function') {
       this.scene = 'corridor';
       const r = document.getElementById('appRoot');
       if (r) this.render(r);
@@ -823,7 +823,7 @@ window.VoicePage = {
     }
   },
 
-  renderCorridor(root) {
+    renderCorridor(root) {
     const groups = this.buildGroupsForCurrentMode();
     const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
     const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
@@ -850,14 +850,14 @@ window.VoicePage = {
     }
 
     const doorSpots = [
-      { left: 14, bottom: 10, scale: 1.04 },
-      { left: 86, bottom: 10, scale: 1.04 },
-      { left: 26, bottom: 23, scale: 0.78 },
-      { left: 74, bottom: 23, scale: 0.78 },
-      { left: 35, bottom: 32, scale: 0.60 },
-      { left: 65, bottom: 32, scale: 0.60 },
-      { left: 42, bottom: 39, scale: 0.46 },
-      { left: 58, bottom: 39, scale: 0.46 }
+      { left: 13, bottom: 8, scale: 1.08, skew: 14 },
+      { left: 87, bottom: 8, scale: 1.08, skew: -14 },
+      { left: 26, bottom: 23, scale: 0.76, skew: 12 },
+      { left: 74, bottom: 23, scale: 0.76, skew: -12 },
+      { left: 36, bottom: 33, scale: 0.56, skew: 10 },
+      { left: 64, bottom: 33, scale: 0.56, skew: -10 },
+      { left: 43, bottom: 40, scale: 0.42, skew: 8 },
+      { left: 57, bottom: 40, scale: 0.42, skew: -8 }
     ];
 
     const corridorDoorsHtml = groups.slice(0, doorSpots.length).map((grp, idx) => {
@@ -865,21 +865,26 @@ window.VoicePage = {
       const isUnlocked = idx < unlockedLimit;
       const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + idx) || 0);
       const hasPriority = grp.some(w => this.priorityIds.has(w.id));
-      const borderCol = !isUnlocked ? 'rgba(100,116,139,0.4)' : (clears >= 3 ? '#10b981' : '#dc2626');
+      const borderCol = !isUnlocked ? '#334155' : (clears >= 3 ? '#10b981' : '#dc2626');
 
       return `<div onclick="VoicePage.openCorridorDoor(${idx}, ${isUnlocked})"
-        style="position:absolute; left:${sp.left}%; bottom:${sp.bottom}%; transform:translateX(-50%) scale(${sp.scale}); transform-origin:bottom center; width:136px; height:245px; background:linear-gradient(180deg, #1a1110, #090606); border:2px solid ${borderCol}; box-shadow:0 12px 28px rgba(0,0,0,0.92), 0 0 ${isUnlocked ? '22px' : '0px'} ${borderCol}66; cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; justify-content:space-between; padding:10px 8px; text-align:center;">
-        ${!isUnlocked ? '<div style="position:absolute; inset:0; background:rgba(4,6,10,0.76); display:flex; align-items:center; justify-content:center; font-size:1.6rem; z-index:4;">🔒</div>' : ''}
-        <div style="background:rgba(12,14,20,0.9); border:1px solid ${borderCol}; padding:5px 4px;">
-          <div style="font-size:0.78rem; font-weight:900; color:#fff;">ДВЕРЬ №${idx + 1}</div>
-          <div style="font-size:0.64rem; color:#fca5a5;">${grp.length} слов · ${Math.min(3, clears)}/3</div>
+        onmouseenter="if(${isUnlocked}) this.style.filter='brightness(1.25)';"
+        onmouseleave="this.style.filter='brightness(1)';"
+        style="position:absolute; left:${sp.left}%; bottom:${sp.bottom}%; transform:translateX(-50%) scale(${sp.scale}) skewY(${sp.skew}deg); transform-origin:bottom center; width:132px; height:268px; background:linear-gradient(180deg, #241714 0%, #140c0b 60%, #080505 100%); border:3px solid ${borderCol}; box-shadow:0 16px 35px rgba(0,0,0,0.95), 0 0 ${isUnlocked ? '28px' : '0px'} ${borderCol}88, inset 0 0 20px rgba(0,0,0,0.85); cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; justify-content:space-between; padding:10px 8px; text-align:center; transition:filter 0.2s ease;">
+        ${!isUnlocked ? '<div style="position:absolute; inset:0; background:repeating-linear-gradient(25deg, rgba(4,6,10,0.82), rgba(4,6,10,0.82) 14px, rgba(71,85,105,0.28) 15px, rgba(71,85,105,0.28) 18px); display:flex; align-items:center; justify-content:center; font-size:1.7rem; z-index:4;">🔒</div>' : ''}
+        <div style="background:rgba(10,12,18,0.92); border:1px solid ${borderCol}; padding:6px 4px;">
+          <div style="font-size:0.82rem; font-weight:900; color:#fff; letter-spacing:0.6px;">ДВЕРЬ №${idx + 1}</div>
+          <div style="font-size:0.66rem; color:#fca5a5; margin-top:2px;">${grp.length} слов · ${Math.min(3, clears)}/3</div>
         </div>
-        <div style="font-size:0.65rem; color:${hasPriority ? '#f87171' : '#9ca3af'}; font-weight:700;">
-          ${hasPriority ? '⚠ Есть сложные слова' : (clears >= 3 ? '✦ Запечатано' : 'От простого к сложному')}
+        <div style="flex:1; margin:8px 4px; border:1px solid rgba(146,64,14,0.4); background:rgba(0,0,0,0.35); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px;">
+          <div style="font-size:0.66rem; color:${hasPriority ? '#f87171' : '#cbd5e1'}; font-weight:700;">
+            ${hasPriority ? '⚠ Сложные слова' : (clears >= 3 ? '✦ Запечатано' : 'От простого к сложному')}
+          </div>
         </div>
-        <div style="font-size:0.65rem; font-weight:800; color:${isUnlocked ? '#fcd34d' : '#64748b'}; background:rgba(0,0,0,0.7); padding:4px 0; border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="font-size:0.66rem; font-weight:800; color:${isUnlocked ? '#fde047' : '#64748b'}; background:rgba(0,0,0,0.78); padding:5px 0; border-top:1px solid ${borderCol};">
           ${isUnlocked ? 'ВОЙТИ В КОМНАТУ' : 'ЗАПЕРТО'}
         </div>
+        ${isUnlocked ? `<div style="position:absolute; left:4px; right:4px; bottom:-6px; height:6px; background:${borderCol}; filter:blur(4px); opacity:0.85;"></div>` : ''}
       </div>`;
     }).join('');
 
@@ -894,7 +899,7 @@ window.VoicePage = {
         </div>
       </div>
       ${subBarHtml}
-      <div id="ltCorridorStage" style="position:relative; width:100%; height:680px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
+      <div id="ltCorridorStage" style="position:relative; width:100%; height:680px; background:#070a0f; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
         <canvas id="ltCorridorCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
         <div id="ltCorridorDoorsLayer" style="position:absolute; inset:0; z-index:10;"></div>
       </div>
@@ -908,7 +913,6 @@ window.VoicePage = {
     }
     this.initCorridorEngine();
   },
-
   initCorridorEngine() {
     const stage = document.getElementById('ltCorridorStage');
     const canvas = document.getElementById('ltCorridorCanvas');
@@ -918,57 +922,111 @@ window.VoicePage = {
     const h = (canvas.height = stage.clientHeight);
 
     const mist = Array.from({ length: 14 }, (_, i) => ({
-      x: (w / 7) * i, y: h * (0.62 + (i % 4) * 0.08),
+      x: (w / 7) * i, y: h * (0.64 + (i % 4) * 0.08),
       rx: 170 + Math.random() * 140, ry: 22 + Math.random() * 16,
-      speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.08 + Math.random() * 0.07
+      speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.09 + Math.random() * 0.08
     }));
 
     let tick = 0;
     const loop = () => {
       if (!document.getElementById('ltCorridorCanvas')) return;
       tick += 0.025;
-      const vx = w * 0.5, vy = h * 0.44;
+      const vx = w * 0.5, vy = h * 0.45;
+      const boxW = 190, boxH = 135;
 
-      ctx.fillStyle = '#05070b';
-      ctx.fillRect(0, 0, w, h);
+      // Левая и правая стены с объёмным градиентом
+      const leftWall = ctx.createLinearGradient(0, 0, vx - boxW / 2, 0);
+      leftWall.addColorStop(0, '#182026');
+      leftWall.addColorStop(0.65, '#0d1217');
+      leftWall.addColorStop(1, '#05070a');
+      ctx.fillStyle = leftWall;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-      const floorG = ctx.createLinearGradient(0, vy, 0, h);
-      floorG.addColorStop(0, '#040508');
-      floorG.addColorStop(1, '#12161f');
-      ctx.fillStyle = floorG;
-      ctx.beginPath(); ctx.moveTo(vx - 80, vy + 55); ctx.lineTo(vx + 80, vy + 55); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+      const rightWall = ctx.createLinearGradient(w, 0, vx + boxW / 2, 0);
+      rightWall.addColorStop(0, '#182026');
+      rightWall.addColorStop(0.65, '#0d1217');
+      rightWall.addColorStop(1, '#05070a');
+      ctx.fillStyle = rightWall;
+      ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
-      const ceilG = ctx.createLinearGradient(0, 0, 0, vy);
-      ceilG.addColorStop(0, '#090c12');
-      ceilG.addColorStop(1, '#030407');
+      // Потолок с деревянными балками
+      const ceilG = ctx.createLinearGradient(0, 0, 0, vy - boxH / 2);
+      ceilG.addColorStop(0, '#12161f');
+      ceilG.addColorStop(1, '#05070a');
       ctx.fillStyle = ceilG;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(vx + 80, vy - 55); ctx.lineTo(vx - 80, vy - 55); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.closePath(); ctx.fill();
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1.5;
+      // Пол с перспективными досками
+      const floorG = ctx.createLinearGradient(0, vy + boxH / 2, 0, h);
+      floorG.addColorStop(0, '#06080c');
+      floorG.addColorStop(0.5, '#11161f');
+      floorG.addColorStop(1, '#1a202c');
+      ctx.fillStyle = floorG;
+      ctx.beginPath(); ctx.moveTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+      // Перспективные доски пола и стыки стен
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.lineWidth = 1.6;
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(vx + i * 11, vy + boxH / 2);
+        ctx.lineTo(vx + i * 95, h);
+        ctx.stroke();
+      }
+      [0.12, 0.25, 0.36].forEach(p => {
+        const bx1 = (vx - boxW / 2) * (p / 0.45);
+        const bx2 = w - bx1;
+        const by = (vy - boxH / 2) * (p / 0.45);
+        ctx.strokeStyle = '#07090d';
+        ctx.lineWidth = 6 * (1 - p);
+        ctx.beginPath(); ctx.moveTo(bx1, by); ctx.lineTo(bx2, by); ctx.stroke();
+      });
+
+      // Дальняя стена коридора с холодным готическим окном
+      ctx.fillStyle = '#070a0f';
+      ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+
+      const endWinG = ctx.createRadialGradient(vx, vy - 8, 4, vx, vy - 8, 65);
+      endWinG.addColorStop(0, 'rgba(103, 232, 249, 0.45)');
+      endWinG.addColorStop(1, 'rgba(7, 10, 15, 0)');
+      ctx.fillStyle = endWinG;
+      ctx.fillRect(vx - 60, vy - 55, 120, 100);
+      ctx.fillStyle = '#164e63';
+      ctx.fillRect(vx - 18, vy - 42, 36, 68);
+      ctx.strokeStyle = '#040609';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(vx, vy - 42); ctx.lineTo(vx, vy + 26); ctx.moveTo(vx - 18, vy - 8); ctx.lineTo(vx + 18, vy - 8); ctx.stroke();
+
+      // Призрачный силуэт в глубине коридора
+      const ghostAlpha = 0.25 + 0.2 * Math.sin(tick * 1.8);
+      ctx.fillStyle = `rgba(203, 213, 225, ${ghostAlpha})`;
       ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(vx - 80, vy - 55);
-      ctx.moveTo(w, 0); ctx.lineTo(vx + 80, vy - 55);
-      ctx.moveTo(0, h); ctx.lineTo(vx - 80, vy + 55);
-      ctx.moveTo(w, h); ctx.lineTo(vx + 80, vy + 55);
-      ctx.stroke();
+      ctx.arc(vx + Math.sin(tick) * 14, vy + 18, 9, Math.PI, 0);
+      ctx.lineTo(vx + 13 + Math.sin(tick) * 14, vy + 58);
+      ctx.lineTo(vx - 13 + Math.sin(tick) * 14, vy + 58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(vx - 3 + Math.sin(tick) * 14, vy + 17, 1.4, 0, Math.PI * 2);
+      ctx.arc(vx + 3 + Math.sin(tick) * 14, vy + 17, 1.4, 0, Math.PI * 2);
+      ctx.fill();
 
-      ctx.fillStyle = '#020305';
-      ctx.fillRect(vx - 80, vy - 55, 160, 110);
-      ctx.strokeStyle = 'rgba(220, 38, 38, 0.4)';
-      ctx.strokeRect(vx - 80, vy - 55, 160, 110);
-
-      [0.14, 0.27, 0.36].forEach((prog, idx) => {
+      // Мигающие подвесные лампы с конусами света
+      [0.11, 0.24, 0.34].forEach((prog, idx) => {
         const ly = h * prog;
-        const flicker = (idx === 1 && Math.sin(tick * 13) > 0.78) ? 0.18 : (0.82 + 0.18 * Math.sin(tick * 5 + idx));
-        const rad = (175 - idx * 45) * flicker;
+        const flicker = (idx === 1 && Math.sin(tick * 14) > 0.72) ? 0.15 : (0.85 + 0.15 * Math.sin(tick * 5 + idx));
+        const rad = (210 - idx * 50) * flicker;
         ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(vx, ly - 24); ctx.lineTo(vx, ly); ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(vx, ly - 32); ctx.lineTo(vx, ly); ctx.stroke();
 
-        const lg = ctx.createRadialGradient(vx, ly, 3, vx, ly, rad);
-        lg.addColorStop(0, `rgba(254, 240, 138, ${0.85 * flicker})`);
-        lg.addColorStop(0.35, `rgba(245, 158, 11, ${0.24 * flicker})`);
+        const lg = ctx.createRadialGradient(vx, ly, 4, vx, ly, rad);
+        lg.addColorStop(0, `rgba(254, 240, 138, ${0.9 * flicker})`);
+        lg.addColorStop(0.35, `rgba(245, 158, 11, ${0.26 * flicker})`);
         lg.addColorStop(1, 'rgba(5, 7, 11, 0)');
         ctx.fillStyle = lg;
         ctx.beginPath(); ctx.arc(vx, ly, rad, 0, Math.PI * 2); ctx.fill();
