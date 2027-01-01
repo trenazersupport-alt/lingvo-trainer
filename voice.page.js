@@ -1196,7 +1196,7 @@ window.VoicePage = {
       return;
     }
 
-    const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
+       const keyPrefix = this.lang + '_' + this.mode + '_' + (this.selectedCat || this.numSystem || 'main') + '_';
     this.session = {
       key: keyPrefix + this.activeGroupIdx,
       queue: grp.map(item => ({ ...item, fails: 0 })),
