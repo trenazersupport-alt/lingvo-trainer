@@ -411,16 +411,16 @@ window.VoicePage = {
     this.animFrameId = requestAnimationFrame(loop);
   }
   ,
-  selectMode(modeId) {
+    selectMode(modeId) {
     this.mode = modeId;
     this.selectedCat = null;
     this.numSystem = null;
-    if (typeof this. === 'function') {
+    if (typeof this.renderCorridor === 'function') {
       this.scene = 'corridor';
       const r = document.getElementById('appRoot');
       if (r) this.render(r);
     } else {
-      if (window.WordsPage) WordsPage.showToast('Дверь раздела отворилась! Готовим Этап 3 — Жуткий Коридор...', true);
+      if (window.WordsPage) WordsPage.showToast('Дверь раздела отворилась!', true);
     }
   },
 
