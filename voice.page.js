@@ -819,17 +819,26 @@ window.VoicePage = {
           id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || ''
         }));
       }
-    } else if (this.mode === 'alphabet') {
-      const arr = window.VoiceDataBase?.alphabet?.[this.lang] || [];
+       } else if (this.mode === 'alphabet') {
+      const arr = window.VoiceDataBase?.alphabet2?.[this.lang] || window.VoiceDataBase?.alphabet?.[this.lang] || [];
       pool = arr.map((item, i) => ({
-        id: 'alpha_' + i, prompt: item.name || item.tr || item.char, target: item.char, tr: item.tr || '', hint: item.hint || '', isLetter: true
+        id: item.id || ('alpha_' + i),
+        prompt: item.name || item.tr || item.char,
+        target: item.char || item.word,
+        tr: item.tr || '',
+        hint: item.hint || '',
+        isLetter: true
       }));
     } else if (this.mode === 'numbers') {
       if (this.lang === 'ko' && !this.numSystem) this.numSystem = 'koNative';
-      if (this.lang !== 'ko') this.numSystem = 'enNum';
+      if (this.lang !== 'ko') this.numSystem = 'en';
       const arr = window.VoiceDataBase?.numbers?.[this.numSystem] || [];
       pool = arr.map((item, i) => ({
-        id: 'num_' + this.numSystem + '_' + i, prompt: String(item.num) + (item.hint ? ' (' + item.hint + ')' : ''), target: item.word, tr: item.tr || '', hint: item.hint || ''
+        id: item.id || ('num_' + this.numSystem + '_' + i),
+        prompt: item.mean || String(item.num || ''),
+        target: item.word,
+        tr: item.tr || '',
+        hint: item.hint || ''
       }));
     } else if (this.mode === 'custom') {
       pool = (this.userData.customVoice || []).map((c, i) => ({
