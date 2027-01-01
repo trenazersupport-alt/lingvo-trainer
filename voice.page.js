@@ -1183,11 +1183,10 @@ window.VoicePage = {
         ctx.fillStyle = fg;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
       });
+    this.animFrameId = requestAnimationFrame(loop);
+  },
 
-      this.animFrameId = requestAnimationFrame(loop);
-  }
-  ,
-   renderRoom(root) {
+  renderRoom(root) {
     const groups = this.buildGroupsForCurrentMode();
     const grp = groups[this.activeGroupIdx] || [];
     if (!grp.length) {
@@ -1196,7 +1195,7 @@ window.VoicePage = {
       return;
     }
 
-       const keyPrefix = this.lang + '_' + this.mode + '_' + (this.selectedCat || this.numSystem || 'main') + '_';
+    const keyPrefix = this.lang + '_' + this.mode + '_' + (this.selectedCat || this.numSystem || 'main') + '_';
     this.session = {
       key: keyPrefix + this.activeGroupIdx,
       queue: grp.map(item => ({ ...item, fails: 0 })),
