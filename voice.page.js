@@ -1484,7 +1484,30 @@ window.VoicePage = {
       this.listenRoomWord(true);
     }
   },
+  toggleRoomPause() {
+    const s = this.session;
+    if (!s || s.finished) return;
+    s.paused = !s.paused;
+    if (s.paused) {
+      clearTimeout(this.turnTimeoutId);
+      this.stopAudio();
+      if (s.listening) this.playRoomBeep('stop');
+      s.listening = false;
+      this.updateRoomBubble();
+    } else {
+      this.startRoomTurn();
+    }
+  },
 
+  exitRoomToCorridor() {
+    clearTimeout(this.turnTimeoutId);
+    if (this.session) {
+      this.session.finished = true;
+      this.session.listening = false;
+    }
+    this.stopAudio();
+    this.render(document.getElementById('appRoot'), { scene: 'corridor' });
+  },
   submitRoomText() {
     const s = this.session;
     if (!s || s.finished || s.revealTarget || !s.queue.length) return;
@@ -1577,34 +1600,48 @@ window.VoicePage = {
 
     this.updateRoomBubble();
   },
-
   drawRoomUI(root) {
-    root.innerHTML = `
-      <div style="width:100%; max-width:1440px; margin:0 auto;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.08);">
-          <div>
-            <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">КОМНАТА ПРИЗРАКА · ДВЕРЬ №${this.activeGroupIdx + 1}</div>
-            <h2 id="ltRoomProgressTitle" style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">ИСПЫТАНИЕ ГОЛОСОМ (11 СЛОВ)</h2>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor' })">← Выйти в коридор</button>
-          </div>
-        </div>
-        <div id="ltRoomStage" style="position:relative; width:100%; height:600px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
-          <canvas id="ltRoomCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
-          <div id="ltRoomBubbleHost" style="position:absolute; right:6%; top:12%; width:420px; max-width:90%; z-index:15;"></div>
-        </div>
-      </div>
-    `;
+    if (window.WordsPage) WordsPage.lang = this.lang;
+    root.innerHTML = [
+      '<div style="width:100%; max-width:1440px; margin:0 auto;">',
+      '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.08);">',
+      '    <div>',
+      '      <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">КОМНАТА ПРИЗРАКА · ДВЕРЬ №' + (this.activeGroupIdx + 1) + '</div>',
+      '      <h2 id="ltRoomProgressTitle" style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">ИСПЫТАНИЕ ГОЛОСОМ</h2>',
+      '    </div>',
+      '    <div style="display:flex; gap:8px; flex-wrap:wrap;">',
+      '      <button id="ltRoomPauseBtn" class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.toggleRoomPause()">⏸ Пауза</button>',
+      '      <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.exitRoomToCorridor()">← Выйти в коридор</button>',
+      '    </div>',
+      '  </div>',
+      '  <div id="ltRoomStage" style="position:relative; width:100%; height:600px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">',
+      '    <canvas id="ltRoomCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>',
+      '    <div id="ltRoomBubbleHost" style="position:absolute; right:6%; top:12%; width:420px; max-width:90%; z-index:15;"></div>',
+      '  </div>',
+      '</div>'
+    ].join('\n');
+
     this.initRoomEngine();
   },
-
    updateRoomBubble() {
     const s = this.session;
     const host = document.getElementById('ltRoomBubbleHost');
     const titleEl = document.getElementById('ltRoomProgressTitle');
     if (!s || !host) return;
+    const pauseBtn = document.getElementById('ltRoomPauseBtn');
+    if (pauseBtn) pauseBtn.textContent = s.paused ? '▶ Продолжить' : '⏸ Пауза';
 
+    if (s.paused) {
+      host.innerHTML = [
+        '<div style="background:rgba(12,14,20,0.95); border:2px solid #f59e0b; box-shadow:0 0 36px rgba(245,158,11,0.35); padding:24px; text-align:center;">',
+        '  <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#fbbf24; font-weight:800; margin-bottom:6px;">⏸ ПАУЗА</div>',
+        '  <div style="font-size:1.2rem; font-weight:900; color:#fff; margin-bottom:8px;">Микрофон и таймер остановлены</div>',
+        '  <div style="font-size:0.85rem; color:#9ca3af; margin-bottom:16px;">Нажмите «Продолжить», когда будете готовы говорить</div>',
+        '  <button class="lt-btn-primary" style="padding:10px 20px; border-radius:0;" onclick="VoicePage.toggleRoomPause()">▶ Продолжить</button>',
+        '</div>'
+      ].join('\n');
+      return;
+    }
     if (titleEl) {
       const unlearnedStr = s.unlearnedCount ? ` · НЕ ВЫУЧЕНО: ${s.unlearnedCount}` : '';
       titleEl.textContent = `ПРОЙДЕНО: ${s.solved} ИЗ ${s.total} · ОШИБОК: ${s.totalMistakes}${unlearnedStr}`;
