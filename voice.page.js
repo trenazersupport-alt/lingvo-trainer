@@ -42,7 +42,7 @@ window.VoicePage = {
     } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
       this.renderCorridor(root);
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
-      this.renderRoom(root);
+      this.;
     } else {
       this.scene = 'castle';
       this.renderCastle(root);
@@ -1172,7 +1172,67 @@ window.VoicePage = {
     };
     this.animFrameId = requestAnimationFrame(loop);
   },
+  playRoomBeep(type) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this._beepCtx) this._beepCtx = new AudioCtx();
+      const ctx = this._beepCtx;
+      if (ctx.state === 'suspended') ctx.resume();
 
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+
+      if (type === 'start') {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+      } else {
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(380, now + 0.14);
+      }
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } catch (e) {}
+  },
+
+  startRoomTurn() {
+    this.stopAudio();
+    clearTimeout(this.turnTimeoutId);
+    const s = this.session;
+    if (!s || s.finished) return;
+    if (s.queue.length === 0) {
+      this.finishRoomSession();
+      return;
+    }
+
+    s.mood = 'neutral';
+    s.revealTarget = false;
+    s.revealReason = '';
+    s.lastHeard = '';
+    s.matchedTokens = new Set();
+    this.updateRoomBubble();
+
+    if (!s.textMode) {
+      setTimeout(() => {
+        if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && !this.session.listening) {
+          this.listenRoomWord(true);
+        }
+      }, 250);
+
+      this.turnTimeoutId = setTimeout(() => {
+        if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode) {
+          this.handleRoomAttemptTimeout();
+        }
+      }, 10000);
+    }
+  },
    renderRoom(root) {
     const groups = this.buildGroupsForCurrentMode();
     const grp = groups[this.activeGroupIdx] || [];
@@ -1201,32 +1261,6 @@ window.VoicePage = {
     this.drawRoomUI(root);
     this.startRoomTurn();
   },
-
-  startRoomTurn() {
-    this.stopAudio();
-    const s = this.session;
-    if (!s || s.finished) return;
-    if (s.queue.length === 0) {
-      this.finishRoomSession();
-      return;
-    }
-
-    s.mood = 'neutral';
-    s.revealTarget = false;
-    s.revealReason = '';
-    s.lastHeard = '';
-    s.matchedTokens = new Set();
-    this.updateRoomBubble();
-
-    if (!s.textMode) {
-      setTimeout(() => {
-        if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && !this.session.listening) {
-          this.listenRoomWord(true);
-        }
-      }, 300);
-    }
-  },
-
   normalizeSpeech(str) {
     let s = String(str || '').toLowerCase()
       .replace(/[.,!?;:"«»()\-]/g, ' ')
@@ -1276,12 +1310,12 @@ window.VoicePage = {
     });
   },
 
-  listenRoomWord(isAuto = false) {
+   listenRoomWord(isAuto = false) {
     const s = this.session;
     if (!s || s.finished || s.listening || s.revealTarget || s.textMode) return;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      if (!isAuto && window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод — доступен ввод рунами', false);
+      if (!isAuto && window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод', false);
       s.textMode = true;
       this.updateRoomBubble();
       return;
@@ -1298,17 +1332,16 @@ window.VoicePage = {
     rec.maxAlternatives = 3;
 
     s.listening = true;
+    this.playRoomBeep('start');
     this.updateRoomBubble();
 
     rec.onresult = (ev) => {
       if (!this.session || this.session.finished || this.session.revealTarget || this.session.textMode) return;
       let interimText = '';
-      let isFinal = false;
       const alts = [];
 
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const res = ev.results[i];
-        if (res.isFinal) isFinal = true;
         for (let a = 0; a < res.length; a++) {
           alts.push(res[a].transcript);
         }
@@ -1323,25 +1356,18 @@ window.VoicePage = {
 
       const matched = alts.some(a => this.checkPhraseMatch(a, cur.target)) || this.checkPhraseMatch(interimText, cur.target);
       if (matched) {
+        clearTimeout(this.turnTimeoutId);
         s.listening = false;
+        this.playRoomBeep('stop');
         this.handleRoomSuccess();
         return;
-      }
-
-      if (isFinal && this.normalizeSpeech(heard).length > 1) {
-        s.mood = 'angry';
-        cur.fails = (cur.fails || 0) + 1;
-        s.totalMistakes++;
-        if (cur.fails >= 3) {
-          this.priorityIds.add(cur.id);
-          localStorage.setItem('lt_voice_priority', JSON.stringify([...this.priorityIds]));
-        }
       }
 
       this.updateRoomBubble();
     };
 
     rec.onerror = () => {
+      if (s.listening) this.playRoomBeep('stop');
       s.listening = false;
       this.updateRoomBubble();
     };
@@ -1351,12 +1377,48 @@ window.VoicePage = {
         this.session.listening = false;
         setTimeout(() => this.listenRoomWord(true), 150);
       } else if (this.session) {
+        if (this.session.listening) this.playRoomBeep('stop');
         this.session.listening = false;
         this.updateRoomBubble();
       }
     };
 
     try { rec.start(); } catch (e) { s.listening = false; }
+  },
+
+  handleRoomAttemptTimeout() {
+    this.stopAudio();
+    clearTimeout(this.turnTimeoutId);
+    const s = this.session;
+    if (!s || !s.queue.length || s.finished || s.revealTarget) return;
+
+    if (s.listening) this.playRoomBeep('stop');
+    s.listening = false;
+
+    const cur = s.queue.shift();
+    cur.fails = (cur.fails || 0) + 1;
+    s.totalMistakes++;
+    s.mood = 'angry';
+    s.revealTarget = true;
+    s.lastHeard = '';
+
+    if (window.WordsPage) {
+      WordsPage.lang = this.lang;
+      WordsPage.speak(cur.target);
+    }
+
+    if (cur.fails >= 3) {
+      s.unlearnedCount = (s.unlearnedCount || 0) + 1;
+      s.revealReason = 'Попытки исчерпаны (3 из 3) — слово отмечено как невыученное';
+      this.priorityIds.add(cur.id);
+      localStorage.setItem('lt_voice_priority', JSON.stringify([...this.priorityIds]));
+    } else {
+      s.revealReason = `Попытка ${cur.fails} из 3 не удалась — слово уходит в конец списка`;
+      s.queue.push(cur);
+    }
+
+    this.updateRoomBubble();
+    setTimeout(() => this.startRoomTurn(), 2800);
   },
 
   toggleRoomInputMode() {
@@ -1436,8 +1498,9 @@ window.VoicePage = {
     this.startRoomTurn();
   },
 
-  handleRoomSuccess() {
+    handleRoomSuccess() {
     this.stopAudio();
+    clearTimeout(this.turnTimeoutId);
     const s = this.session;
     if (!s || !s.queue.length) return;
     const cur = s.queue.shift();
@@ -1490,30 +1553,32 @@ window.VoicePage = {
     this.initRoomEngine();
   },
 
-  updateRoomBubble() {
+   updateRoomBubble() {
     const s = this.session;
     const host = document.getElementById('ltRoomBubbleHost');
     const titleEl = document.getElementById('ltRoomProgressTitle');
     if (!s || !host) return;
 
     if (titleEl) {
-      titleEl.textContent = `ПРОЙДЕНО: ${s.solved} ИЗ ${s.total} · ОШИБОК: ${s.totalMistakes}`;
+      const unlearnedStr = s.unlearnedCount ? ` · НЕ ВЫУЧЕНО: ${s.unlearnedCount}` : '';
+      titleEl.textContent = `ПРОЙДЕНО: ${s.solved} ИЗ ${s.total} · ОШИБОК: ${s.totalMistakes}${unlearnedStr}`;
     }
 
     if (s.finished) {
-      const isPerfect = s.totalMistakes === 0;
+      const isPerfect = s.totalMistakes === 0 && !s.unlearnedCount;
       const reward = isPerfect ? 10 : 5;
-      host.innerHTML = `
-        <div style="background:rgba(12,14,20,0.95); border:2px solid #10b981; box-shadow:0 0 36px rgba(16,185,129,0.4); padding:22px; text-align:center;">
-          <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#34d399; font-weight:800; margin-bottom:6px;">✦ ИСПЫТАНИЕ ЗАВЕРШЕНО</div>
-          <div style="font-size:1.25rem; font-weight:900; color:#fff; margin-bottom:8px;">${isPerfect ? 'Безупречно! Призрак отступил!' : 'Дверь открыта, все слова покорены'}</div>
-          <div style="font-size:0.9rem; color:#fcd34d; font-weight:700; margin-bottom:16px;">Награда: +${reward} ⚡</div>
-          <div style="display:flex; gap:10px; justify-content:center;">
-            <button class="lt-btn-primary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor' })">В коридор →</button>
-            <button class="lt-btn-secondary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.renderRoom(document.getElementById('appRoot'))">Повторить раунд</button>
-          </div>
-        </div>
-      `;
+      host.innerHTML = [
+        '<div style="background:rgba(12,14,20,0.95); border:2px solid #10b981; box-shadow:0 0 36px rgba(16,185,129,0.4); padding:22px; text-align:center;">',
+        '  <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#34d399; font-weight:800; margin-bottom:6px;">✦ ИСПЫТАНИЕ ЗАВЕРШЕНО</div>',
+        '  <div style="font-size:1.25rem; font-weight:900; color:#fff; margin-bottom:8px;">' + (isPerfect ? 'Безупречно! Призрак отступил!' : 'Дверь открыта') + '</div>',
+        (s.unlearnedCount ? '  <div style="font-size:0.85rem; color:#fca5a5; margin-bottom:8px;">Не выучено слов (отправлены в повтор): ' + s.unlearnedCount + '</div>' : ''),
+        '  <div style="font-size:0.9rem; color:#fcd34d; font-weight:700; margin-bottom:16px;">Награда: +' + reward + ' ⚡</div>',
+        '  <div style="display:flex; gap:10px; justify-content:center;">',
+        '    <button class="lt-btn-primary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.render(document.getElementById(\'appRoot\'), { scene: \'corridor\' })">В коридор →</button>',
+        '    <button class="lt-btn-secondary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.renderRoom(document.getElementById(\'appRoot\'))">Повторить</button>',
+        '  </div>',
+        '</div>'
+      ].join('\n');
       return;
     }
 
@@ -1521,63 +1586,80 @@ window.VoicePage = {
     if (!cur) return;
     const isAngry = s.mood === 'angry';
     const isPleased = s.mood === 'pleased';
-    const borderCol = isAngry ? '#ef4444' : (isPleased ? '#10b981' : 'rgba(220,38,38,0.65)');
-    const bgCol = isAngry ? 'rgba(42,10,16,0.96)' : 'rgba(12,14,20,0.94)';
+    const isFailedFinal = s.revealTarget && (cur.fails || 0) >= 3;
+
+    const borderCol = isFailedFinal ? '#dc2626' : (isAngry ? '#ef4444' : (isPleased ? '#10b981' : 'rgba(220,38,38,0.65)'));
+    const bgCol = isFailedFinal ? 'rgba(69,10,10,0.96)' : (isAngry ? 'rgba(42,10,16,0.96)' : 'rgba(12,14,20,0.94)');
     const shadowCol = isAngry ? 'rgba(239,68,68,0.55)' : 'rgba(0,0,0,0.65)';
     const statusCol = isAngry ? '#fca5a5' : (isPleased ? '#34d399' : '#9ca3af');
-    const statusText = isAngry ? '👻 ПРИЗРАК НЕ УЗНАЛ СЛОВО' : (isPleased ? '✦ ВЕРНО!' : '👻 ПРИЗРАК ВСЛУШИВАЕТСЯ');
+    const statusText = isFailedFinal ? '✖ НЕ ВЫУЧЕНО' : (isAngry ? '👻 НЕ УЗНАЛ' : (isPleased ? '✦ ВЕРНО' : '👻 СЛУШАЕТ'));
 
     const tokens = String(cur.target || '').split(/\s+/);
     const tokensHtml = tokens.map((tok, idx) => {
       const hit = s.matchedTokens && s.matchedTokens.has(idx);
-      return `<span style="display:inline-block; padding:2px 6px; margin:2px; border-bottom:2px solid ${hit ? '#10b981' : 'rgba(255,255,255,0.2)'}; color:${hit ? '#34d399' : '#64748b'}; font-weight:800; font-size:0.95rem;">${hit ? tok : '•••'}</span>`;
+      const bCol = hit ? '#10b981' : 'rgba(255,255,255,0.2)';
+      const tCol = hit ? '#34d399' : '#64748b';
+      return '<span style="display:inline-block; padding:2px 6px; margin:2px; border-bottom:2px solid ' + bCol + '; color:' + tCol + '; font-weight:800; font-size:0.95rem;">' + (hit ? tok : '•••') + '</span>';
     }).join('');
 
-    host.innerHTML = `
-      <div style="position:relative; background:${bgCol}; border:2px solid ${borderCol}; box-shadow:0 0 35px ${shadowCol}; padding:18px 20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
-          <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:${statusCol};">${statusText}</span>
-          <span style="font-size:0.82rem; font-weight:800; color:#fde047;">ОСТАЛОСЬ: ${s.queue.length}</span>
-        </div>
+    let centerHtml = '';
+    if (s.revealTarget) {
+      centerHtml = [
+        '<div style="font-size:0.75rem; color:#fca5a5; margin-bottom:4px;">' + (s.revealReason || '') + '</div>',
+        '<div style="font-size:1.85rem; font-weight:900; color:' + (isFailedFinal ? '#fca5a5' : '#fff') + '; letter-spacing:1px;">' + cur.target + '</div>',
+        '<div style="font-size:0.9rem; color:#fde047; margin-top:2px;">[' + cur.tr + ']</div>'
+      ].join('\n');
+    } else {
+      const hintLine = ((cur.fails || 0) >= 2 && cur.tr)
+        ? '<div style="font-size:0.82rem; color:#fde047; margin-top:6px;">[' + cur.tr + ']</div>'
+        : '';
+      centerHtml = [
+        '<div style="font-size:1.65rem; font-weight:900; color:#fff; line-height:1.25;">' + cur.prompt + '</div>',
+        hintLine,
+        '<div style="margin-top:10px; min-height:28px;">' + tokensHtml + '</div>'
+      ].join('\n');
+    }
 
-        <div style="text-align:center; padding:10px 6px;">
-          ${s.revealTarget ? `
-            <div style="font-size:0.76rem; color:#fca5a5; margin-bottom:4px;">${s.revealReason || 'Правильный ответ (уходит в конец очереди):'}</div>
-            <div style="font-size:1.85rem; font-weight:900; color:#fff; letter-spacing:1px;">${cur.target}</div>
-            <div style="font-size:0.9rem; color:#fde047; margin-top:2px;">[${cur.tr}] — ${cur.prompt}</div>
-          ` : `
-            <div style="font-size:0.74rem; color:#9ca3af; margin-bottom:6px;">${s.textMode ? 'Начерти перевод рунами:' : 'Произнеси перевод вслух:'}</div>
-            <div style="font-size:1.65rem; font-weight:900; color:#fff; line-height:1.25;">${cur.prompt}</div>
-            ${(cur.fails || 0) >= 2 && cur.tr ? `<div style="font-size:0.82rem; color:#fde047; margin-top:6px;">Подсказка тени: [${cur.tr}]</div>` : ''}
-            <div style="margin-top:10px; min-height:28px;">${tokensHtml}</div>
-          `}
-        </div>
+    let controlsHtml = '';
+    if (!s.revealTarget) {
+      const inputArea = s.textMode
+        ? [
+            '<div style="display:flex; gap:6px; margin-bottom:10px;">',
+            '  <input id="ltRoomRuneInput" type="text" placeholder="Перевод..." onkeydown="if(event.key===\'Enter\') VoicePage.submitRoomText()" style="flex:1; padding:9px 11px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:0.95rem; outline:none;">',
+            '  <button type="button" class="lt-btn-primary" style="padding:9px 14px; border-radius:0;" onclick="VoicePage.submitRoomText()">ОК</button>',
+            '</div>'
+          ].join('\n')
+        : [
+            '<div style="min-height:20px; font-size:0.78rem; color:' + (s.listening ? '#34d399' : '#9ca3af') + '; text-align:center; margin-bottom:10px;">',
+            '  ' + (s.lastHeard ? '«' + s.lastHeard + '»' : (s.listening ? '🎙' : '🔇')),
+            '</div>'
+          ].join('\n');
 
-        ${!s.revealTarget ? `
-          ${s.textMode ? `
-            <div style="display:flex; gap:6px; margin-bottom:10px;">
-              <input id="ltRoomRuneInput" type="text" placeholder="Впишите перевод..." onkeydown="if(event.key==='Enter') VoicePage.submitRoomText()" style="flex:1; padding:9px 12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:0.95rem; outline:none;" />
-              <button type="button" class="lt-btn-primary" style="padding:9px 14px; border-radius:0;" onclick="VoicePage.submitRoomText()">Ответить</button>
-            </div>
-          ` : `
-            <div style="min-height:22px; font-size:0.78rem; color:${isAngry ? '#fca5a5' : '#a7f3d0'}; text-align:center; margin-bottom:10px;">
-              ${s.lastHeard ? `🎙 Услышано: «${s.lastHeard}»` : (s.listening ? 'Слушаю... произнесите фразу на изучаемом языке' : 'Настройка слуха призрака...')}
-            </div>
-          `}
+      controlsHtml = [
+        inputArea,
+        '<div style="display:flex; gap:8px;">',
+        '  <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.78rem;" onclick="VoicePage.revealShadowHint()">👁 Подсказка</button>',
+        '  <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.78rem;" onclick="VoicePage.toggleRoomInputMode()">' + (s.textMode ? '🎙 Голос' : '⌨️ Текст') + '</button>',
+        '</div>',
+        '<button type="button" onclick="VoicePage.skipCannotSpeak()" style="width:100%; margin-top:6px; padding:6px; background:transparent; border:1px solid rgba(255,255,255,0.1); color:#9ca3af; font-size:0.72rem; cursor:pointer;">',
+        '  ⏳ Отложить',
+        '</button>'
+      ].join('\n');
+    }
 
-          <div style="display:flex; gap:8px; margin-bottom:6px;">
-            <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.76rem;" onclick="VoicePage.revealShadowHint()">👁 Подсказать слово</button>
-            <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.76rem;" onclick="VoicePage.toggleRoomInputMode()">${s.textMode ? '🎙 Отвечать голосом' : '⌨️ Написать ответ'}</button>
-          </div>
-
-          <button type="button" onclick="VoicePage.skipCannotSpeak()" style="width:100%; margin-top:4px; padding:6px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:#9ca3af; font-size:0.72rem; cursor:pointer;">
-            ⏳ Отложить слово в конец очереди
-          </button>
-        ` : ''}
-      </div>
-    `;
+    host.innerHTML = [
+      '<div style="position:relative; background:' + bgCol + '; border:2px solid ' + borderCol + '; box-shadow:0 0 35px ' + shadowCol + '; padding:18px 20px;">',
+      '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">',
+      '    <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:' + statusCol + ';">' + statusText + '</span>',
+      '    <span style="font-size:0.8rem; font-weight:800; color:#fde047;">' + s.queue.length + ' · попытка ' + ((cur.fails || 0) + 1) + '/3</span>',
+      '  </div>',
+      '  <div style="text-align:center; padding:8px 6px;">',
+      centerHtml,
+      '  </div>',
+      controlsHtml,
+      '</div>'
+    ].join('\n');
   },
-
   initRoomEngine() {
     const stage = document.getElementById('ltRoomStage');
     const canvas = document.getElementById('ltRoomCanvas');
