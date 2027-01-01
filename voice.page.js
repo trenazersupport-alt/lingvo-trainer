@@ -1189,3 +1189,461 @@ window.VoicePage = {
     this.animFrameId = requestAnimationFrame(loop);
   }
 };
+  ,
+  renderRoom(root) {
+    const groups = this.buildGroupsForCurrentMode();
+    const grp = groups[this.activeGroupIdx] || [];
+    if (!grp.length) {
+      this.scene = 'corridor';
+      this.renderCorridor(root);
+      return;
+    }
+
+    const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
+    this.session = {
+      key: keyPrefix + this.activeGroupIdx,
+      queue: grp.map(item => ({ ...item, fails: 0 })),
+      total: grp.length,
+      solved: 0,
+      totalMistakes: 0,
+      timeLeft: 13,
+      mood: 'neutral', // 'neutral' | 'angry' | 'pleased'
+      revealTarget: false,
+      listening: false,
+      lastHeard: '',
+      finished: false
+    };
+
+    this.drawRoomUI(root);
+    this.startRoomTurn();
+  },
+
+  startRoomTurn() {
+    this.stopAudio();
+    const s = this.session;
+    if (!s || s.finished) return;
+    if (s.queue.length === 0) {
+      this.finishRoomSession();
+      return;
+    }
+
+    s.timeLeft = 13;
+    s.mood = 'neutral';
+    s.revealTarget = false;
+    s.lastHeard = '';
+    this.updateRoomBubble();
+
+    this.timerId = setInterval(() => {
+      if (!this.session || this.session.finished) return;
+      this.session.timeLeft--;
+      const tEl = document.getElementById('ltRoomTimer');
+      if (tEl) {
+        tEl.textContent = this.session.timeLeft + ' сек';
+        tEl.style.color = this.session.timeLeft <= 4 ? '#ef4444' : '#fde047';
+      }
+      if (this.session.timeLeft <= 0) {
+        this.handleRoomFail('Время вышло!');
+      }
+    }, 1000);
+  },
+
+  normalizeSpeech(str) {
+    return String(str || '').toLowerCase().replace(/[.,!?;:'"«»()\-]/g, '').replace(/\s+/g, ' ').trim();
+  },
+
+  listenRoomWord() {
+    const s = this.session;
+    if (!s || s.finished || s.listening || s.revealTarget) return;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      if (window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод', false);
+      return;
+    }
+
+    const cur = s.queue[0];
+    if (!cur) return;
+
+    try { if (this.recObj) this.recObj.abort(); } catch (e) {}
+    const rec = new SpeechRec();
+    this.recObj = rec;
+    rec.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+
+    s.listening = true;
+    this.updateRoomBubble();
+
+    rec.onresult = (ev) => {
+      s.listening = false;
+      const alts = [];
+      for (let i = 0; i < ev.results[0].length; i++) {
+        alts.push(ev.results[0][i].transcript);
+      }
+      s.lastHeard = alts[0] || '';
+      const expected = this.normalizeSpeech(cur.target);
+      const isMatch = alts.some(a => {
+        const norm = this.normalizeSpeech(a);
+        return norm === expected || norm.includes(expected) || (expected.length > 2 && expected.includes(norm));
+      });
+
+      if (isMatch) {
+        this.handleRoomSuccess();
+      } else {
+        this.handleRoomFail('Услышано: «' + s.lastHeard + '»');
+      }
+    };
+
+    rec.onerror = () => {
+      s.listening = false;
+      this.updateRoomBubble();
+    };
+
+    rec.onend = () => {
+      s.listening = false;
+      this.updateRoomBubble();
+    };
+
+    rec.start();
+  },
+
+  handleRoomSuccess() {
+    this.stopAudio();
+    const s = this.session;
+    if (!s || !s.queue.length) return;
+    s.queue.shift();
+    s.solved++;
+    s.mood = 'pleased';
+    this.updateRoomBubble();
+    setTimeout(() => this.startRoomTurn(), 950);
+  },
+
+  handleRoomFail(reason) {
+    this.stopAudio();
+    const s = this.session;
+    if (!s || !s.queue.length) return;
+    const cur = s.queue.shift();
+    cur.fails = (cur.fails || 0) + 1;
+    s.totalMistakes++;
+    s.mood = 'angry';
+    s.revealTarget = true;
+    s.lastHeard = reason;
+
+    if (window.WordsPage) {
+      WordsPage.lang = this.lang;
+      WordsPage.speak(cur.target);
+    }
+
+    if (cur.fails >= 3) {
+      this.priorityIds.add(cur.id);
+      localStorage.setItem('lt_voice_priority', JSON.stringify([...this.priorityIds]));
+      if (window.WordsPage) WordsPage.showToast('⚠ 3 ошибки: слово «' + cur.target + '» отмечено как приоритетное!', false);
+    } else {
+      s.queue.push(cur);
+    }
+
+    this.updateRoomBubble();
+    setTimeout(() => this.startRoomTurn(), 2600);
+  },
+
+  async finishRoomSession() {
+    this.stopAudio();
+    const s = this.session;
+    if (!s) return;
+    s.finished = true;
+
+    const prevClears = Number(localStorage.getItem('lt_voice_clears_' + s.key) || 0);
+    const isPerfect = s.totalMistakes === 0;
+    const nextClears = isPerfect ? prevClears + 1 : Math.max(1, prevClears);
+    localStorage.setItem('lt_voice_clears_' + s.key, String(nextClears));
+
+    const reward = isPerfect ? 10 : 5;
+    if (AppState.user && window.fbDb) {
+      await window.fbDb.collection('users').doc(AppState.user.uid).update({
+        xp: firebase.firestore.FieldValue.increment(reward)
+      }).catch(() => {});
+    }
+    this.updateRoomBubble();
+  },
+  drawRoomUI(root) {
+    root.innerHTML = `<div style="width:100%; max-width:1440px; margin:0 auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); border-radius:0;">
+        <div>
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">КОМНАТА ПРИЗРАКА · ДВЕРЬ №${this.activeGroupIdx + 1}</div>
+          <h2 id="ltRoomProgressTitle" style="font-size:1.18rem; margin:2px 0 0 0; letter-spacing:0.5px;">ИСПЫТАНИЕ ГОЛОСОМ (11 СЛОВ)</h2>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor' })">← Выйти в коридор</button>
+        </div>
+      </div>
+      <div id="ltRoomStage" style="position:relative; width:100%; height:680px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
+        <canvas id="ltRoomCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
+        <div id="ltRoomBubbleHost" style="position:absolute; right:7%; top:14%; width:390px; max-width:88%; z-index:15;"></div>
+      </div>
+    </div>`;
+
+    this.initRoomEngine();
+  },
+
+  updateRoomBubble() {
+    const s = this.session;
+    const host = document.getElementById('ltRoomBubbleHost');
+    const titleEl = document.getElementById('ltRoomProgressTitle');
+    if (!s || !host) return;
+
+    if (titleEl) {
+      titleEl.textContent = `ПРОЙДЕНО: ${s.solved} ИЗ ${s.total} · ОШИБОК: ${s.totalMistakes}`;
+    }
+
+    if (s.finished) {
+      const isPerfect = s.totalMistakes === 0;
+      const reward = isPerfect ? 10 : 5;
+      host.innerHTML = `<div style="background:rgba(12,14,20,0.95); border:2px solid #10b981; box-shadow:0 0 36px rgba(16,185,129,0.4); padding:22px; text-align:center;">
+        <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#34d399; font-weight:800; margin-bottom:6px;">✦ ИСПЫТАНИЕ ЗАВЕРШЕНО</div>
+        <div style="font-size:1.25rem; font-weight:900; color:#fff; margin-bottom:8px;">${isPerfect ? 'Безупречно! Призрак отступил!' : 'Дверь открыта, но тень запомнила ошибки'}</div>
+        <div style="font-size:0.9rem; color:#fcd34d; font-weight:700; margin-bottom:16px;">Награда: +${reward} 👻</div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button class="lt-btn-primary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor' })">В коридор →</button>
+          <button class="lt-btn-secondary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.renderRoom(document.getElementById('appRoot'))">Повторить раунд</button>
+        </div>
+      </div>`;
+      return;
+    }
+
+    const cur = s.queue[0];
+    if (!cur) return;
+    const isAngry = s.mood === 'angry';
+    const isPleased = s.mood === 'pleased';
+    const borderCol = isAngry ? '#ef4444' : (isPleased ? '#10b981' : 'rgba(220,38,38,0.65)');
+    const safeTarget = cur.target.replace(/'/g, "\\'");
+
+    host.innerHTML = `<div style="position:relative; background:${isAngry ? 'rgba(42,10,14,0.96)' : 'rgba(12,14,20,0.94)'}; border:2px solid ${borderCol}; box-shadow:0 0 35px ${isAngry ? 'rgba(239,68,68,0.55)' : 'rgba(0,0,0,0.9)'}; padding:20px; transition:all 0.25s ease;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
+        <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:${isAngry ? '#fca5a5' : '#9ca3af'};">
+          ${isAngry ? '👹 ПРИЗРАК В ЯРОСТИ!' : (isPleased ? '✦ ВЕРНО!' : `ПОПЫТКА ${cur.fails + 1} ИЗ 3`)}
+        </span>
+        <span id="ltRoomTimer" style="font-size:0.95rem; font-weight:900; color:#fde047;">${s.timeLeft} сек</span>
+      </div>
+
+      <div style="text-align:center; padding:12px 6px;">
+        ${s.revealTarget ? `
+          <div style="font-size:0.76rem; color:#fca5a5; margin-bottom:4px;">Правильный ответ (слово уходит в конец очереди):</div>
+          <div style="font-size:1.85rem; font-weight:900; color:#fff; letter-spacing:1px;">${cur.target}</div>
+          <div style="font-size:0.9rem; color:#fde047; margin-top:2px;">[${cur.tr}] — ${cur.prompt}</div>
+        ` : `
+          <div style="font-size:0.75rem; color:#9ca3af; margin-bottom:6px;">Произнеси перевод вслух:</div>
+          <div style="font-size:1.65rem; font-weight:900; color:#fff; line-height:1.25;">${cur.prompt}</div>
+          ${cur.hint ? `<div style="font-size:0.78rem; color:#94a3b8; margin-top:6px;">${cur.hint}</div>` : ''}
+        `}
+      </div>
+
+      ${s.lastHeard ? `<div style="font-size:0.76rem; color:${isAngry ? '#fca5a5' : '#a7f3d0'}; text-align:center; margin-bottom:10px;">${s.lastHeard}</div>` : ''}
+
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+        <button type="button" class="lt-btn-primary" style="flex:1; padding:11px 14px; border-radius:0; font-weight:800; ${s.listening ? 'background:#dc2626; box-shadow:0 0 22px #ef4444;' : ''}"
+          onclick="VoicePage.listenRoomWord()" ${s.revealTarget ? 'disabled' : ''}>
+          ${s.listening ? '🎙️ Слушаю голос...' : '🎤 Произнести'}
+        </button>
+        <button type="button" class="lt-btn-secondary" style="padding:11px 12px; border-radius:0;" onclick="if(window.WordsPage){ WordsPage.lang='${this.lang}'; WordsPage.speak('${safeTarget}'); }" title="Подсказка: озвучить">
+          🔊
+        </button>
+      </div>
+    </div>`;
+  },
+  initRoomEngine() {
+    const stage = document.getElementById('ltRoomStage');
+    const canvas = document.getElementById('ltRoomCanvas');
+    if (!stage || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = (canvas.width = stage.clientWidth);
+    const h = (canvas.height = stage.clientHeight);
+
+    const dust = Array.from({ length: 55 }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 1 + Math.random() * 1.8, vx: (Math.random() - 0.5) * 0.25, vy: -0.08 - Math.random() * 0.22,
+      alpha: 0.2 + Math.random() * 0.6
+    }));
+
+    const mist = Array.from({ length: 14 }, (_, i) => ({
+      x: (w / 7) * i, y: h * (0.72 + (i % 4) * 0.06),
+      rx: 180 + Math.random() * 150, ry: 24 + Math.random() * 18,
+      speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.09 + Math.random() * 0.08
+    }));
+
+    let tick = 0;
+    const loop = () => {
+      if (!document.getElementById('ltRoomCanvas')) return;
+      tick += 0.025;
+
+      // Стены пыльной комнаты с ободранными обоями
+      const wallG = ctx.createRadialGradient(w * 0.25, h * 0.35, 30, w * 0.45, h * 0.5, w * 0.8);
+      wallG.addColorStop(0, '#16222c');
+      wallG.addColorStop(0.55, '#0b1016');
+      wallG.addColorStop(1, '#040508');
+      ctx.fillStyle = wallG;
+      ctx.fillRect(0, 0, w, h);
+
+      // Трещины и обрывки старых обоев на стенах
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.lineWidth = 1.5;
+      for (let x = 40; x < w; x += 68) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h * 0.84); ctx.stroke();
+      }
+
+      // Деревянный пол комнаты
+      const floorG = ctx.createLinearGradient(0, h * 0.84, 0, h);
+      floorG.addColorStop(0, '#07090d');
+      floorG.addColorStop(1, '#141923');
+      ctx.fillStyle = floorG;
+      ctx.fillRect(0, h * 0.84, w, h * 0.16);
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      for (let px = -w * 0.2; px < w * 1.2; px += 52) {
+        ctx.beginPath(); ctx.moveTo(w * 0.5 + (px - w * 0.5) * 0.78, h * 0.84); ctx.lineTo(px, h); ctx.stroke();
+      }
+
+      // Открытое окно слева с ночным небом, луной и косым лучом света
+      const wx = w * 0.09, wy = h * 0.12, ww = 165, wh = 285;
+      const winAura = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 15, wx + ww / 2, wy + wh / 2, 290);
+      winAura.addColorStop(0, 'rgba(186, 230, 253, 0.35)');
+      winAura.addColorStop(0.55, 'rgba(22, 78, 99, 0.14)');
+      winAura.addColorStop(1, 'rgba(4, 5, 8, 0)');
+      ctx.fillStyle = winAura;
+      ctx.fillRect(0, 0, w * 0.58, h * 0.88);
+
+      ctx.fillStyle = '#0c2736';
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(wx + 48, wy + 58, 22, 0, Math.PI * 2); ctx.fill();
+
+      // Рама открытого окна и переплёт
+      ctx.strokeStyle = '#070a0f';
+      ctx.lineWidth = 7;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh * 0.45); ctx.lineTo(wx + ww, wy + wh * 0.45); ctx.stroke();
+
+      // Колышущиеся на ветру рваные занавески
+      const sway = Math.sin(tick * 1.4) * 12;
+      ctx.fillStyle = 'rgba(15, 23, 32, 0.86)';
+      ctx.beginPath();
+      ctx.moveTo(wx - 14, wy - 6); ctx.lineTo(wx + 34, wy - 6);
+      ctx.quadraticCurveTo(wx + 18 + sway, wy + wh * 0.5, wx + 42 + sway * 1.4, wy + wh + 18);
+      ctx.lineTo(wx - 16, wy + wh + 18); ctx.closePath(); ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(wx + ww - 34, wy - 6); ctx.lineTo(wx + ww + 14, wy - 6);
+      ctx.lineTo(wx + ww + 16, wy + wh + 18);
+      ctx.quadraticCurveTo(wx + ww - 18 + sway, wy + wh * 0.5, wx + ww - 34, wy - 6);
+      ctx.closePath(); ctx.fill();
+
+      // Косой луч лунного света на пол
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.07)';
+      ctx.beginPath();
+      ctx.moveTo(wx, wy + wh); ctx.lineTo(wx + ww, wy + wh);
+      ctx.lineTo(wx + ww + 240, h * 0.96); ctx.lineTo(wx + 35, h * 0.96);
+      ctx.closePath(); ctx.fill();
+
+      // Густая паутина в углах комнаты и на окне
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.18)';
+      ctx.lineWidth = 1;
+      for (let r = 24; r <= 144; r += 24) {
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(w, 0, r, Math.PI / 2, Math.PI); ctx.stroke();
+      }
+
+      // ЖУТКИЙ ПРИЗРАК-ЭКЗАМЕНАТОР В ЦЕНТРЕ КОМНАТЫ
+      const isAngry = this.session?.mood === 'angry';
+      const isPleased = this.session?.mood === 'pleased';
+      const gx = w * 0.42 + Math.sin(tick * 1.1) * 14 + (isAngry ? Math.sin(tick * 28) * 5 : 0);
+      const gy = h * 0.48 + Math.cos(tick * 1.5) * 10;
+
+      ctx.save();
+      ctx.translate(gx, gy);
+
+      // Призрачная аура (багровая в ярости, бирюзовая в покое)
+      const gAura = ctx.createRadialGradient(0, 0, 12, 0, 10, 145);
+      gAura.addColorStop(0, isAngry ? 'rgba(239, 68, 68, 0.45)' : (isPleased ? 'rgba(16, 185, 129, 0.35)' : 'rgba(148, 163, 184, 0.24)'));
+      gAura.addColorStop(1, 'rgba(5, 7, 11, 0)');
+      ctx.fillStyle = gAura;
+      ctx.beginPath(); ctx.arc(0, 10, 145, 0, Math.PI * 2); ctx.fill();
+
+      // Многослойное дымчатое тело призрака
+      for (let layer = 0; layer < 3; layer++) {
+        const wv = Math.sin(tick * 2.4 + layer) * 12;
+        const bodyG = ctx.createLinearGradient(0, -85, 0, 125);
+        bodyG.addColorStop(0, isAngry ? `rgba(254, 202, 202, ${0.42 - layer * 0.08})` : `rgba(226, 232, 240, ${0.42 - layer * 0.08})`);
+        bodyG.addColorStop(0.6, `rgba(100, 116, 139, ${0.22 - layer * 0.04})`);
+        bodyG.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = bodyG;
+        ctx.beginPath();
+        ctx.moveTo(0, -88);
+        ctx.bezierCurveTo(-44 - layer * 5, -86, -48 + wv, -22, -68 + wv * 1.3, 35);
+        ctx.quadraticCurveTo(-36, 36, -32 + wv, 115);
+        ctx.quadraticCurveTo(-10, 92, 6 - wv, 128);
+        ctx.quadraticCurveTo(24, 94, 36 - wv, 116);
+        ctx.quadraticCurveTo(42, 38, 68 - wv * 1.3, 32);
+        ctx.bezierCurveTo(48 - wv, -22, 44 + layer * 5, -86, 0, -88);
+        ctx.fill();
+      }
+
+      // Светящиеся алые глаза призрака
+      ctx.fillStyle = isAngry ? '#ff1e1e' : (isPleased ? '#34d399' : '#ef4444');
+      ctx.shadowBlur = isAngry ? 22 : 12;
+      ctx.shadowColor = isAngry ? '#ef4444' : '#dc2626';
+      ctx.beginPath();
+      ctx.ellipse(-15, -44, isAngry ? 7.5 : 5.5, isAngry ? 4.5 : 7.5, isAngry ? 0.25 : 0, 0, Math.PI * 2);
+      ctx.ellipse(15, -44, isAngry ? 7.5 : 5.5, isAngry ? 4.5 : 7.5, isAngry ? -0.25 : 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ЗЛОБНЫЙ ОСКАЛ при ошибке (или мрачный рот)
+      if (isAngry) {
+        ctx.fillStyle = '#090204';
+        ctx.beginPath();
+        ctx.moveTo(-24, -18);
+        ctx.quadraticCurveTo(0, -6, 24, -18);
+        ctx.quadraticCurveTo(18, 12, 0, 14);
+        ctx.quadraticCurveTo(-18, 12, -24, -18);
+        ctx.closePath();
+        ctx.fill();
+
+        // Острые зубы оскала
+        ctx.fillStyle = '#f8fafc';
+        [-16, -8, 0, 8, 16].forEach(tx => {
+          ctx.beginPath();
+          ctx.moveTo(tx - 3, -15); ctx.lineTo(tx, -5); ctx.lineTo(tx + 3, -15);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(tx - 2.5, 9); ctx.lineTo(tx, 1); ctx.lineTo(tx + 2.5, 9);
+          ctx.closePath(); ctx.fill();
+        });
+      } else {
+        ctx.fillStyle = 'rgba(9, 11, 16, 0.75)';
+        ctx.beginPath(); ctx.ellipse(0, -16, 6, 9, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Клубы пыли в лунном свете
+      dust.forEach(p => {
+        p.x += p.vx + Math.sin(tick + p.y * 0.01) * 0.16;
+        p.y += p.vy;
+        if (p.y < 10) { p.y = h * 0.84; p.x = Math.random() * w; }
+        ctx.fillStyle = `rgba(224, 242, 254, ${p.alpha})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Стелющийся туман по полу
+      mist.forEach(f => {
+        f.x += f.speed;
+        if (f.x - f.rx > w) f.x = -f.rx;
+        if (f.x + f.rx < 0) f.x = w + f.rx;
+        const fg = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.rx);
+        fg.addColorStop(0, `rgba(148, 163, 184, ${f.alpha})`);
+        fg.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      this.animFrameId = requestAnimationFrame(loop);
+    };
+    this.animFrameId = requestAnimationFrame(loop);
+  }
+};
