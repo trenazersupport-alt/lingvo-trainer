@@ -742,7 +742,6 @@ window.VoicePage = {
     };
     this.animFrameId = requestAnimationFrame(loop);
   }
-};
   ,
   chunkBy11(arr) {
     const res = [];
