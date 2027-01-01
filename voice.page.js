@@ -1201,7 +1201,7 @@ window.VoicePage = {
     this.startRoomTurn();
   },
 
-  startRoomTurn() {
+   startRoomTurn() {
     this.stopAudio();
     const s = this.session;
     if (!s || s.finished) return;
@@ -1214,6 +1214,7 @@ window.VoicePage = {
     s.mood = 'neutral';
     s.revealTarget = false;
     s.lastHeard = '';
+    s.matchedTokens = new Set();
     this.updateRoomBubble();
 
     this.timerId = setInterval(() => {
@@ -1228,18 +1229,70 @@ window.VoicePage = {
         this.handleRoomFail('Время вышло!');
       }
     }, 1000);
+
+    // Автоматический старт микрофона в стиле Duolingo
+    setTimeout(() => {
+      if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.listening) {
+        this.listenRoomWord(true);
+      }
+    }, 350);
   },
 
   normalizeSpeech(str) {
-    return String(str || '').toLowerCase().replace(/[.,!?;:'"«»()\-]/g, '').replace(/\s+/g, ' ').trim();
+    let s = String(str || '').toLowerCase()
+      .replace(/[.,!?;:"«»()\-]/g, ' ')
+      .replace(/[’']/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (this.lang === 'en') {
+      const map = {
+        "i'm": "i am", "you're": "you are", "he's": "he is", "she's": "she is",
+        "it's": "it is", "we're": "we are", "they're": "they are",
+        "what's": "what is", "where's": "where is", "who's": "who is", "how's": "how is",
+        "that's": "that is", "there's": "there is", "don't": "do not", "doesn't": "does not",
+        "didn't": "did not", "can't": "cannot", "won't": "will not", "isn't": "is not",
+        "aren't": "are not", "wasn't": "was not", "weren't": "were not",
+        "i've": "i have", "you've": "you have", "i'll": "i will", "you'll": "you will"
+      };
+      s = s.split(' ').map(w => map[w] || w).join(' ');
+    }
+    return s.replace(/'/g, '').replace(/\s+/g, ' ').trim();
   },
 
-  listenRoomWord() {
+  checkPhraseMatch(spokenRaw, targetRaw) {
+    const variants = String(targetRaw || '').split(/[\/|]/).map(v => this.normalizeSpeech(v)).filter(Boolean);
+    const spoken = this.normalizeSpeech(spokenRaw);
+    if (!spoken) return false;
+
+    return variants.some(expected => {
+      if (spoken === expected || spoken.includes(expected)) return true;
+      if (expected.length > 2 && expected.includes(spoken) && spoken.length >= expected.length * 0.8) return true;
+      const expWords = expected.split(' ');
+      const spkWords = new Set(spoken.split(' '));
+      return expWords.length > 0 && expWords.every(ew => spkWords.has(ew));
+    });
+  },
+
+  updateLiveTokens(spokenRaw, targetRaw) {
+    const s = this.session;
+    if (!s) return;
+    const spokenWords = new Set(this.normalizeSpeech(spokenRaw).split(' ').filter(Boolean));
+    const rawWords = String(targetRaw || '').split(/\s+/);
+    rawWords.forEach((rw, idx) => {
+      const norm = this.normalizeSpeech(rw);
+      if (norm && (spokenWords.has(norm) || [...spokenWords].some(sw => sw.includes(norm) && norm.length > 1))) {
+        s.matchedTokens.add(idx);
+      }
+    });
+  },
+
+  listenRoomWord(isAuto = false) {
     const s = this.session;
     if (!s || s.finished || s.listening || s.revealTarget) return;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      if (window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод', false);
+      if (!isAuto && window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод', false);
       return;
     }
 
@@ -1250,28 +1303,41 @@ window.VoicePage = {
     const rec = new SpeechRec();
     this.recObj = rec;
     rec.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 3;
 
     s.listening = true;
     this.updateRoomBubble();
 
     rec.onresult = (ev) => {
-      s.listening = false;
+      if (!this.session || this.session.finished || this.session.revealTarget) return;
+      let interimText = '';
+      let isFinal = false;
       const alts = [];
-      for (let i = 0; i < ev.results[0].length; i++) {
-        alts.push(ev.results[0][i].transcript);
-      }
-      s.lastHeard = alts[0] || '';
-      const expected = this.normalizeSpeech(cur.target);
-      const isMatch = alts.some(a => {
-        const norm = this.normalizeSpeech(a);
-        return norm === expected || norm.includes(expected) || (expected.length > 2 && expected.includes(norm));
-      });
 
-      if (isMatch) {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        if (res.isFinal) isFinal = true;
+        for (let a = 0; a < res.length; a++) {
+          alts.push(res[a].transcript);
+        }
+        interimText += res[0].transcript + ' ';
+      }
+
+      s.lastHeard = (alts[0] || interimText).trim();
+      this.updateLiveTokens(s.lastHeard, cur.target);
+
+      const matched = alts.some(a => this.checkPhraseMatch(a, cur.target)) || this.checkPhraseMatch(interimText, cur.target);
+      if (matched) {
+        s.listening = false;
         this.handleRoomSuccess();
-      } else {
+        return;
+      }
+
+      this.updateRoomBubble();
+
+      if (isFinal) {
+        s.listening = false;
         this.handleRoomFail('Услышано: «' + s.lastHeard + '»');
       }
     };
@@ -1282,22 +1348,35 @@ window.VoicePage = {
     };
 
     rec.onend = () => {
-      s.listening = false;
-      this.updateRoomBubble();
+      if (this.session && this.session.listening && !this.session.finished && !this.session.revealTarget) {
+        this.session.listening = false;
+        this.updateRoomBubble();
+      }
     };
 
-    rec.start();
+    try { rec.start(); } catch (e) { s.listening = false; }
+  },
+
+  skipCannotSpeak() {
+    this.stopAudio();
+    const s = this.session;
+    if (!s || !s.queue.length || s.finished) return;
+    const cur = s.queue.shift();
+    s.queue.push(cur);
+    if (window.WordsPage) WordsPage.showToast('⏳ Слово отложено на конец раунда без штрафа', true);
+    this.startRoomTurn();
   },
 
   handleRoomSuccess() {
     this.stopAudio();
     const s = this.session;
     if (!s || !s.queue.length) return;
-    s.queue.shift();
+    const cur = s.queue.shift();
+    String(cur.target || '').split(/\s+/).forEach((_, idx) => s.matchedTokens.add(idx));
     s.solved++;
     s.mood = 'pleased';
     this.updateRoomBubble();
-    setTimeout(() => this.startRoomTurn(), 950);
+    setTimeout(() => this.startRoomTurn(), 900);
   },
 
   handleRoomFail(reason) {
@@ -1360,7 +1439,7 @@ window.VoicePage = {
       </div>
       <div id="ltRoomStage" style="position:relative; width:100%; height:680px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
         <canvas id="ltRoomCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
-        <div id="ltRoomBubbleHost" style="position:absolute; right:7%; top:14%; width:390px; max-width:88%; z-index:15;"></div>
+        <div id="ltRoomBubbleHost" style="position:absolute; right:6%; top:12%; width:420px; max-width:90%; z-index:15;"></div>
       </div>
     </div>`;
 
@@ -1399,37 +1478,48 @@ window.VoicePage = {
     const borderCol = isAngry ? '#ef4444' : (isPleased ? '#10b981' : 'rgba(220,38,38,0.65)');
     const safeTarget = cur.target.replace(/'/g, "\\'");
 
+    const tokens = String(cur.target || '').split(/\s+/);
+    const tokensHtml = tokens.map((tok, idx) => {
+      const hit = s.matchedTokens && s.matchedTokens.has(idx);
+      return `<span style="display:inline-block; padding:2px 6px; margin:2px; border-bottom:2px solid ${hit ? '#10b981' : 'rgba(255,255,255,0.2)'}; color:${hit ? '#34d399' : '#64748b'}; font-weight:800; font-size:0.95rem; transition:all 0.15s ease;">${hit ? tok : '•••'}</span>`;
+    }).join('');
+
     host.innerHTML = `<div style="position:relative; background:${isAngry ? 'rgba(42,10,14,0.96)' : 'rgba(12,14,20,0.94)'}; border:2px solid ${borderCol}; box-shadow:0 0 35px ${isAngry ? 'rgba(239,68,68,0.55)' : 'rgba(0,0,0,0.9)'}; padding:20px; transition:all 0.25s ease;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
-        <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:${isAngry ? '#fca5a5' : '#9ca3af'};">
+        <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:${isAngry ? '#fca5a5' : (isPleased ? '#34d399' : '#9ca3af')};">
           ${isAngry ? '👹 ПРИЗРАК В ЯРОСТИ!' : (isPleased ? '✦ ВЕРНО!' : `ПОПЫТКА ${cur.fails + 1} ИЗ 3`)}
         </span>
         <span id="ltRoomTimer" style="font-size:0.95rem; font-weight:900; color:#fde047;">${s.timeLeft} сек</span>
       </div>
 
-      <div style="text-align:center; padding:12px 6px;">
+      <div style="text-align:center; padding:10px 6px;">
         ${s.revealTarget ? `
-          <div style="font-size:0.76rem; color:#fca5a5; margin-bottom:4px;">Правильный ответ (слово уходит в конец очереди):</div>
+          <div style="font-size:0.76rem; color:#fca5a5; margin-bottom:4px;">Правильный ответ (уходит в конец очереди):</div>
           <div style="font-size:1.85rem; font-weight:900; color:#fff; letter-spacing:1px;">${cur.target}</div>
           <div style="font-size:0.9rem; color:#fde047; margin-top:2px;">[${cur.tr}] — ${cur.prompt}</div>
         ` : `
-          <div style="font-size:0.75rem; color:#9ca3af; margin-bottom:6px;">Произнеси перевод вслух:</div>
+          <div style="font-size:0.74rem; color:#9ca3af; margin-bottom:6px;">Произнеси перевод вслух:</div>
           <div style="font-size:1.65rem; font-weight:900; color:#fff; line-height:1.25;">${cur.prompt}</div>
-          ${cur.hint ? `<div style="font-size:0.78rem; color:#94a3b8; margin-top:6px;">${cur.hint}</div>` : ''}
+          <div style="margin-top:10px; min-height:28px;">${tokensHtml}</div>
         `}
       </div>
 
-      ${s.lastHeard ? `<div style="font-size:0.76rem; color:${isAngry ? '#fca5a5' : '#a7f3d0'}; text-align:center; margin-bottom:10px;">${s.lastHeard}</div>` : ''}
+      <div style="min-height:22px; font-size:0.78rem; color:${isAngry ? '#fca5a5' : '#a7f3d0'}; text-align:center; margin-bottom:10px;">
+        ${s.lastHeard ? `🎙️ «${s.lastHeard}»` : (s.listening ? 'Говорите сейчас — слова распознаются на лету...' : '')}
+      </div>
 
-      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
         <button type="button" class="lt-btn-primary" style="flex:1; padding:11px 14px; border-radius:0; font-weight:800; ${s.listening ? 'background:#dc2626; box-shadow:0 0 22px #ef4444;' : ''}"
-          onclick="VoicePage.listenRoomWord()" ${s.revealTarget ? 'disabled' : ''}>
-          ${s.listening ? '🎙️ Слушаю голос...' : '🎤 Произнести'}
+          onclick="VoicePage.listenRoomWord(false)" ${s.revealTarget ? 'disabled' : ''}>
+          ${s.listening ? '🎙️ Слушаю...' : '🎤 Говорить'}
         </button>
-        <button type="button" class="lt-btn-secondary" style="padding:11px 12px; border-radius:0;" onclick="if(window.WordsPage){ WordsPage.lang='${this.lang}'; WordsPage.speak('${safeTarget}'); }" title="Подсказка: озвучить">
+        <button type="button" class="lt-btn-secondary" style="padding:11px 12px; border-radius:0;" onclick="if(window.WordsPage){ WordsPage.lang='${this.lang}'; WordsPage.speak('${safeTarget}'); }" title="Озвучить">
           🔊
         </button>
       </div>
+      <button type="button" onclick="VoicePage.skipCannotSpeak()" style="width:100%; margin-top:8px; padding:6px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:#9ca3af; font-size:0.72rem; cursor:pointer;">
+        Не могу сейчас говорить (отложить)
+      </button>
     </div>`;
   },
   initRoomEngine() {
