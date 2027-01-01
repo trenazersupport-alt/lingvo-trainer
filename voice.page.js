@@ -1438,7 +1438,7 @@ window.VoicePage = {
     try { rec.start(); } catch (e) { s.listening = false; }
   },
 
-  handleRoomAttemptTimeout() {
+   handleRoomAttemptTimeout() {
     this.stopAudio();
     clearTimeout(this.turnTimeoutId);
     const s = this.session;
@@ -1452,6 +1452,7 @@ window.VoicePage = {
     s.totalMistakes++;
     s.mood = 'angry';
     s.revealTarget = true;
+    s.revealedItem = cur;
     s.lastHeard = '';
 
     if (window.WordsPage) {
@@ -1522,7 +1523,7 @@ window.VoicePage = {
     const val = inp.value.trim();
     if (!val) return;
 
-    const cur = s.queue[0];
+    const cur = (s.revealTarget && s.revealedItem) ? s.revealedItem : s.queue[0];
     s.lastHeard = val;
     this.updateLiveTokens(val, cur.target);
 
@@ -1616,7 +1617,6 @@ window.VoicePage = {
       '      <h2 id="ltRoomProgressTitle" style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">ИСПЫТАНИЕ ГОЛОСОМ</h2>',
       '    </div>',
       '    <div style="display:flex; gap:8px; flex-wrap:wrap;">',
-      '      <button id="ltRoomPauseBtn" class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.toggleRoomPause()">⏸ Пауза</button>',
       '      <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.exitRoomToCorridor()">← Выйти в коридор</button>',
       '    </div>',
       '  </div>',
@@ -1730,9 +1730,10 @@ window.VoicePage = {
         '  <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.78rem;" onclick="VoicePage.revealShadowHint()">👁 Подсказка</button>',
         '  <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.78rem;" onclick="VoicePage.toggleRoomInputMode()">' + (s.textMode ? '🎙 Голос' : '⌨️ Текст') + '</button>',
         '</div>',
-        '<button type="button" onclick="VoicePage.skipCannotSpeak()" style="width:100%; margin-top:6px; padding:6px; background:transparent; border:1px solid rgba(255,255,255,0.1); color:#9ca3af; font-size:0.72rem; cursor:pointer;">',
-        '  ⏳ Отложить',
-        '</button>'
+                '<div style="display:flex; gap:8px; margin-top:6px;">',
+        '  <button type="button" onclick="VoicePage.toggleRoomPause()" style="flex:1; padding:6px; background:transparent; border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.74rem; cursor:pointer;">⏸ Пауза</button>',
+        '  <button type="button" onclick="VoicePage.skipCannotSpeak()" style="flex:1; padding:6px; background:transparent; border:1px solid rgba(255,255,255,0.1); color:#9ca3af; font-size:0.74rem; cursor:pointer;">⏳ Отложить</button>',
+        '</div>'
       ].join('\n');
     }
 
@@ -1740,7 +1741,7 @@ window.VoicePage = {
       '<div style="position:relative; background:' + bgCol + '; border:2px solid ' + borderCol + '; box-shadow:0 0 35px ' + shadowCol + '; padding:18px 20px;">',
       '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">',
       '    <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:' + statusCol + ';">' + statusText + '</span>',
-      '    <span style="font-size:0.8rem; font-weight:800; color:#fde047;">' + s.queue.length + ' · попытка ' + ((cur.fails || 0) + 1) + '/3</span>',
+             '    <span style="font-size:0.8rem; font-weight:800; color:#fde047;">' + s.queue.length + ' · попытка ' + (s.revealTarget ? (cur.fails || 1) : ((cur.fails || 0) + 1)) + '/3</span>',
       '  </div>',
       '  <div style="text-align:center; padding:8px 6px;">',
       centerHtml,
