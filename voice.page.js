@@ -42,7 +42,7 @@ window.VoicePage = {
     } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
       this.renderCorridor(root);
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
-      this.;
+      this.renderRoom(root);
     } else {
       this.scene = 'castle';
       this.renderCastle(root);
