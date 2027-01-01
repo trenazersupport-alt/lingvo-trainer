@@ -921,9 +921,9 @@ window.VoicePage = {
     const w = (canvas.width = stage.clientWidth);
     const h = (canvas.height = stage.clientHeight);
 
-    const mist = Array.from({ length: 16 }, (_, i) => ({
-      x: (w / 8) * i, y: h * (0.62 + (i % 4) * 0.08),
-      rx: 175 + Math.random() * 145, ry: 22 + Math.random() * 16,
+    const mist = Array.from({ length: 14 }, (_, i) => ({
+      x: (w / 7) * i, y: h * (0.66 + (i % 4) * 0.07),
+      rx: 175 + Math.random() * 145, ry: 20 + Math.random() * 15,
       speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1), alpha: 0.09 + Math.random() * 0.08
     }));
 
@@ -931,120 +931,133 @@ window.VoicePage = {
     const loop = () => {
       if (!document.getElementById('ltCorridorCanvas')) return;
       tick += 0.025;
-      const vx = w * 0.5, vy = h * 0.45;
-      const boxW = 190, boxH = 135;
+      const vx = w * 0.5, vy = h * 0.46;
+      const boxW = 180, boxH = 140;
 
+      // Багрово-бордовые стены (верхний ярус)
       const leftWall = ctx.createLinearGradient(0, 0, vx - boxW / 2, 0);
-      leftWall.addColorStop(0, '#1d252d'); leftWall.addColorStop(0.6, '#0e1319'); leftWall.addColorStop(1, '#040609');
+      leftWall.addColorStop(0, '#2d0c12'); leftWall.addColorStop(0.55, '#17070b'); leftWall.addColorStop(1, '#060305');
       ctx.fillStyle = leftWall;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
       const rightWall = ctx.createLinearGradient(w, 0, vx + boxW / 2, 0);
-      rightWall.addColorStop(0, '#1d252d'); rightWall.addColorStop(0.6, '#0e1319'); rightWall.addColorStop(1, '#040609');
+      rightWall.addColorStop(0, '#2d0c12'); rightWall.addColorStop(0.55, '#17070b'); rightWall.addColorStop(1, '#060305');
       ctx.fillStyle = rightWall;
       ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
-      // Полосы старых обоев, трещины и подтёки на стенах
-      [0.08, 0.16, 0.24, 0.32, 0.39].forEach((p, idx) => {
+      // Деревянные панели (буазери) на нижней половине стен
+      const leftWood = ctx.createLinearGradient(0, h * 0.5, vx - boxW / 2, vy);
+      leftWood.addColorStop(0, '#1e140e'); leftWood.addColorStop(0.6, '#110b08'); leftWood.addColorStop(1, '#050302');
+      ctx.fillStyle = leftWood;
+      ctx.beginPath(); ctx.moveTo(0, h * 0.52); ctx.lineTo(vx - boxW / 2, vy + 4); ctx.lineTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+
+      const rightWood = ctx.createLinearGradient(w, h * 0.5, vx + boxW / 2, vy);
+      rightWood.addColorStop(0, '#1e140e'); rightWood.addColorStop(0.6, '#110b08'); rightWood.addColorStop(1, '#050302');
+      ctx.fillStyle = rightWood;
+      ctx.beginPath(); ctx.moveTo(w, h * 0.52); ctx.lineTo(vx + boxW / 2, vy + 4); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+
+      // Деревянный молдинг (разделитель обоев и панелей)
+      ctx.strokeStyle = '#3b261a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.52); ctx.lineTo(vx - boxW / 2, vy + 4);
+      ctx.moveTo(w, h * 0.52); ctx.lineTo(vx + boxW / 2, vy + 4);
+      ctx.stroke();
+
+      // Филёнки на деревянных панелях и настенные бра в перспективе
+      [0.06, 0.16, 0.26, 0.34, 0.40].forEach((p, idx) => {
         const t = p / 0.45;
         const lx = (vx - boxW / 2) * t;
         const rx = w - lx;
         const topY = (vy - boxH / 2) * t;
+        const midY = h * 0.52 + (vy + 4 - h * 0.52) * t;
         const botY = h - (h - (vy + boxH / 2)) * t;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx, botY); ctx.moveTo(rx, topY); ctx.lineTo(rx, botY); ctx.stroke();
 
-        if (idx % 2 === 0) {
-          ctx.fillStyle = 'rgba(5, 7, 10, 0.55)';
-          ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx + 14 * (1 - t * 0.6), topY + 25); ctx.lineTo(lx, topY + 75 * (1 - t * 0.5)); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(rx, topY); ctx.lineTo(rx - 14 * (1 - t * 0.6), topY + 25); ctx.lineTo(rx, topY + 75 * (1 - t * 0.5)); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(lx, midY); ctx.lineTo(lx, botY); ctx.moveTo(rx, midY); ctx.lineTo(rx, botY); ctx.stroke();
+
+        // Настенные бра на каждой второй секции
+        if (idx % 2 === 1) {
+          const lampY = topY + (midY - topY) * 0.52;
+          const flicker = (idx === 3 && Math.sin(tick * 15) > 0.72) ? 0.2 : (0.85 + 0.15 * Math.sin(tick * 6 + idx));
+          const rad = 75 * (1 - t * 0.6) * flicker;
+          [lx + 8 * (1 - t * 0.5), rx - 8 * (1 - t * 0.5)].forEach(bx => {
+            const bg = ctx.createRadialGradient(bx, lampY, 2, bx, lampY, rad);
+            bg.addColorStop(0, `rgba(254, 240, 138, ${0.9 * flicker})`);
+            bg.addColorStop(0.4, `rgba(245, 158, 11, ${0.28 * flicker})`);
+            bg.addColorStop(1, 'rgba(20, 8, 10, 0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.arc(bx, lampY, rad, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(bx - 2, lampY - 5, 4, 8);
+          });
         }
       });
 
-      // Фоновые заколоченные двери вдоль коридора
-      [0.25, 0.34, 0.40].forEach(p => {
+      // Фоновые двери в перспективе (по левой и правой стенам)
+      [0.24, 0.34, 0.40].forEach(p => {
         const t = p / 0.45;
-        const dw = 92 * (1 - t * 0.65);
+        const dw = 84 * (1 - t * 0.65);
         const dh = 235 * (1 - t * 0.65);
         const lx = (vx - boxW / 2) * t;
         const rx = w - lx;
         const botY = h - (h - (vy + boxH / 2)) * t;
-        ctx.fillStyle = '#080607';
-        ctx.strokeStyle = 'rgba(71, 85, 105, 0.32)';
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#090708';
+        ctx.strokeStyle = '#291c16';
+        ctx.lineWidth = 2;
         ctx.fillRect(lx, botY - dh, dw, dh); ctx.strokeRect(lx, botY - dh, dw, dh);
         ctx.fillRect(rx - dw, botY - dh, dw, dh); ctx.strokeRect(rx - dw, botY - dh, dw, dh);
       });
 
+      // Потолок с балками
       const ceilG = ctx.createLinearGradient(0, 0, 0, vy - boxH / 2);
-      ceilG.addColorStop(0, '#141923'); ceilG.addColorStop(1, '#040609');
+      ceilG.addColorStop(0, '#120b0e'); ceilG.addColorStop(1, '#040508');
       ctx.fillStyle = ceilG;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, 0); ctx.lineTo(vx + boxW / 2, vy - boxH / 2); ctx.lineTo(vx - boxW / 2, vy - boxH / 2); ctx.closePath(); ctx.fill();
 
+      // Пол с ковровой дорожкой и геометрическим узором
       const floorG = ctx.createLinearGradient(0, vy + boxH / 2, 0, h);
-      floorG.addColorStop(0, '#05070b'); floorG.addColorStop(0.5, '#121822'); floorG.addColorStop(1, '#1e2634');
+      floorG.addColorStop(0, '#06080c'); floorG.addColorStop(0.5, '#12161e'); floorG.addColorStop(1, '#1b202b');
       ctx.fillStyle = floorG;
       ctx.beginPath(); ctx.moveTo(vx - boxW / 2, vy + boxH / 2); ctx.lineTo(vx + boxW / 2, vy + boxH / 2); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-      // Доски пола + горизонтальные стыки
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
-      ctx.lineWidth = 1.6;
-      for (let i = -9; i <= 9; i++) {
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.68)';
+      ctx.lineWidth = 1.4;
+      for (let i = -8; i <= 8; i++) {
         ctx.beginPath(); ctx.moveTo(vx + i * 10, vy + boxH / 2); ctx.lineTo(vx + i * 95, h); ctx.stroke();
       }
-      [0.54, 0.65, 0.78, 0.91].forEach(fy => {
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.lineWidth = 1.4;
+      [0.54, 0.64, 0.76, 0.90].forEach(fy => {
         ctx.beginPath(); ctx.moveTo(0, h * fy); ctx.lineTo(w, h * fy); ctx.stroke();
       });
 
-      [0.12, 0.25, 0.36].forEach(p => {
-        const bx1 = (vx - boxW / 2) * (p / 0.45);
-        const by = (vy - boxH / 2) * (p / 0.45);
-        ctx.strokeStyle = '#07090d'; ctx.lineWidth = 7 * (1 - p);
-        ctx.beginPath(); ctx.moveTo(bx1, by); ctx.lineTo(w - bx1, by); ctx.stroke();
-      });
-
-      // Паутина в верхних углах коридора
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.14)';
+      // Паутина в углах
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.16)';
       ctx.lineWidth = 1;
-      for (let r = 25; r <= 125; r += 25) {
+      for (let r = 24; r <= 120; r += 24) {
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.stroke();
         ctx.beginPath(); ctx.arc(w, 0, r, Math.PI / 2, Math.PI); ctx.stroke();
       }
 
-      // Дальняя стена и окно с призраком + его отражение на мокром полу
-      ctx.fillStyle = '#070a0f'; ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)'; ctx.lineWidth = 2; ctx.strokeRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      // Готическая арка с лунным светом и призраком в конце коридора
+      ctx.fillStyle = '#06080c'; ctx.fillRect(vx - boxW / 2, vy - boxH / 2, boxW, boxH);
+      const archG = ctx.createRadialGradient(vx, vy - 6, 6, vx, vy - 6, 85);
+      archG.addColorStop(0, 'rgba(186, 230, 253, 0.55)'); archG.addColorStop(0.5, 'rgba(22, 78, 99, 0.25)'); archG.addColorStop(1, 'rgba(6, 8, 12, 0)');
+      ctx.fillStyle = archG; ctx.fillRect(vx - 75, vy - 62, 150, 120);
 
-      const endWinG = ctx.createRadialGradient(vx, vy - 8, 4, vx, vy - 8, 75);
-      endWinG.addColorStop(0, 'rgba(103, 232, 249, 0.5)'); endWinG.addColorStop(1, 'rgba(7, 10, 15, 0)');
-      ctx.fillStyle = endWinG; ctx.fillRect(vx - 65, vy - 55, 130, 105);
-      ctx.fillStyle = '#164e63'; ctx.fillRect(vx - 18, vy - 42, 36, 68);
-      ctx.strokeStyle = '#040609'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(vx, vy - 42); ctx.lineTo(vx, vy + 26); ctx.moveTo(vx - 18, vy - 8); ctx.lineTo(vx + 18, vy - 8); ctx.stroke();
+      ctx.fillStyle = '#164e63';
+      ctx.beginPath();
+      ctx.moveTo(vx - 26, vy + 45); ctx.lineTo(vx - 26, vy - 25);
+      ctx.quadraticCurveTo(vx - 26, vy - 50, vx, vy - 54);
+      ctx.quadraticCurveTo(vx + 26, vy - 50, vx + 26, vy - 25);
+      ctx.lineTo(vx + 26, vy + 45); ctx.closePath(); ctx.fill();
 
-      const gx = vx + Math.sin(tick) * 14;
-      const ghostAlpha = 0.3 + 0.22 * Math.sin(tick * 1.8);
-      ctx.fillStyle = `rgba(203, 213, 225, ${ghostAlpha})`;
-      ctx.beginPath(); ctx.arc(gx, vy + 18, 9, Math.PI, 0); ctx.lineTo(gx + 13, vy + 58); ctx.lineTo(gx - 13, vy + 58); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = `rgba(203, 213, 225, ${ghostAlpha * 0.32})`;
-      ctx.beginPath(); ctx.moveTo(gx - 12, vy + 72); ctx.lineTo(gx + 12, vy + 72); ctx.lineTo(gx + 18, vy + 118); ctx.lineTo(gx - 18, vy + 118); ctx.closePath(); ctx.fill();
-
+      const gx = vx + Math.sin(tick) * 10;
+      const gAlpha = 0.35 + 0.22 * Math.sin(tick * 1.8);
+      ctx.fillStyle = `rgba(226, 232, 240, ${gAlpha})`;
+      ctx.beginPath(); ctx.arc(gx, vy + 8, 10, Math.PI, 0); ctx.lineTo(gx + 16, vy + 52); ctx.lineTo(gx - 16, vy + 52); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(gx - 3, vy + 17, 1.5, 0, Math.PI * 2); ctx.arc(gx + 3, vy + 17, 1.5, 0, Math.PI * 2); ctx.fill();
-
-      [0.11, 0.24, 0.34].forEach((prog, idx) => {
-        const ly = h * prog;
-        const flicker = (idx === 1 && Math.sin(tick * 14) > 0.72) ? 0.15 : (0.85 + 0.15 * Math.sin(tick * 5 + idx));
-        const rad = (210 - idx * 50) * flicker;
-        ctx.strokeStyle = '#090b10'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(vx, ly - 32); ctx.lineTo(vx, ly); ctx.stroke();
-        const lg = ctx.createRadialGradient(vx, ly, 4, vx, ly, rad);
-        lg.addColorStop(0, `rgba(254, 240, 138, ${0.9 * flicker})`); lg.addColorStop(0.35, `rgba(245, 158, 11, ${0.26 * flicker})`); lg.addColorStop(1, 'rgba(5, 7, 11, 0)');
-        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(vx, ly, rad, 0, Math.PI * 2); ctx.fill();
-      });
+      ctx.beginPath(); ctx.arc(gx - 3.5, vy + 7, 1.5, 0, Math.PI * 2); ctx.arc(gx + 3.5, vy + 7, 1.5, 0, Math.PI * 2); ctx.fill();
 
       mist.forEach(f => {
         f.x += f.speed;
