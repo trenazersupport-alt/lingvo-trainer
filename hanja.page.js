@@ -263,83 +263,175 @@ window.HanjaPage = {
 
     this.initLakeEngine(allRoots.slice(0, trailSlots.length), trailSlots, unlockedCount);
   },
-  buildLakeBackdrop(w, h) {
+   buildLakeBackdrop(w, h) {
     const off = document.createElement('canvas');
     off.width = w;
     off.height = h;
     const c = off.getContext('2d');
 
-    const sky = c.createLinearGradient(0, 0, 0, h * 0.45);
-    sky.addColorStop(0, '#070b12');
-    sky.addColorStop(0.55, '#13222d');
-    sky.addColorStop(1, '#1d353a');
+    const sky = c.createLinearGradient(0, 0, 0, h * 0.44);
+    sky.addColorStop(0, '#05080f');
+    sky.addColorStop(0.45, '#0f1d29');
+    sky.addColorStop(0.85, '#193238');
+    sky.addColorStop(1, '#234246');
     c.fillStyle = sky;
-    c.fillRect(0, 0, w, h * 0.45);
+    c.fillRect(0, 0, w, h * 0.44);
+
+    for (let s = 0; s < 65; s++) {
+      c.fillStyle = `rgba(226, 232, 240, ${0.15 + Math.random() * 0.55})`;
+      c.fillRect(Math.random() * w, Math.random() * h * 0.28, Math.random() > 0.8 ? 2 : 1, Math.random() > 0.8 ? 2 : 1);
+    }
 
     const mx = w * 0.72, my = h * 0.14;
-    const moonGlow = c.createRadialGradient(mx, my, 8, mx, my, 120);
-    moonGlow.addColorStop(0, 'rgba(241, 245, 249, 0.85)');
-    moonGlow.addColorStop(0.35, 'rgba(148, 197, 204, 0.25)');
+    const moonGlow = c.createRadialGradient(mx, my, 10, mx, my, 175);
+    moonGlow.addColorStop(0, 'rgba(241, 245, 249, 0.9)');
+    moonGlow.addColorStop(0.25, 'rgba(148, 197, 204, 0.32)');
+    moonGlow.addColorStop(0.6, 'rgba(45, 95, 105, 0.12)');
     moonGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
     c.fillStyle = moonGlow;
-    c.beginPath(); c.arc(mx, my, 120, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(mx, my, 175, 0, Math.PI * 2); c.fill();
 
+    c.save();
+    c.beginPath();
+    c.arc(mx, my, 22, 0, Math.PI * 2);
+    c.arc(mx - 9, my - 5, 19, 0, Math.PI * 2, true);
     c.fillStyle = '#f8fafc';
-    c.beginPath(); c.arc(mx, my, 20, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#111e28';
-    c.beginPath(); c.arc(mx - 8, my - 4, 17, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 18;
+    c.shadowColor = '#e2e8f0';
+    c.fill();
+    c.restore();
 
-    const drawPine = (x, baseY, height, width, color) => {
+    for (let cl = 0; cl < 26; cl++) {
+      const cx = Math.random() * w;
+      const cy = h * (0.04 + Math.random() * 0.24);
+      const rx = 65 + Math.random() * 130;
+      const ry = 12 + Math.random() * 18;
+      const distToMoon = Math.hypot(cx - mx, cy - my);
+      const lit = Math.max(0.05, 0.26 - distToMoon / (w * 1.4));
+      const cg = c.createRadialGradient(cx, cy, 4, cx, cy, rx);
+      cg.addColorStop(0, `rgba(186, 220, 226, ${lit})`);
+      cg.addColorStop(0.6, `rgba(30, 52, 64, ${lit * 0.6})`);
+      cg.addColorStop(1, 'rgba(10, 18, 26, 0)');
+      c.fillStyle = cg;
+      c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    }
+
+    const drawRidge = (baseY, amp, color) => {
       c.fillStyle = color;
-      const tiers = 6;
-      for (let t = 0; t < tiers; t++) {
-        const ty = baseY - (height / tiers) * t;
-        const th = (height / tiers) * 1.65;
-        const tw = width * (1 - t / (tiers + 1.2));
-        c.beginPath();
-        c.moveTo(x, ty - th);
-        c.lineTo(x - tw, ty);
-        c.lineTo(x + tw, ty);
-        c.closePath();
-        c.fill();
+      c.beginPath();
+      c.moveTo(0, h * 0.44);
+      for (let x = 0; x <= w; x += 25) {
+        const y = baseY - Math.sin(x * 0.004) * amp - Math.cos(x * 0.011) * (amp * 0.5);
+        c.lineTo(x, y);
+      }
+      c.lineTo(w, h * 0.44);
+      c.closePath();
+      c.fill();
+    };
+    drawRidge(h * 0.33, 28, '#13272d');
+    drawRidge(h * 0.36, 18, '#0c1b20');
+
+    const drawDetailedConifer = (x, baseY, height, maxW, color, rimColor) => {
+      c.strokeStyle = color;
+      c.lineWidth = Math.max(2, maxW * 0.11);
+      c.beginPath(); c.moveTo(x, baseY); c.lineTo(x, baseY - height * 0.96); c.stroke();
+
+      const rows = Math.floor(height / 7);
+      for (let r = 0; r < rows; r++) {
+        const prog = r / rows;
+        const y = baseY - height * 0.1 - prog * height * 0.88;
+        const span = maxW * (1 - prog * 0.88) * (0.82 + Math.sin(r * 2.7) * 0.22);
+        [-1, 1].forEach(dir => {
+          const tipX = x + dir * span;
+          const tipY = y + span * 0.28 + Math.cos(r * 1.9) * 3;
+          c.strokeStyle = color;
+          c.lineWidth = Math.max(1.4, (1 - prog) * 3.2);
+          c.beginPath();
+          c.moveTo(x, y);
+          c.quadraticCurveTo(x + dir * span * 0.55, y + span * 0.06, tipX, tipY);
+          c.stroke();
+
+          if (rimColor && dir === 1 && r % 2 === 0) {
+            c.strokeStyle = rimColor;
+            c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(x + span * 0.35, y + 1);
+            c.lineTo(tipX, tipY - 1);
+            c.stroke();
+          }
+        });
       }
     };
 
-    for (let i = 0; i < 42; i++) {
-      const px = (w / 40) * i + (Math.random() - 0.5) * 18;
-      const ph = 70 + Math.random() * 85;
-      drawPine(px, h * 0.37, ph, 14 + Math.random() * 10, '#0c191f');
+    for (let i = 0; i < 68; i++) {
+      const tx = (w / 66) * i + (Math.random() - 0.5) * 14;
+      const th = 55 + Math.random() * 75;
+      drawDetailedConifer(tx, h * 0.39, th, 14 + Math.random() * 9, '#081318', 'rgba(148, 210, 200, 0.14)');
     }
 
-    const water = c.createLinearGradient(0, h * 0.35, 0, h);
-    water.addColorStop(0, '#182c32');
-    water.addColorStop(0.4, '#0c171d');
-    water.addColorStop(1, '#050a0e');
+    const water = c.createLinearGradient(0, h * 0.38, 0, h);
+    water.addColorStop(0, '#162b31');
+    water.addColorStop(0.28, '#0d1c22');
+    water.addColorStop(0.68, '#071116');
+    water.addColorStop(1, '#03070a');
     c.fillStyle = water;
-    c.fillRect(0, h * 0.35, w, h * 0.65);
+    c.fillRect(0, h * 0.38, w, h * 0.62);
 
-    c.fillStyle = '#060c10';
-    c.beginPath();
-    c.moveTo(0, h * 0.56);
-    c.quadraticCurveTo(w * 0.24, h * 0.64, w * 0.35, h * 0.84);
-    c.quadraticCurveTo(w * 0.22, h * 0.96, 0, h);
-    c.closePath();
-    c.fill();
+    c.save();
+    c.globalAlpha = 0.24;
+    for (let i = 0; i < 45; i++) {
+      const rx = (w / 44) * i;
+      const rh = 30 + Math.random() * 45;
+      c.fillStyle = '#040a0d';
+      c.beginPath();
+      c.moveTo(rx - 10, h * 0.38);
+      c.lineTo(rx + 10, h * 0.38);
+      c.lineTo(rx, h * 0.38 + rh);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
 
-    c.beginPath();
-    c.moveTo(w, h * 0.54);
-    c.quadraticCurveTo(w * 0.78, h * 0.65, w * 0.72, h * 0.86);
-    c.quadraticCurveTo(w * 0.84, h * 0.96, w, h);
-    c.closePath();
-    c.fill();
+    const drawShoreBank = (isLeft) => {
+      c.fillStyle = '#04090c';
+      c.beginPath();
+      if (isLeft) {
+        c.moveTo(0, h * 0.52);
+        c.bezierCurveTo(w * 0.16, h * 0.56, w * 0.28, h * 0.68, w * 0.36, h * 0.82);
+        c.quadraticCurveTo(w * 0.24, h * 0.94, 0, h);
+      } else {
+        c.moveTo(w, h * 0.5);
+        c.bezierCurveTo(w * 0.84, h * 0.57, w * 0.76, h * 0.7, w * 0.71, h * 0.85);
+        c.quadraticCurveTo(w * 0.82, h * 0.95, w, h);
+      }
+      c.closePath();
+      c.fill();
 
-    [[0.04, 0.62, 240, 48], [0.11, 0.66, 190, 38], [0.95, 0.6, 250, 52], [0.88, 0.65, 180, 36]].forEach(([rx, ry, ph, pw]) => {
-      drawPine(w * rx, h * ry, ph, pw, '#030709');
+      const startX = isLeft ? 0 : w * 0.73;
+      const endX = isLeft ? w * 0.35 : w;
+      for (let g = 0; g < 55; g++) {
+        const gx = startX + Math.random() * (endX - startX);
+        const gy = h * (0.64 + Math.random() * 0.35);
+        const gh = 14 + Math.random() * 28;
+        const lean = (Math.random() - 0.5) * 16;
+        c.strokeStyle = '#020507';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(gx, gy);
+        c.quadraticCurveTo(gx + lean * 0.5, gy - gh * 0.6, gx + lean, gy - gh);
+        c.stroke();
+      }
+    };
+    drawShoreBank(true);
+    drawShoreBank(false);
+
+    [[0.03, 0.65, 290, 56], [0.1, 0.72, 220, 44], [0.17, 0.82, 160, 32],
+     [0.96, 0.64, 300, 58], [0.89, 0.71, 215, 42], [0.83, 0.81, 150, 30]].forEach(([rx, ry, ph, pw]) => {
+      drawDetailedConifer(w * rx, h * ry, ph, pw, '#020507', 'rgba(94, 234, 212, 0.16)');
     });
 
     return off;
   },
-
   initLakeEngine(roots, slots, unlockedCount) {
     const stage = document.getElementById('ltForestStage');
     const canvas = document.getElementById('ltForestCanvas');
@@ -349,25 +441,35 @@ window.HanjaPage = {
     const h = (canvas.height = stage.clientHeight);
     const backdrop = this.buildLakeBackdrop(w + 40, h + 20);
 
-    const fogLayers = Array.from({ length: 18 }, (_, i) => ({
+    const fogLayers = Array.from({ length: 20 }, (_, i) => ({
       x: (w / 10) * i,
-      y: h * (0.32 + (i % 5) * 0.09),
-      rx: 180 + Math.random() * 170,
-      ry: 28 + Math.random() * 24,
-      speed: (0.22 + Math.random() * 0.28) * (i % 2 === 0 ? 1 : -1),
+      y: h * (0.31 + (i % 5) * 0.085),
+      rx: 190 + Math.random() * 180,
+      ry: 26 + Math.random() * 22,
+      speed: (0.2 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1),
       alpha: 0.08 + Math.random() * 0.09
     }));
 
-    const bioPatches = Array.from({ length: 34 }, (_, i) => {
+    const bioPatches = Array.from({ length: 46 }, (_, i) => {
       const leftBank = i % 2 === 0;
       return {
-        x: leftBank ? w * (0.03 + Math.random() * 0.26) : w * (0.74 + Math.random() * 0.24),
-        y: h * (0.62 + Math.random() * 0.34),
-        rx: 10 + Math.random() * 22,
-        ry: 3 + Math.random() * 6,
+        x: leftBank ? w * (0.02 + Math.random() * 0.29) : w * (0.72 + Math.random() * 0.26),
+        y: h * (0.6 + Math.random() * 0.37),
+        rx: 8 + Math.random() * 20,
+        ry: 2.5 + Math.random() * 5,
         phase: Math.random() * Math.PI * 2
       };
     });
+
+    const fireflies = Array.from({ length: 32 }, () => ({
+      x: Math.random() * w,
+      y: h * (0.25 + Math.random() * 0.65),
+      r: 1 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -0.1 - Math.random() * 0.25,
+      isTeal: Math.random() > 0.35,
+      phase: Math.random() * Math.PI * 2
+    }));
 
     stage.onmousemove = (e) => {
       const rect = stage.getBoundingClientRect();
@@ -389,10 +491,22 @@ window.HanjaPage = {
 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+
+      const moonPathX = w * 0.72 - px * 0.6;
+      for (let r = 0; r < 24; r++) {
+        const ry = h * 0.39 + r * (h * 0.024);
+        const rw = 14 + r * 2.2 + Math.sin(tick * 2.4 + r * 0.7) * 12;
+        const rx = moonPathX - r * 3.5 + Math.cos(tick * 1.8 + r) * 8;
+        ctx.strokeStyle = `rgba(226, 242, 245, ${0.16 - r * 0.005})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(rx - rw, ry); ctx.lineTo(rx + rw, ry); ctx.stroke();
+      }
+
       bioPatches.forEach(b => {
-        const pulse = 0.45 + 0.55 * Math.sin(tick * 2.2 + b.phase);
+        const pulse = 0.4 + 0.6 * Math.sin(tick * 2.3 + b.phase);
         const bg = ctx.createRadialGradient(b.x - px * 1.1, b.y - py, 1, b.x - px * 1.1, b.y - py, b.rx);
-        bg.addColorStop(0, `rgba(45, 212, 191, ${0.42 * pulse})`);
+        bg.addColorStop(0, `rgba(45, 212, 191, ${0.48 * pulse})`);
+        bg.addColorStop(0.55, `rgba(16, 185, 129, ${0.18 * pulse})`);
         bg.addColorStop(1, 'rgba(16, 185, 129, 0)');
         ctx.fillStyle = bg;
         ctx.beginPath(); ctx.ellipse(b.x - px * 1.1, b.y - py, b.rx, b.ry, 0, 0, Math.PI * 2); ctx.fill();
@@ -402,20 +516,35 @@ window.HanjaPage = {
         if (idx >= unlockedCount) return;
         const sl = slots[idx];
         const lx = (sl.x / 100) * w;
-        const ly = (sl.y / 100) * h + 45 * sl.scale;
+        const ly = (sl.y / 100) * h + 46 * sl.scale;
         const isDone = this.isRootCompleted(r);
         const col = isDone ? '52, 211, 153' : '245, 158, 11';
-        for (let wv = 0; wv < 4; wv++) {
-          const wy = ly + 8 + wv * 7 * sl.scale;
-          const ww = (26 - wv * 4) * sl.scale + Math.sin(tick * 3 + wv + idx) * 4;
-          ctx.strokeStyle = `rgba(${col}, ${0.26 - wv * 0.05})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(lx - ww, wy);
-          ctx.lineTo(lx + ww, wy);
-          ctx.stroke();
+
+        const ringProg = (tick * 0.45 + idx * 0.33) % 1;
+        ctx.strokeStyle = `rgba(${col}, ${(1 - ringProg) * 0.35})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly + 4, (24 + ringProg * 48) * sl.scale, (6 + ringProg * 12) * sl.scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let wv = 0; wv < 5; wv++) {
+          const wy = ly + 6 + wv * 7 * sl.scale;
+          const ww = (28 - wv * 4) * sl.scale + Math.sin(tick * 3.2 + wv + idx) * 5;
+          ctx.strokeStyle = `rgba(${col}, ${0.32 - wv * 0.05})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(lx - ww, wy); ctx.lineTo(lx + ww, wy); ctx.stroke();
         }
       });
+
+      fireflies.forEach(f => {
+        f.x += f.vx + Math.sin(tick + f.phase) * 0.25;
+        f.y += f.vy;
+        if (f.y < h * 0.2) { f.y = h * 0.92; f.x = Math.random() * w; }
+        const a = 0.3 + 0.7 * Math.abs(Math.sin(tick * 2 + f.phase));
+        ctx.fillStyle = f.isTeal ? `rgba(94, 234, 212, ${a})` : `rgba(251, 191, 36, ${a})`;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      });
+
       ctx.restore();
 
       fogLayers.forEach(f => {
