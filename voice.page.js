@@ -411,3 +411,214 @@ window.VoicePage = {
     this.animFrameId = requestAnimationFrame(loop);
   }
 };
+  ,
+  selectMode(modeId) {
+    this.mode = modeId;
+    this.selectedCat = null;
+    this.numSystem = null;
+    if (typeof this.renderCorridor === 'function') {
+      this.scene = 'corridor';
+      const r = document.getElementById('appRoot');
+      if (r) this.render(r);
+    } else {
+      if (window.WordsPage) WordsPage.showToast('Дверь раздела отворилась! Готовим Этап 3 — Жуткий Коридор...', true);
+    }
+  },
+
+  renderVestibule(root) {
+    const isKo = this.lang === 'ko';
+    const doors = [
+      { id: 'repeat', title: 'Повторение', sub: 'Группы по 11 слов', left: 10 },
+      { id: 'categories', title: 'Категории', sub: 'Тематические залы', left: 26 },
+      { id: 'alphabet', title: isKo ? 'Хангыль' : 'Алфавит', sub: 'Чтение и звуки', left: 42 },
+      { id: 'numbers', title: 'Числа', sub: 'Счёт по 11', left: 58 },
+      { id: 'custom', title: 'Личные', sub: 'Свои карточки', left: 74 }
+    ];
+
+    const doorsHtml = doors.map(d => {
+      return `<div onclick="VoicePage.selectMode('${d.id}')"
+        onmouseenter="this.style.borderColor='#ef4444'; this.style.boxShadow='0 0 26px rgba(220,38,38,0.55), inset 0 0 18px rgba(220,38,38,0.28)';"
+        onmouseleave="this.style.borderColor='rgba(220,38,38,0.45)'; this.style.boxShadow='0 0 14px rgba(0,0,0,0.75)';"
+        style="position:absolute; left:${d.left}%; bottom:12%; transform:translateX(-50%); width:124px; height:215px; background:linear-gradient(180deg, rgba(24,18,22,0.92), rgba(10,12,16,0.96)); border:1px solid rgba(220,38,38,0.45); box-shadow:0 0 14px rgba(0,0,0,0.75); cursor:pointer; z-index:10; display:flex; flex-direction:column; justify-content:space-between; padding:12px 8px; text-align:center; transition:all 0.22s ease;">
+        <div style="border:1px solid rgba(255,255,255,0.08); padding:6px 4px; background:rgba(220,38,38,0.08);">
+          <div style="font-size:0.78rem; font-weight:800; color:#fff; text-transform:uppercase; letter-spacing:0.6px;">${d.title}</div>
+          <div style="font-size:0.65rem; color:#fca5a5; margin-top:2px;">${d.sub}</div>
+        </div>
+        <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b; align-self:flex-end; margin-right:8px;"></div>
+        <div style="font-size:0.66rem; font-weight:700; color:#9ca3af; letter-spacing:0.8px;">ОТКРЫТО</div>
+      </div>`;
+    }).join('');
+
+    root.innerHTML = `<div style="width:100%; max-width:1440px; margin:0 auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); border-radius:0;">
+        <div>
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">ВЕСТИБЮЛЬ ОСОБНЯКА · 1-Й ЭТАЖ</div>
+          <h2 style="font-size:1.18rem; margin:2px 0 0 0; letter-spacing:0.5px;">ВЫБЕРИТЕ ДВЕРЬ РАЗДЕЛА</h2>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'castle' })">← К вратам замка</button>
+          <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="Router.go('\\/courses\\/', { lang: '${this.lang}' })">К курсу</button>
+        </div>
+      </div>
+      <div id="ltVestibuleStage" style="position:relative; width:100%; height:680px; background:#06090d; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
+        <canvas id="ltVestibuleCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
+        <div onclick="if(window.WordsPage) WordsPage.showToast('🔒 Второй этаж запечатан до следующего обновления!', false);"
+          style="position:absolute; right:7%; top:11%; width:190px; height:150px; background:rgba(10,12,18,0.88); border:1px solid rgba(148,163,184,0.3); z-index:10; cursor:not-allowed; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px; text-align:center;">
+          <div style="font-size:1.3rem; margin-bottom:4px;">⛓️🔒⛓️</div>
+          <div style="font-size:0.72rem; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.7px;">2-й Этаж</div>
+          <div style="font-size:0.65rem; color:#64748b; margin-top:3px;">Откроется в следующих обновлениях</div>
+        </div>
+        ${doorsHtml}
+      </div>
+    </div>`;
+
+    this.initVestibuleEngine();
+  },
+  buildVestibuleBackdrop(w, h) {
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const c = off.getContext('2d');
+
+    const wall = c.createLinearGradient(0, 0, 0, h * 0.88);
+    wall.addColorStop(0, '#070b10');
+    wall.addColorStop(0.5, '#0f1922');
+    wall.addColorStop(1, '#090e14');
+    c.fillStyle = wall;
+    c.fillRect(0, 0, w, h);
+
+    c.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+    c.lineWidth = 2;
+    for (let x = 0; x < w; x += 38) {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h * 0.88); c.stroke();
+    }
+
+    const wx = w * 0.22, wy = h * 0.12, ww = 110, wh = 210;
+    const winGlow = c.createRadialGradient(wx + ww / 2, wy + wh / 2, 10, wx + ww / 2, wy + wh / 2, 230);
+    winGlow.addColorStop(0, 'rgba(103, 232, 249, 0.36)');
+    winGlow.addColorStop(0.5, 'rgba(34, 211, 238, 0.12)');
+    winGlow.addColorStop(1, 'rgba(6, 12, 18, 0)');
+    c.fillStyle = winGlow;
+    c.fillRect(0, 0, w * 0.6, h * 0.7);
+
+    c.fillStyle = '#164e63';
+    c.beginPath();
+    c.moveTo(wx, wy + wh);
+    c.lineTo(wx, wy + 45);
+    c.quadraticCurveTo(wx, wy, wx + ww / 2, wy);
+    c.quadraticCurveTo(wx + ww, wy, wx + ww, wy + 45);
+    c.lineTo(wx + ww, wy + wh);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#070b10';
+    c.lineWidth = 4;
+    c.stroke();
+
+    c.fillStyle = 'rgba(103, 232, 249, 0.08)';
+    c.beginPath();
+    c.moveTo(wx, wy + wh);
+    c.lineTo(wx + ww, wy + wh);
+    c.lineTo(wx + ww + 160, h * 0.92);
+    c.lineTo(wx - 40, h * 0.92);
+    c.closePath();
+    c.fill();
+
+    const floor = c.createLinearGradient(0, h * 0.86, 0, h);
+    floor.addColorStop(0, '#070a0f');
+    floor.addColorStop(1, '#11161f');
+    c.fillStyle = floor;
+    c.fillRect(0, h * 0.86, w, h * 0.14);
+
+    c.fillStyle = '#0a0d13';
+    c.fillRect(w * 0.66, h * 0.34, w * 0.34, 14);
+    for (let b = w * 0.68; b < w; b += 22) {
+      c.fillRect(b, h * 0.25, 4, h * 0.09);
+    }
+    c.fillRect(w * 0.66, h * 0.24, w * 0.34, 6);
+
+    for (let st = 0; st < 14; st++) {
+      const sx = w * 0.96 - st * 18;
+      const sy = h * 0.86 - st * 25;
+      c.fillStyle = st % 2 === 0 ? '#111722' : '#0b0f17';
+      c.fillRect(sx - 110, sy, 130, 26);
+      c.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+      c.lineWidth = 1;
+      c.strokeRect(sx - 110, sy, 130, 26);
+    }
+
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(w * 0.85, h * 0.86);
+    c.lineTo(w * 0.67, h * 0.34);
+    c.stroke();
+
+    return off;
+  },
+
+  initVestibuleEngine() {
+    const stage = document.getElementById('ltVestibuleStage');
+    const canvas = document.getElementById('ltVestibuleCanvas');
+    if (!stage || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = (canvas.width = stage.clientWidth);
+    const h = (canvas.height = stage.clientHeight);
+    const backdrop = this.buildVestibuleBackdrop(w + 30, h + 20);
+
+    const mist = Array.from({ length: 16 }, (_, i) => ({
+      x: (w / 8) * i,
+      y: h * (0.72 + (i % 4) * 0.05),
+      rx: 170 + Math.random() * 150,
+      ry: 24 + Math.random() * 18,
+      speed: (0.22 + Math.random() * 0.25) * (i % 2 === 0 ? 1 : -1),
+      alpha: 0.08 + Math.random() * 0.08
+    }));
+
+    const dust = Array.from({ length: 36 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h * 0.85,
+      r: 1 + Math.random() * 1.6,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: -0.08 - Math.random() * 0.2,
+      alpha: 0.2 + Math.random() * 0.5
+    }));
+
+    stage.onmousemove = (e) => {
+      const rect = stage.getBoundingClientRect();
+      this.mouse.targetX = (e.clientX - rect.left) / rect.width - 0.5;
+      this.mouse.targetY = (e.clientY - rect.top) / rect.height - 0.5;
+    };
+
+    let tick = 0;
+    const loop = () => {
+      if (!document.getElementById('ltVestibuleCanvas')) return;
+      tick += 0.02;
+      this.mouse.x += (this.mouse.targetX - this.mouse.x) * 0.07;
+      this.mouse.y += (this.mouse.targetY - this.mouse.y) * 0.07;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(backdrop, -15 - this.mouse.x * 14, -10 - this.mouse.y * 8);
+
+      dust.forEach(p => {
+        p.x += p.vx + Math.sin(tick + p.y * 0.01) * 0.15;
+        p.y += p.vy;
+        if (p.y < 10) { p.y = h * 0.85; p.x = Math.random() * w; }
+        ctx.fillStyle = `rgba(165, 243, 252, ${p.alpha})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      mist.forEach(f => {
+        f.x += f.speed;
+        if (f.x - f.rx > w) f.x = -f.rx;
+        if (f.x + f.rx < 0) f.x = w + f.rx;
+        const fg = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.rx);
+        fg.addColorStop(0, `rgba(103, 232, 249, ${f.alpha})`);
+        fg.addColorStop(1, 'rgba(6, 12, 18, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      this.animFrameId = requestAnimationFrame(loop);
+    };
+    this.animFrameId = requestAnimationFrame(loop);
+  }
