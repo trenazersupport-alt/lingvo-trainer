@@ -425,18 +425,18 @@ window.WordsPage = {
       modal.remove();
     };
     document.getElementById('ltSpeechCancel').onclick = closeModal;
-
-       rec.onresult = (e) => {
+    let answered = false;
+    rec.onresult = (e) => {
       if (answered) return;
       answered = true;
-      this.stopAudio();
+      try { rec.stop(); } catch (err) {}
 
       const said = (e.results?.[0]?.[0]?.transcript || '').trim();
-      const cleanExp = cur.word.replace(/[.,!?;:"'()]/g, '').toLowerCase();
-      const cleanSaid = said.replace(/[.,!?;:"'()]/g, '').toLowerCase();
+      const cleanExp = String(expected || '').replace(/[.,!?]/g, '').toLowerCase().trim();
+      const cleanSaid = said.replace(/[.,!?]/g, '').toLowerCase().trim();
 
       const letterAliases = {
-        a: ['a', 'hey', 'ay', 'eh'], b: ['b', 'be', 'bee'], c: ['c', 'see', 'sea'],
+        a: ['a', 'hey', 'ay', 'en'], b: ['b', 'be', 'bee'], c: ['c', 'see', 'sea'],
         d: ['d', 'dee'], e: ['e', 'ee'], f: ['f', 'ef', 'eff'], g: ['g', 'gee'],
         h: ['h', 'aitch', 'age'], i: ['i', 'eye', 'ay'], j: ['j', 'jay'],
         k: ['k', 'kay', 'okay'], l: ['l', 'el', 'ell'], m: ['m', 'em'],
@@ -453,38 +453,46 @@ window.WordsPage = {
         (cleanExp.length > 1 && (cleanSaid.includes(cleanExp) || cleanExp.includes(cleanSaid)))
       );
 
-      if (isMatch) {
-        s.cardState = 'correct';
-        s.revealWord = cur.word;
-        s.statusText = 'Верно! Распознано: «' + said + '»';
-        s.passedCount += 1;
-        if (root) this.renderTrainer(root);
+      const box = document.getElementById('ltSpeechBox');
+      const status = document.getElementById('ltSpeechStatus');
+      const sub = document.getElementById('ltSpeechSub');
+      const actions = document.getElementById('ltSpeechActions');
+      const safeExp = String(expected || '').replace(/'/g, "\\'");
 
+      if (isMatch) {
+        if (box) box.style.borderColor = '#10b981';
+        if (status) {
+          status.textContent = 'Верно!';
+          status.style.color = '#34d399';
+        }
+        if (sub) sub.textContent = 'Распознано: «' + said + '»';
+        if (actions) {
+          actions.innerHTML = `<button class="lt-btn-primary" style="padding:6px 14px;" onclick="document.getElementById('ltSpeechModal')?.remove()">Отлично</button>`;
+        }
         setTimeout(() => {
-          s.queue.shift();
-          if (s.queue.length > 0) {
-            this.handleSpeakClick();
-          } else if (root) {
-            this.renderTrainer(root);
-          }
+          document.getElementById('ltSpeechModal')?.remove();
         }, 1200);
-           } else {
-        const wObj = (window.WordsDatabase?.words?.[this.lang] || []).find(w => w.word === expected);
+      } else {
+        const wObj = (window.WordsDataBase?.words?.[this.lang] || []).find(w => w.word === expected);
         if (wObj) this.recordGhostWord(wObj, 'mistake');
         this.speechFails = this.speechFails || {};
         this.speechFails[expected] = (this.speechFails[expected] || 0) + 1;
 
-        if (this.speechFails[expected] >= 2 && wObj) {
-          const hintBox = document.getElementById('ltSpeechSub');
-          if (hintBox) {
-            hintBox.innerHTML =
-              '<div style="margin-top:6px; padding:8px 10px; background:rgba(220,38,38,0.14); border:1px solid rgba(220,38,38,0.45); color:#fca5a5; text-align:left; font-size:0.78rem;">' +
-                '<strong>🔥 Огонёк-подсказка:</strong> произноси как <strong>[' + (wObj.tr || '') + ']</strong> • ' + (wObj.morphemes || wObj.mean || '') +
-              '</div>';
+        if (box) box.style.borderColor = '#ef4444';
+        if (status) status.textContent = 'Не совсем точно';
+        if (sub) {
+          let html = 'Услышано: «' + (said || 'тишина') + '»';
+          if (this.speechFails[expected] >= 2 && wObj) {
+            html += `<div style="margin-top:8px; padding:8px 10px; background:rgba(220,38,38,0.14); border:1px solid rgba(220,38,38,0.45); font-size:0.78rem; color:#fca5a5;">
+              <strong>Подсказка:</strong> произноси как <strong>[${wObj.tr || ''}]</strong>
+            </div>`;
           }
+          sub.innerHTML = html;
         }
-        if (typeof this.processSpeechFail === 'function') {
-          this.processSpeechFail('Неверно (вы сказали: «' + (said || 'тишина') + '»)');
+        if (actions) {
+          actions.innerHTML =
+            `<button class="lt-btn-primary" style="padding:6px 14px;" onclick="WordsPage.checkSpeech('${safeExp}')">Повторить</button>` +
+            `<button class="lt-btn-secondary" style="padding:6px 14px;" onclick="document.getElementById('ltSpeechModal')?.remove()">Закрыть</button>`;
         }
       }
     };
