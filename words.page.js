@@ -185,63 +185,115 @@ window.WordsPage = {
       appRoot.style.position = 'relative';
       appRoot.style.zIndex = '2';
     }
+       const stoneShapes = [
+      'border-radius: 56px 56px 6px 6px;',
+      'border-radius: 18px 18px 4px 4px; clip-path: polygon(50% 0%, 100% 18%, 100% 100%, 0% 100%, 0% 18%);',
+      'border-radius: 42px 12px 6px 6px;',
+      'border-radius: 12px 42px 6px 6px;',
+      'border-radius: 70px 70px 8px 8px;',
+      'border-radius: 10px 10px 4px 4px; clip-path: polygon(12% 0%, 88% 0%, 100% 16%, 100% 100%, 0% 100%, 0% 16%);'
+    ];
+    const xShifts = ['-14%', '16%', '-18%', '13%', '-11%', '17%'];
+    const tilts = ['-2.2deg', '2.5deg', '-1.8deg', '2.1deg', '-2.6deg', '1.7deg'];
+
     const mapNodesHtml = cats.map((c, idx) => {
       const catWords = allWords.filter(w => w.cat === c.id);
       const count = catWords.length;
       const doneInCat = catWords.filter(w => this.userProgress.learned.includes(w.id)).length;
       const pct = count > 0 ? Math.round((doneInCat / count) * 100) : 0;
       const isCompleted = count > 0 && doneInCat >= count;
-      const offsetStyle = idx % 2 === 1 ? 'margin-left:auto;' : 'margin-right:auto;';
 
-      return (
-        '<div style="position:relative; width:100%; max-width:540px; ' + offsetStyle + '">' +
-          (idx > 0 ? '<div style="width:2px; height:18px; background:repeating-linear-gradient(to bottom, #dc2626 0, #dc2626 4px, transparent 4px, transparent 8px); margin:0 auto;"></div>' : '') +
-          '<button type="button" onclick="WordsPage.openCategory(\'' + c.id + '\')" ' +
-            'style="width:100%; text-align:left; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid ' + (isCompleted ? 'rgba(16,185,129,0.55)' : 'rgba(220,38,38,0.35)') + '; border-radius:0; padding:14px 16px; cursor:pointer; display:block;">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">' +
-              '<span style="font-size:0.68rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:' + (isCompleted ? '#6ee7b7' : '#f87171') + ';">' +
-                'ЭТАП ' + (c.stage || (idx + 1)) + ' • ' + (c.zone || 'Локация') +
-              '</span>' +
-              '<span style="font-size:0.72rem; color:#d1d5db; font-weight:700;">' + doneInCat + ' / ' + count + ' сл.</span>' +
-            '</div>' +
-            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-              '<span style="font-size:1.02rem; font-weight:800; color:#fff;">' + c.title + '</span>' +
-              '<span style="font-size:0.7rem; color:#fca5a5; border:1px solid rgba(220,38,38,0.4); padding:1px 6px;">' + c.posBadge + '</span>' +
-            '</div>' +
-            '<div style="font-size:0.78rem; color:#9ca3af; margin-bottom:10px;">' + c.desc + '</div>' +
-            '<div style="width:100%; height:4px; background:rgba(255,255,255,0.08);">' +
-              '<div style="width:' + pct + '%; height:100%; background:' + (isCompleted ? '#10b981' : '#dc2626') + ';"></div>' +
-            '</div>' +
-          '</button>' +
-        '</div>'
-      );
+      const shapeCss = stoneShapes[idx % stoneShapes.length];
+      const shiftX = xShifts[idx % xShifts.length];
+      const rot = tilts[idx % tilts.length];
+      const borderCol = isCompleted ? 'rgba(52, 211, 153, 0.65)' : 'rgba(148, 163, 184, 0.32)';
+      const glowCol = isCompleted ? 'rgba(16, 185, 129, 0.22)' : 'rgba(220, 38, 38, 0.18)';
+
+      const hasCross = idx % 3 === 0;
+      const crossHtml = hasCross
+        ? `<div style="width:10px; height:24px; background:linear-gradient(180deg, #475569, #1e293b); margin:0 auto -4px; position:relative; border-radius:2px 2px 0 0; box-shadow:0 0 10px rgba(0,0,0,0.8);">
+             <div style="position:absolute; top:6px; left:-8px; width:26px; height:7px; background:#334155; border-radius:2px;"></div>
+           </div>`
+        : '';
+
+      return `
+        <div style="position:relative; z-index:3; width:310px; max-width:86%; margin:${idx === 0 ? '6px' : '22px'} auto 0; transform:translateX(${shiftX}) rotate(${rot}); transition:transform 0.25s ease;">
+          ${crossHtml}
+          <button type="button" onclick="WordsPage.openCategory('${c.id}')"
+            onmouseenter="this.style.transform='translateY(-4px) scale(1.02)'; this.style.boxShadow='0 18px 36px rgba(0,0,0,0.9), 0 0 22px ${glowCol}';"
+            onmouseleave="this.style.transform='none'; this.style.boxShadow='0 14px 28px rgba(0,0,0,0.85), inset 0 2px 12px rgba(255,255,255,0.06)';"
+            style="width:100%; text-align:center; padding:${hasCross ? '24px' : '28px'} 20px 18px; cursor:pointer;
+                   background:linear-gradient(180deg, rgba(38,43,56,0.94) 0%, rgba(18,21,30,0.97) 75%, rgba(10,12,18,0.99) 100%);
+                   border:2px solid ${borderCol}; border-bottom:5px solid #090b10; ${shapeCss}
+                   box-shadow:0 14px 28px rgba(0,0,0,0.85), inset 0 2px 12px rgba(255,255,255,0.06);
+                   transition:all 0.22s ease; position:relative; overflow:hidden;">
+            <div style="font-size:0.64rem; font-weight:800; letter-spacing:1.3px; text-transform:uppercase; color:${isCompleted ? '#6ee7b7' : '#f87171'}; margin-bottom:4px; text-shadow:0 1px 4px rgba(0,0,0,0.9);">
+              ЭТАП ${c.stage || (idx + 1)} • ${doneInCat}/${count} СЛ.
+            </div>
+            <div style="font-size:1.04rem; font-weight:900; color:#f1f5f9; letter-spacing:0.3px; text-shadow:0 2px 6px rgba(0,0,0,0.95); margin-bottom:5px;">
+              ${c.title}
+            </div>
+            <div style="font-size:0.75rem; color:#94a3b8; line-height:1.35; margin-bottom:10px;">
+              ${c.desc}
+            </div>
+            <div style="width:72%; height:4px; margin:0 auto; background:rgba(0,0,0,0.55); border-radius:999px; overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background:${isCompleted ? '#10b981' : '#dc2626'}; box-shadow:0 0 8px ${isCompleted ? '#10b981' : '#dc2626'};"></div>
+            </div>
+          </button>
+          <div style="width:108%; height:10px; margin:-2px 0 0 -4%; background:linear-gradient(180deg, #1e2430, #090b10); border-radius:4px; box-shadow:0 8px 16px rgba(0,0,0,0.9);"></div>
+        </div>
+      `;
     }).join('');
 
-    root.innerHTML =
-      '<div style="width:100%; max-width:760px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:14px 18px;">' +
-          '<div>' +
-            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700; margin-bottom:2px;">Карта Призрачного Кладбища</div>' +
-            '<h2 style="font-size:1.15rem; margin:0;">База слов (' + (isKo ? 'KR Корейский' : 'GB Английский') + ')</h2>' +
-          '</div>' +
-          '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-            '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0; border-color:rgba(220,38,38,0.5); color:#fca5a5;" onclick="WordsPage.openGhostHelperModal()">👻 Дух-помощник</button>' +
-            '<button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
-          '</div>' +
-        '</div>' +
-        '<div style="margin-bottom:18px; background:rgba(220,38,38,0.1); border:1px solid rgba(220,38,38,0.38); padding:12px 16px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; margin-bottom:6px;">' +
-            '<span style="font-weight:700; color:#fca5a5;">Цель недели: пробудить ' + wkDone + ' из ' + wkTarget + ' слов</span>' +
-            '<button type="button" style="background:none; border:none; color:#d1d5db; text-decoration:underline; cursor:pointer; font-size:0.75rem;" onclick="WordsPage.openWeeklyGoalModal(true)">Изменить цель</button>' +
-          '</div>' +
-          '<div style="width:100%; height:6px; background:rgba(0,0,0,0.45);">' +
-            '<div style="width:' + wkPct + '%; height:100%; background:#dc2626;"></div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:0;">' +
-          mapNodesHtml +
-        '</div>' +
-      '</div>';
+    const svgH = Math.max(420, cats.length * 145);
+    const trailPts = cats.map((_, idx) => {
+      const y = 75 + idx * 142;
+      const x = idx % 2 === 0 ? 360 : 540;
+      return { x, y };
+    });
+    let trailD = '';
+    if (trailPts.length > 0) {
+      trailD = `M ${trailPts[0].x} ${trailPts[0].y}`;
+      for (let i = 1; i < trailPts.length; i++) {
+        const p0 = trailPts[i - 1];
+        const p1 = trailPts[i];
+        const midY = (p0.y + p1.y) / 2;
+        trailD += ` C ${p0.x} ${midY}, ${p1.x} ${midY}, ${p1.x} ${p1.y}`;
+      }
+    }
+
+    root.innerHTML = `
+      <div style="width:100%; max-width:900px; margin:0 auto; position:relative;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.12); padding:12px 16px;">
+          <div>
+            <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700; margin-bottom:2px;">Карта Призрачного Кладбища</div>
+            <h2 style="font-size:1.15rem; margin:0;">База слов (${isKo ? 'KR Корейский' : 'GB Английский'})</h2>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0; border-color:rgba(220,38,38,0.5); color:#fca5a5;" onclick="WordsPage.openGhostHelperModal()">👻 Дух-помощник</button>
+            <button type="button" class="lt-btn-secondary" style="padding:6px 12px; border-radius:0;" onclick="Router.go('courses', { lang: '${this.lang}' })">← К курсу</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px; background:rgba(220,38,38,0.1); backdrop-filter:blur(8px); border:1px solid rgba(220,38,38,0.38); padding:12px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; margin-bottom:6px;">
+            <span style="font-weight:700; color:#fca5a5;">Цель недели: пробудить ${wkDone} из ${wkTarget} слов</span>
+            <button type="button" style="background:none; border:none; color:#d1d5db; text-decoration:underline; cursor:pointer; font-size:0.75rem;" onclick="WordsPage.openWeeklyGoalModal(true)">Изменить цель</button>
+          </div>
+          <div style="width:100%; height:6px; background:rgba(0,0,0,0.45);">
+            <div style="width:${wkPct}%; height:100%; background:#dc2626;"></div>
+          </div>
+        </div>
+
+        <div style="position:relative; padding:10px 0 40px;">
+          <svg viewBox="0 0 900 ${svgH}" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible;">
+            <path d="${trailD}" fill="none" stroke="rgba(15, 23, 42, 0.85)" stroke-width="26" stroke-linecap="round" />
+            <path d="${trailD}" fill="none" stroke="rgba(220, 38, 38, 0.35)" stroke-width="4" stroke-dasharray="10 12" stroke-linecap="round" />
+          </svg>
+          ${mapNodesHtml}
+        </div>
+      </div>
+    `;
   },
   initCemeteryBackdrop() {
     if (this._cemRaf) {
