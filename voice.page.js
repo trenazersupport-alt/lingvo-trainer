@@ -1360,7 +1360,7 @@ window.VoicePage = {
     });
   },
 
-     listenRoomWord(isAuto = false) {
+      listenRoomWord(isAuto = false) {
     const s = this.session;
     if (!s || s.finished || s.revealTarget || s.textMode) return;
 
@@ -1412,10 +1412,12 @@ window.VoicePage = {
     rec.onresult = (ev) => {
       if (!this.session || this.session.finished || this.session.revealTarget || this.session.textMode) return;
       let interimText = '';
+      let hasFinal = false;
       const alts = [];
 
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const res = ev.results[i];
+        if (res.isFinal) hasFinal = true;
         for (let a = 0; a < res.length; a++) {
           alts.push(res[a].transcript);
         }
@@ -1437,6 +1439,12 @@ window.VoicePage = {
         return;
       }
 
+      if (hasFinal) {
+        clearTimeout(this.turnTimeoutId);
+        this.handleRoomAttemptTimeout();
+        return;
+      }
+
       this.updateRoomBubble();
     };
 
@@ -1448,10 +1456,18 @@ window.VoicePage = {
     };
 
     rec.onend = () => {
-      if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && this.session.queue.length > 0 && this.session.autoFlow) {
-        this.session.listening = false;
-        setTimeout(() => this.listenRoomWord(true), 150);
-      } else if (this.session) {
+      if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && this.session.queue.length > 0) {
+        if (this.session.lastHeard) {
+          this.handleRoomAttemptTimeout();
+          return;
+        }
+        if (this.session.autoFlow) {
+          this.session.listening = false;
+          setTimeout(() => this.listenRoomWord(true), 150);
+          return;
+        }
+      }
+      if (this.session) {
         if (this.session.listening) this.playRoomBeep('stop');
         this.session.listening = false;
         this.updateRoomBubble();
