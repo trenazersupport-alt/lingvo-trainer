@@ -249,11 +249,11 @@ window.CommunitiesPage = {
             '</div>' +
             '<button class="lt-btn-primary" style="padding:9px 16px;" onclick="CommunitiesPage.openCreateModal()">+ Создать сообщество</button>' +
           '</div>' +
-          '<div style="display:grid; grid-template-columns:1fr 290px; gap:18px; align-items:start;">' +
+          '<div class="lt-comm-grid" style="display:grid; grid-template-columns:1fr 290px; gap:18px; align-items:start;">' +
             '<div>' +
               recentHtml +
               '<div style="background:#111116; border:1px solid rgba(255,255,255,0.08); padding:14px; margin-bottom:14px;">' +
-                '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' + tabsHtml + '</div>' +
+                '<div class="lt-comm-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' + tabsHtml + '</div>' +
                 '<input type="text" class="lt-input" placeholder="Поиск по названию, группе, теме..." value="' + this.searchQuery.replace(/"/g, '&quot;') + '" ' +
                   'oninput="CommunitiesPage.onSearch(this.value)" style="width:100%;">' +
               '</div>' +
@@ -718,7 +718,7 @@ window.CommunitiesPage = {
           '</div>' +
 
           /* СЛЕВА КОЛОНКА 330px (1 -> 2 -> 3), СПРАВА ШИРОКАЯ ЛЕНТА */
-          '<div style="display:grid; grid-template-columns:355px minmax(0, 820px); gap:24px; align-items:start;">' +
+          '<div class="lt-comm-page-grid" style="display:grid; grid-template-columns:355px minmax(0, 820px); gap:24px; align-items:start;">' +
             leftColHtml +
             '<div>' +
               showcaseBoxHtml +
@@ -1519,7 +1519,7 @@ async archiveShowcasePhoto(photoId) {
 
     root.innerHTML =
       '<div style="max-width:1440px; width:95%; margin:0 auto; padding:24px 0;">' +
-        '<div style="display:grid; grid-template-columns:280px minmax(0, 1fr); gap:24px; align-items:start;">' +
+        '<div class="lt-comm-manage-grid" style="display:grid; grid-template-columns:280px minmax(0, 1fr); gap:24px; align-items:start;">' +
           '<div style="background:#111116; border:1px solid rgba(255,255,255,0.09); border-radius:0 !important;">' +
             '<div style="padding:16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px;">' +
               miniAvaHtml +

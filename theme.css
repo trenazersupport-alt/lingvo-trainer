@@ -2808,3 +2808,106 @@ html, body {
     border-bottom: 2px dashed rgba(92, 58, 24, 0.45) !important;
   }
 }
+
+/* === ДОПОЛНИТЕЛЬНАЯ МОБИЛЬНАЯ АДАПТАЦИЯ (≤768px) === */
+.lt-msg-back-btn { display: none; }
+#ltProfTabs { display: none; }
+
+@media (max-width: 768px) {
+  /* --- Профиль: аккуратные вкладки вместо длинной простыни --- */
+  #ltProfTabs {
+    display: flex !important;
+    gap: 6px !important;
+    margin: 6px 0 10px !important;
+  }
+
+  #ltProfTabs button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 9px 4px !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    color: #d1d5db !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    cursor: pointer !important;
+  }
+
+  #ltProfTabs button.is-active {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #fff !important;
+  }
+
+  .lt-prof-grid[data-mtab="wall"] > .lt-prof-col:not(.lt-prof-col-wall),
+  .lt-prof-grid[data-mtab="info"] > .lt-prof-col:not(.lt-prof-col-info),
+  .lt-prof-grid[data-mtab="social"] > .lt-prof-col:not(.lt-prof-col-social) {
+    display: none !important;
+  }
+
+  /* --- Сообщения: одна колонка + переключение список / чат --- */
+  #msgMainGrid {
+    width: 100% !important;
+    margin: 10px 0 !important;
+    grid-template-columns: 1fr !important;
+    border-radius: 0 !important;
+  }
+
+  #msgMainGrid .lt-msg-col-threads { border-right: none !important; }
+  #msgMainGrid .lt-msg-col-friends { display: none !important; }
+  #msgMainGrid:not(.lt-chat-open) .lt-msg-col-chat { display: none !important; }
+  #msgMainGrid.lt-chat-open .lt-msg-col-threads { display: none !important; }
+  #msgMainGrid.lt-chat-open .lt-msg-col-chat { border-right: none !important; }
+
+  .lt-msg-back-btn { display: inline-flex !important; }
+  .lt-msg-back-btn + div { min-width: 0 !important; flex: 1 1 auto !important; }
+
+  /* --- Сообщества: одна колонка + прокрутка вкладок без обрезания --- */
+  .lt-comm-grid,
+  .lt-comm-page-grid,
+  .lt-comm-manage-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .lt-comm-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px !important;
+  }
+
+  .lt-comm-tabs::-webkit-scrollbar { height: 4px; }
+
+  /* --- Рейтинг: убираем жёсткую ширину и тесные гриды --- */
+  .rating-container { max-width: 100% !important; padding: 14px 0 !important; }
+  .rating-tabs { margin-bottom: 16px !important; }
+  .rating-podium { gap: 8px !important; padding: 12px !important; }
+  .podium-item { padding: 12px 8px !important; min-width: 0 !important; }
+  .podium-name { max-width: 88px !important; }
+  .timer-grid { gap: 8px !important; }
+  .timer-value { font-size: 1.35rem !important; }
+  .player-row { padding: 12px 12px !important; }
+  .player-info { margin-left: 10px !important; min-width: 0 !important; }
+  .player-name { max-width: 46vw !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+
+  /* --- Настройки: поля ввода в одну колонку --- */
+  .lt-settings-grid { grid-template-columns: 1fr !important; }
+  .lt-glass-modal { max-width: 100% !important; }
+
+  /* --- Грамматика: узлы карты уже, чтобы не вылезали за экран --- */
+  .lt-gmap-node { width: 116px !important; }
+
+  /* --- Ханча: сцена и оверлей под ширину телефона --- */
+  #ltForestStage { height: 520px !important; }
+  .lt-hanja-overlay { padding: 10px !important; }
+  .lt-hanja-overlay-inner { gap: 14px !important; }
+  .lt-hanja-lantern-col { min-width: 0 !important; max-width: 100% !important; }
+
+  /* --- Слова: узлы карты кладбища строго по центру --- */
+  .lt-words-node {
+    width: 100% !important;
+    max-width: 100% !important;
+    transform: none !important;
+  }
+}

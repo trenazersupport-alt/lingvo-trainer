@@ -44,9 +44,9 @@ window.MessagesPage = {
        const cols = this.activeChatId ? '330px 1fr 300px' : '1fr 340px';
 
     root.innerHTML =
-           '<div id="msgMainGrid" style="width:calc(100% - 32px); max-width:1540px; margin:16px auto; background:rgba(15,17,23,0.92); border:1px solid rgba(255,255,255,0.12); border-radius:8px; overflow:hidden; display:grid; grid-template-columns:' + cols + '; min-height:82vh; box-shadow:0 12px 36px rgba(0,0,0,0.55);">' +
+           '<div id="msgMainGrid" class="' + (this.activeChatId ? 'lt-chat-open' : '') + '" style="width:calc(100% - 32px); max-width:1540px; margin:16px auto; background:rgba(15,17,23,0.92); border:1px solid rgba(255,255,255,0.12); border-radius:8px; overflow:hidden; display:grid; grid-template-columns:' + cols + '; min-height:82vh; box-shadow:0 12px 36px rgba(0,0,0,0.55);">' +
         /* 1. ЛЕВАЯ КОЛОНКА: ДИАЛОГИ И ГРУППЫ */
-        '<div style="border-right:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; background:rgba(10,12,16,0.5);">' +
+        '<div class="lt-msg-col-threads" style="border-right:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; background:rgba(10,12,16,0.5);">' +
           '<div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
             '<span style="font-weight:800; font-size:0.95rem; color:#fff;">' + (this.showArchived ? 'Архив диалогов' : 'Диалоги') + '</span>' +
             '<div style="display:flex; gap:5px;">' +
@@ -64,11 +64,11 @@ window.MessagesPage = {
 
         /* 2. ЦЕНТРАЛЬНАЯ КОЛОНКА: ОКНО ЧАТА (ПОКАЗЫВАЕТСЯ ТОЛЬКО ЕСЛИ ВЫБРАН ЧАТ) */
         (this.activeChatId
-          ? '<div id="msgChatArea" style="display:flex; flex-direction:column; background:rgba(18,20,28,0.45); border-right:1px solid rgba(255,255,255,0.08);"></div>'
+          ? '<div id="msgChatArea" class="lt-msg-col-chat" style="display:flex; flex-direction:column; background:rgba(18,20,28,0.45); border-right:1px solid rgba(255,255,255,0.08);"></div>'
           : '') +
 
         /* 3. ПРАВАЯ КОЛОНКА: СПИСОК ДРУЗЕЙ */
-        '<div style="display:flex; flex-direction:column; background:rgba(10,12,16,0.35);">' +
+        '<div class="lt-msg-col-friends" style="display:flex; flex-direction:column; background:rgba(10,12,16,0.35);">' +
           '<div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">' +
             '<span style="font-weight:700; font-size:0.86rem; color:#fff;">Друзья</span>' +
             '<button class="lt-icon-btn" style="padding:2px 7px; font-size:0.72rem;" onclick="Router.go(\'friends\')">Все</button>' +
@@ -370,6 +370,7 @@ window.MessagesPage = {
 
     chatArea.innerHTML =
       '<div style="padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; background:rgba(15,17,23,0.65);">' +
+        '<button type="button" class="lt-msg-back-btn lt-icon-btn" style="padding:5px 10px; margin-right:8px; flex-shrink:0;" onclick="MessagesPage.closeActiveChat()">← К диалогам</button>' +
         '<div ' + headerClick + '>' +
           '<div style="font-weight:800; font-size:0.95rem; color:#fff;">' + chatTitle + '</div>' +
           '<div style="font-size:0.72rem; color:#9ca3af;">' + subTitle + '</div>' +

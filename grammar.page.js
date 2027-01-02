@@ -178,7 +178,7 @@ window.GrammarPage = {
           : 'WordsPage && WordsPage.showToast(\'🔒 Замок запечатан! Сначала пройди предыдущий замок и изгони его стража.\', false)';
 
         return (
-          '<div onclick="' + clickAttr + '" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:176px; opacity:' + (n.unlocked ? '1' : '0.48') + ';">' +
+          '<div class="lt-gmap-node" onclick="' + clickAttr + '" style="position:absolute; left:' + leftPct + '%; top:' + pt.y + 'px; transform:translate(-50%, -50%); z-index:4; cursor:pointer; text-align:center; width:176px; opacity:' + (n.unlocked ? '1' : '0.48') + ';">' +
             '<div style="display:inline-block; position:relative;">' +
               this.getBuildingSvg(n.idx, n.isDone) +
               (!n.unlocked ? '<span style="position:absolute; right:-4px; top:-4px; background:#090a0f; border:1px solid #ef4444; font-size:0.7rem; padding:1px 4px;">🔒</span>' : '') +

@@ -2,6 +2,7 @@
 window.ProfilePage = {
   viewingUid: null,
   cachedUsersMap: {},
+  mobileTab: 'wall',
 
   async render(root, params = {}) {
     if (!AppState.user && !params.uid) {
@@ -164,10 +165,17 @@ window.ProfilePage = {
             '</div>' +
           '</div>' +
 
+          /* ВКЛАДКИ ДЛЯ МОБИЛЬНЫХ (на десктопе скрыты) */
+          '<div id="ltProfTabs">' +
+            '<button type="button" data-tab="wall" class="' + (this.mobileTab === 'wall' ? 'is-active' : '') + '" onclick="ProfilePage.setMobileTab(\'wall\')">Стена</button>' +
+            '<button type="button" data-tab="info" class="' + (this.mobileTab === 'info' ? 'is-active' : '') + '" onclick="ProfilePage.setMobileTab(\'info\')">Прогресс и инфо</button>' +
+            '<button type="button" data-tab="social" class="' + (this.mobileTab === 'social' ? 'is-active' : '') + '" onclick="ProfilePage.setMobileTab(\'social\')">Друзья и клубы</button>' +
+          '</div>' +
+
           /* ТРЁХКОЛОНОЧНАЯ СЕТКА */
-          '<div class="lt-prof-grid">' +
+          '<div class="lt-prof-grid" data-mtab="' + (this.mobileTab || 'wall') + '">' +
             /* ЛЕВАЯ КОЛОНКА */
-            '<div class="lt-prof-col">' +
+            '<div class="lt-prof-col lt-prof-col-info">' +
               '<div class="lt-prof-box">' +
                 '<div style="font-size:1.15rem; font-weight:800; color:#fff;">' + (prof && prof.nick || 'Ученик') + (prof && prof.isAdmin ? ' <span style="color:#f87171; font-size:0.72rem;">[МОДЕРАТОР]</span>' : '') + '</div>' +
                 '<div style="font-size:0.78rem; color:#9ca3af; margin-bottom:10px;">' + (prof && prof.handle || '@user') + '</div>' +
@@ -256,7 +264,7 @@ window.ProfilePage = {
               '</div>' +
             '</div>' +
             /* ЦЕНТРАЛЬНАЯ КОЛОНКА (СТЕНА) */
-            '<div class="lt-prof-col">' +
+            '<div class="lt-prof-col lt-prof-col-wall">' +
               (isOwner ?
                 '<div class="lt-prof-box">' +
                   '<textarea id="newPostText" class="lt-post-textarea" placeholder="Поделитесь прогрессом, новой фразой или заметкой..."></textarea>' +
@@ -270,7 +278,7 @@ window.ProfilePage = {
             '</div>' +
 
             /* ПРАВАЯ КОЛОНКА */
-            '<div class="lt-prof-col">' +
+            '<div class="lt-prof-col lt-prof-col-social">' +
               '<div class="lt-prof-box">' +
                 '<div class="lt-box-title is-link" onclick="Router.go(\'friends\', { tab: \'suggested\' })"><span>Возможные друзья</span><span style="color:#9ca3af;">Все</span></div>' +
                 suggestedHtml +
@@ -290,6 +298,16 @@ window.ProfilePage = {
       root.innerHTML = '<div class="lt-form-msg" style="text-align:center;">Ошибка загрузки профиля: ' + e.message + '</div>';
     }
   },
+
+  setMobileTab(tab) {
+    this.mobileTab = tab;
+    const grid = document.querySelector('.lt-prof-grid');
+    if (grid) grid.setAttribute('data-mtab', tab);
+    document.querySelectorAll('#ltProfTabs button').forEach(b => {
+      b.classList.toggle('is-active', b.getAttribute('data-tab') === tab);
+    });
+  },
+
   renderPostCard(p, isOwner, priv) {
     const canManage = isOwner || AppState.isAdmin;
     const likes = p.likes || [];

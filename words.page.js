@@ -217,7 +217,7 @@ window.WordsPage = {
         : '';
 
       return `
-        <div style="position:relative; z-index:3; width:310px; max-width:86%; margin:${idx === 0 ? '6px' : '22px'} auto 0; transform:translateX(${shiftX}) rotate(${rot}); transition:transform 0.25s ease;">
+        <div class="lt-words-node" style="position:relative; z-index:3; width:310px; max-width:86%; margin:${idx === 0 ? '6px' : '22px'} auto 0; transform:translateX(${shiftX}) rotate(${rot}); transition:transform 0.25s ease;">
           ${crossHtml}
           <button type="button" onclick="WordsPage.openCategory('${c.id}')"
             onmouseenter="this.style.transform='translateY(-4px) scale(1.02)'; this.style.boxShadow='0 18px 36px rgba(0,0,0,0.9), 0 0 22px ${glowCol}';"

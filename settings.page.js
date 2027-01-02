@@ -34,7 +34,7 @@ window.SettingsPage = {
               '<label style="font-size:0.78rem; color:#d1d5db; display:block; margin-bottom:4px;">Статус под именем</label>' +
               '<input id="setStatus" type="text" class="lt-input" placeholder="Изучаю корейский и английский..." value="' + (prof.status || '') + '">' +
             '</div>' +
-            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
+            '<div class="lt-settings-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
               '<div>' +
                 '<label style="font-size:0.78rem; color:#d1d5db; display:block; margin-bottom:4px;">Город</label>' +
                 '<input id="setCity" type="text" class="lt-input" value="' + (prof.city || '') + '">' +

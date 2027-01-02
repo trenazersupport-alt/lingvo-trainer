@@ -157,10 +157,10 @@ window.HanjaPage = {
         </button>`;
       }).join('');
 
-      overlayHtml = `<div style="position:absolute; inset:0; z-index:40; background:rgba(4,8,11,0.78); backdrop-filter:blur(7px); display:flex; align-items:center; justify-content:center; padding:18px;">
-        <div style="display:flex; align-items:center; justify-content:center; gap:28px; flex-wrap:wrap; max-width:920px; width:100%;">
+      overlayHtml = `<div class="lt-hanja-overlay" style="position:absolute; inset:0; z-index:40; background:rgba(4,8,11,0.78); backdrop-filter:blur(7px); display:flex; align-items:center; justify-content:center; padding:18px;">
+        <div class="lt-hanja-overlay-inner" style="display:flex; align-items:center; justify-content:center; gap:28px; flex-wrap:wrap; max-width:920px; width:100%;">
           <!-- Увеличенный резной фонарь со словом внутри -->
-          <div style="display:flex; flex-direction:column; align-items:center; flex:1; min-width:300px; max-width:430px;">
+          <div class="lt-hanja-lantern-col" style="display:flex; flex-direction:column; align-items:center; flex:1; min-width:300px; max-width:430px;">
             <div style="width:140px; height:10px; background:#090d0f; border:1px solid #f59e0b;"></div>
             <div style="width:210px; height:12px; background:#11181c; border:1px solid #f59e0b;"></div>
             <div style="width:100%; background:radial-gradient(circle at 50% 35%, rgba(245,158,11,0.24), rgba(10,14,18,0.97) 75%); border:2px solid #f59e0b; box-shadow:0 0 55px rgba(245,158,11,0.42), inset 0 0 28px rgba(220,38,38,0.25); padding:20px; position:relative;">
