@@ -317,9 +317,10 @@ window.Router = {
 
       this._ghostRaf = requestAnimationFrame(loop);
     };
+  this._ghostRaf = requestAnimationFrame(loop);
+},
+};
 
-    this._ghostRaf = requestAnimationFrame(loop);
-  },
 window.addEventListener('DOMContentLoaded', () => {
   const saved = sessionStorage.getItem('lt_saved_route');
   let targetPage = 'home';
