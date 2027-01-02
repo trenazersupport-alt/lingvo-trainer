@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lingvo Trainer — Образовательная платформа</title>
   <link rel="icon" href="logo.png" type="image/png" />
-   <link rel="stylesheet" href="theme.css?v=32" />
+  <link rel="stylesheet" href="theme.css?v=32" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="logo.png" />
+
 </head>
 <body>
   <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
@@ -117,6 +123,14 @@
     <script src="mini-chat.js?v=9"></script>
     <script src="words.data.js?v=2"></script>
     <script src="words.page.js?v=4"></script>
+    <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+
 </body>
 </html>
 
