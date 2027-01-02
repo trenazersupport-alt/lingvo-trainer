@@ -320,42 +320,6 @@ window.Router = {
 
     this._ghostRaf = requestAnimationFrame(loop);
   },
-
-    if (page === 'home' && window.HomePage) {
-      HomePage.render(root);
-      HomePage.checkDailyBonus();
-      return;
-    }
-    if ((page === 'courses' || page === 'course') && window.HomePage) {
-      const targetLang = params.lang || AppState.selectedLang || 'ko';
-      AppState.selectedLang = targetLang;
-      return HomePage.renderCourseHub(root, targetLang);
-    }
-    if (page === 'rating' && window.RatingPage) return RatingPage.render(root);
-    if (page === 'support' && window.SupportPage) return SupportPage.render(root, params);
-    if (page === 'profile' && window.ProfilePage) return ProfilePage.render(root, params);
-    if (page === 'friends' && window.FriendsPage) return FriendsPage.render(root, params);
-    if (page === 'albums' && window.AlbumsPage) return AlbumsPage.render(root, params);
-    if (page === 'communities' && window.CommunitiesPage) return CommunitiesPage.renderHub(root);
-    if (page === 'community' && window.CommunitiesPage) return CommunitiesPage.renderCommunity(root, params.id);
-    if (page === 'messages' && window.MessagesPage) return MessagesPage.render(root, params);
-    if (page === 'settings' && window.SettingsPage) return SettingsPage.render(root, params);
-    if (page === 'words' && window.WordsPage) return WordsPage.render(root, params);
-    if (page === 'dictionary' && window.DictionaryPage) return DictionaryPage.render(root, params);
-    if (page === 'grammar' && window.GrammarPage) return GrammarPage.render(root, params);
-    if (page === 'hanja' && window.HanjaPage) return HanjaPage.render(root);
-    if (page === 'voice' && window.VoicePage) return VoicePage.render(root, params);
-    if (page === 'games' && window.GamesPage) return GamesPage.render(root, params);
-    if (page === 'media' && window.HomePage) return HomePage.renderMediaHub(root);
-    root.innerHTML =
-      '<div class="lt-glass-modal" style="max-width:560px; margin:20px auto;">' +
-        '<h2 style="margin-bottom:10px;">Раздел «' + page + '» готов к подключению</h2>' +
-        '<p class="lt-muted-text">Базовый облачный каркас уже работает! Следующим шагом подключим этот модуль.</p>' +
-        '<button class="lt-btn-primary" onclick="Router.go(\'home\')">На главную витрину</button>' +
-      '</div>';
-  }
-};
-
 window.addEventListener('DOMContentLoaded', () => {
   const saved = sessionStorage.getItem('lt_saved_route');
   let targetPage = 'home';
