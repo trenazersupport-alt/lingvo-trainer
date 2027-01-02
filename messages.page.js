@@ -1152,3 +1152,170 @@ window.MessagesPage = {
     }
   }
 };
+/* === ГЛОБАЛЬНЫЕ УВЕДОМЛЕНИЯ О НОВЫХ СООБЩЕНИЯХ === */
+(function initGlobalMessageNotifier() {
+  let unsubGlobalThreads = null;
+  let initialized = false;
+  const knownTimestamps = new Map();
+
+  function playSoftChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.16); // A5
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.46);
+    } catch (e) {}
+  }
+
+  function showChatToast(threadId, senderName, text) {
+    const old = document.getElementById('ltGlobalMsgToast');
+    if (old) old.remove();
+
+    const safeName = MessagesPage.escHtml(senderName || 'Новое сообщение');
+    const safeText = MessagesPage.escHtml(text || 'Вложение');
+
+    const toast = document.createElement('div');
+    toast.id = 'ltGlobalMsgToast';
+    toast.style.cssText = [
+      'position:fixed', 'right:16px', 'bottom:16px', 'z-index:99999',
+      'width:320px', 'max-width:calc(100vw - 32px)',
+      'background:rgba(12,14,22,0.96)', 'border:1px solid rgba(220,38,38,0.65)',
+      'box-shadow:0 12px 32px rgba(0,0,0,0.85), 0 0 18px rgba(220,38,38,0.25)',
+      'padding:12px 14px', 'color:#f8fafc', 'cursor:pointer',
+      'backdrop-filter:blur(10px)', 'transition:opacity 0.25s ease'
+    ].join(';');
+
+    toast.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+        '<span style="font-size:0.78rem; font-weight:800; color:#f87171;">💬 ' + safeName + '</span>' +
+        '<span onclick="event.stopPropagation(); this.closest(\'#ltGlobalMsgToast\').remove();" style="color:#94a3b8; font-size:0.9rem; padding:0 4px;">✕</span>' +
+      '</div>' +
+      '<div style="font-size:0.82rem; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:8px;">' + safeText + '</div>' +
+      '<div style="font-size:0.72rem; font-weight:700; color:#38bdf8;">Нажмите, чтобы открыть чат →</div>';
+
+    toast.onclick = () => {
+      toast.remove();
+      if (window.Router) {
+        Router.go('messages', { threadId });
+      }
+    };
+
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      if (document.getElementById('ltGlobalMsgToast')) {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 260);
+      }
+    }, 6500);
+  }
+
+  function updateUnreadBadges(unreadCount) {
+    const baseTitle = 'Lingvo Trainer';
+    document.title = unreadCount > 0 ? `(${unreadCount}) ${baseTitle}` : baseTitle;
+
+    document.querySelectorAll('button[onclick*="Router.go(\'messages\')"], a[onclick*="Router.go(\'messages\')"]').forEach(el => {
+      let badge = el.querySelector('.lt-msg-unread-badge');
+      if (unreadCount > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'lt-msg-unread-badge';
+          badge.style.cssText = 'margin-left:6px; padding:1px 6px; background:#dc2626; color:#fff; font-size:0.7rem; font-weight:800; border-radius:999px;';
+          el.appendChild(badge);
+        }
+        badge.textContent = unreadCount;
+      } else if (badge) {
+        badge.remove();
+      }
+    });
+  }
+
+  function startWatcher() {
+    if (!window.fbDb || !window.AppState || !AppState.user) return;
+    if (unsubGlobalThreads) return;
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      document.addEventListener('click', () => {
+        if (Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      }, { once: true });
+    }
+
+    const myUid = AppState.user.uid;
+    unsubGlobalThreads = window.fbDb.collection('threads')
+      .where('participants', 'array-contains', myUid)
+      .onSnapshot(async snap => {
+        let unreadCount = 0;
+
+        for (const doc of snap.docs) {
+          const t = doc.data();
+          const threadId = doc.id;
+          const isArchived = !!(t.archivedBy && t.archivedBy[myUid]);
+          if (isArchived) continue;
+
+          const isUnread = t.lastSender && t.lastSender !== myUid && !(t.readBy && t.readBy[myUid]);
+          if (isUnread) unreadCount++;
+
+          const ts = t.updatedAt?.seconds || 0;
+          const prevTs = knownTimestamps.get(threadId) || 0;
+          knownTimestamps.set(threadId, ts);
+
+          // Показываем живое уведомление только на НОВОЕ входящее сообщение после загрузки страницы
+          if (initialized && ts > prevTs && isUnread) {
+            const isSameChatOpen = window.Router?.currentRoute?.page === 'messages'
+              && window.MessagesPage?.activeChatId === threadId
+              && !document.hidden;
+
+            if (!isSameChatOpen) {
+              let title = t.groupTitle || '';
+              if (!title) {
+                const sender = await MessagesPage.getUserInfo(t.lastSender);
+                title = sender.nick || 'Новое сообщение';
+              }
+              playSoftChime();
+              showChatToast(threadId, title, t.lastText || 'Новое сообщение');
+
+              if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+                try {
+                  const n = new Notification(title, {
+                    body: t.lastText || 'Новое сообщение в чате',
+                    icon: 'logo.png'
+                  });
+                  n.onclick = () => {
+                    window.focus();
+                    if (window.Router) Router.go('messages', { threadId });
+                    n.close();
+                  };
+                } catch (e) {}
+              }
+            }
+          }
+        }
+
+        updateUnreadBadges(unreadCount);
+        initialized = true;
+      });
+  }
+
+  setInterval(() => {
+    if (window.AppState?.user && !unsubGlobalThreads) {
+      startWatcher();
+    } else if (!window.AppState?.user && unsubGlobalThreads) {
+      unsubGlobalThreads();
+      unsubGlobalThreads = null;
+      initialized = false;
+      knownTimestamps.clear();
+      updateUnreadBadges(0);
+    }
+  }, 1500);
+})();
