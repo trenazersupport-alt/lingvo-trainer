@@ -169,43 +169,82 @@
     }, { merge: true }).catch(() => {});
   },
 
-      async signUp() {
-        const email = document.getElementById("authEmailInp").value.trim().toLowerCase();
-        const pass = document.getElementById("authPassInp").value.trim();
-        const msg = document.getElementById("authErrorBox");
-        msg.textContent = "";
+       async signUp() {
+      const email = document.getElementById("authEmailInp").value.trim().toLowerCase();
+      const pass = document.getElementById("authPassInp").value.trim();
+      const msg = document.getElementById("authErrorBox");
+      msg.textContent = "";
+      msg.style.color = "#f87171";
 
-        if (!email || !email.includes("@") || pass.length < 6) {
-          msg.textContent = "Введите корректный Email и пароль (минимум 6 символов).";
+      if (!email || !email.includes("@") || pass.length < 6) {
+        msg.textContent = "Введите корректный Email и пароль (минимум 6 символов).";
+        return;
+      }
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        if (cred.user && email !== ADMIN_EMAIL) {
+          await cred.user.sendEmailVerification();
+          await auth.signOut();
+          msg.style.color = "#34d399";
+          msg.innerHTML = `✅ Письмо со ссылкой подтверждения отправлено на <b>${email}</b>. Перейдите по ссылке в письме и нажмите «Войти».`;
           return;
         }
-        try {
-          await auth.createUserWithEmailAndPassword(email, pass);
-          AuthUI.close();
-        } catch (err) {
-          msg.textContent = err.code === "auth/email-already-in-use"
-            ? "Этот Email уже зарегистрирован. Нажмите «Войти»."
-            : err.message;
-        }
-      },
+        AuthUI.close();
+      } catch (err) {
+        msg.style.color = "#f87171";
+        msg.textContent = err.code === "auth/email-already-in-use"
+          ? "Этот Email уже зарегистрирован. Нажмите «Войти»."
+          : err.message;
+      }
+    },
 
-      async signIn() {
-        const email = document.getElementById("authEmailInp").value.trim().toLowerCase();
-        const pass = document.getElementById("authPassInp").value.trim();
-        const msg = document.getElementById("authErrorBox");
-        msg.textContent = "";
+    async signIn() {
+      const email = document.getElementById("authEmailInp").value.trim().toLowerCase();
+      const pass = document.getElementById("authPassInp").value.trim();
+      const msg = document.getElementById("authErrorBox");
+      msg.textContent = "";
+      msg.style.color = "#f87171";
 
-        if (!email || !pass) {
-          msg.textContent = "Введите Email и пароль.";
+      if (!email || !pass) {
+        msg.textContent = "Введите Email и пароль.";
+        return;
+      }
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        if (cred.user && !cred.user.emailVerified && email !== ADMIN_EMAIL) {
+          window._pendingVerifyUser = cred.user;
+          await auth.signOut();
+          msg.style.color = "#fbbf24";
+          msg.innerHTML = `⚠️ Почта <b>${email}</b> ещё не подтверждена. Перейдите по ссылке из письма (проверьте «Спам»).<br><button type="button" onclick="CloudAuth.resendVerification()" style="margin-top:6px; background:none; border:none; color:#38bdf8; text-decoration:underline; cursor:pointer; font-size:0.8rem; font-weight:700;">Отправить письмо повторно</button>`;
           return;
         }
-        try {
-          await auth.signInWithEmailAndPassword(email, pass);
-          AuthUI.close();
-        } catch (err) {
-          msg.textContent = "Неверный Email или пароль (или аккаунт ещё не создан).";
+        AuthUI.close();
+      } catch (err) {
+        msg.style.color = "#f87171";
+        msg.textContent = "Неверный Email или пароль (или аккаунт ещё не создан).";
+      }
+    },
+
+    async resendVerification() {
+      const msg = document.getElementById("authErrorBox");
+      const u = window._pendingVerifyUser;
+      if (!u) {
+        if (msg) msg.textContent = "Сначала введите Email и пароль и нажмите «Войти».";
+        return;
+      }
+      try {
+        await u.sendEmailVerification();
+        if (msg) {
+          msg.style.color = "#34d399";
+          msg.textContent = "✅ Новое письмо отправлено на " + (u.email || "вашу почту") + "!";
         }
-      },
+      } catch (err) {
+        if (msg) {
+          msg.style.color = "#f87171";
+          msg.textContent = "Слишком много запросов. Попробуйте через пару минут.";
+        }
+      }
+    },
 
       async resetPassword() {
         const email = document.getElementById("resetEmailInp").value.trim().toLowerCase();
@@ -320,10 +359,17 @@
       const lbl = document.getElementById("topAccountLabel");
       const arrow = document.getElementById("topAccountArrow");
 
-      if (user) {
-        AppState.user = user;
-        AppState.isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
-        AppState.profile = await CloudAuth.ensureUserProfile(user);
+         if (user) {
+      const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+      if (!user.emailVerified && !isAdmin) {
+        await auth.signOut();
+        return;
+      }
+      AppState.user = user;
+      AppState.isAdmin = isAdmin;
+      AppState.profile = await CloudAuth.ensureUserProfile(user);
+
+      await CloudAuth.preloadUserImages(user.uid);
         
         await CloudAuth.preloadUserImages(user.uid);
         
