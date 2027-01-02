@@ -170,16 +170,256 @@ window.WordsPage = {
     const wkTarget = wk.target || 35;
     const wkDone = (wk.doneIds || []).length;
     const wkPct = Math.min(100, Math.round((wkDone / Math.max(1, wkTarget)) * 100));
-        let bgLayer = document.getElementById('ltCemeteryBgLayer');
-    if (!bgLayer) {
-      bgLayer = document.createElement('div');
-      bgLayer.id = 'ltCemeteryBgLayer';
-      bgLayer.style.cssText =
-        'position:fixed; inset:0; z-index:0; pointer-events:none;' +
-        "background-image:linear-gradient(rgba(10,12,18,0.52), rgba(10,12,18,0.75)), url('cemetery-bg.jpg');" +
-        'background-size:cover; background-position:center;';
-      document.body.appendChild(bgLayer);
+           let bgCanvas = document.getElementById('ltCemeteryBgCanvas');
+    if (!bgCanvas) {
+      bgCanvas = document.createElement('canvas');
+      bgCanvas.id = 'ltCemeteryBgCanvas';
+      bgCanvas.style.cssText = 'position:fixed; inset:0; width:100vw; height:100vh; z-index:0; pointer-events:none; display:block;';
+      document.body.appendChild(bgCanvas);
     }
+    if (typeof this.initCemeteryBackdrop === 'function') {
+      this.initCemeteryBackdrop();
+    }
+  initCemeteryBackdrop() {
+    if (this._cemRaf) {
+      cancelAnimationFrame(this._cemRaf);
+      this._cemRaf = null;
+    }
+    const canvas = document.getElementById('ltCemeteryBgCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+    let mx = 0, my = 0, tx = 0, ty = 0;
+
+    const cleanup = () => {
+      if (this._cemRaf) cancelAnimationFrame(this._cemRaf);
+      this._cemRaf = null;
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('mousemove', onMove);
+      const el = document.getElementById('ltCemeteryBgCanvas');
+      if (el) el.remove();
+    };
+
+    const onResize = () => {
+      if (!document.getElementById('ltCemeteryBgCanvas')) { cleanup(); return; }
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    };
+    const onMove = (e) => {
+      tx = (e.clientX / Math.max(1, w) - 0.5) * 2;
+      ty = (e.clientY / Math.max(1, h) - 0.5) * 2;
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('mousemove', onMove, { passive: true });
+
+    const palettes = [
+      { body: 'rgba(186, 230, 253, 0.26)', glow: 'rgba(56, 189, 248, 0.22)', eye: '#e0f2fe' },
+      { body: 'rgba(226, 232, 240, 0.24)', glow: 'rgba(148, 163, 184, 0.2)', eye: '#ffffff' },
+      { body: 'rgba(254, 202, 202, 0.24)', glow: 'rgba(239, 68, 68, 0.24)', eye: '#fca5a5' },
+      { body: 'rgba(221, 214, 254, 0.24)', glow: 'rgba(139, 92, 246, 0.22)', eye: '#ede9fe' }
+    ];
+
+    const ghosts = Array.from({ length: 18 }, (_, i) => {
+      const pal = palettes[i % palettes.length];
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h * 0.85,
+        r: 14 + Math.random() * 20,
+        type: i % 4, // 0: классический, 1: вытянутый фантом, 2: круглый дух-огонёк, 3: ушастый/рогатый дух
+        pal,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: (Math.random() - 0.5) * 0.9,
+        ang: Math.random() * Math.PI * 2,
+        turnSpeed: (Math.random() - 0.5) * 0.03,
+        wavePh: Math.random() * Math.PI * 2,
+        depth: 0.4 + Math.random() * 0.9
+      };
+    });
+
+    const stones = [
+      { xPct: 0.07, w: 46, h: 95, tilt: -0.06, cross: true },
+      { xPct: 0.14, w: 38, h: 72, tilt: 0.05, cross: false },
+      { xPct: 0.22, w: 52, h: 110, tilt: -0.03, cross: false },
+      { xPct: 0.78, w: 48, h: 102, tilt: 0.04, cross: true },
+      { xPct: 0.86, w: 40, h: 78, tilt: -0.07, cross: false },
+      { xPct: 0.93, w: 54, h: 115, tilt: 0.03, cross: false }
+    ];
+
+    const drawGhost = (g, t) => {
+      const gx = g.x + mx * 24 * g.depth;
+      const gy = g.y + Math.sin(t * 2.2 + g.wavePh) * 10 + my * 16 * g.depth;
+      const dir = g.vx >= 0 ? 1 : -1;
+      const tilt = Math.max(-0.35, Math.min(0.35, g.vx * 0.22));
+
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(tilt);
+
+      const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, g.r * 2.1);
+      aura.addColorStop(0, g.pal.glow);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, g.r * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = g.pal.body;
+      const r = g.r;
+      const wave = Math.sin(t * 5 + g.wavePh) * (r * 0.18);
+
+      ctx.beginPath();
+      if (g.type === 1) {
+        // Вытянутый блуждающий фантом
+        ctx.arc(0, -r * 0.4, r * 0.72, Math.PI, 0);
+        ctx.quadraticCurveTo(r * 0.8, r * 0.6, wave, r * 1.65);
+        ctx.quadraticCurveTo(-r * 0.8, r * 0.6, -r * 0.72, -r * 0.4);
+      } else if (g.type === 2) {
+        // Маленький круглый дух-огонёк с хвостиком
+        ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+        ctx.moveTo(-r * 0.35, r * 0.55);
+        ctx.quadraticCurveTo(wave, r * 1.35, r * 0.35, r * 0.55);
+      } else {
+        // Классический или рогатый/ушастый призрак с волнистым подолом
+        ctx.arc(0, -r * 0.2, r * 0.85, Math.PI, 0);
+        if (g.type === 3) {
+          ctx.lineTo(r * 0.95, -r * 0.85);
+          ctx.lineTo(r * 0.55, -r * 0.55);
+        }
+        ctx.lineTo(r * 0.88, r * 0.85);
+        ctx.quadraticCurveTo(r * 0.45, r * 0.55 + wave, 0, r * 0.88 - wave);
+        ctx.quadraticCurveTo(-r * 0.45, r * 0.55 + wave, -r * 0.88, r * 0.85);
+        if (g.type === 3) {
+          ctx.lineTo(-r * 0.55, -r * 0.55);
+          ctx.lineTo(-r * 0.95, -r * 0.85);
+        }
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Светящиеся глазки
+      ctx.fillStyle = g.pal.eye;
+      const eyeX = dir * r * 0.22;
+      ctx.beginPath();
+      ctx.arc(eyeX - r * 0.22, -r * 0.22, Math.max(1.6, r * 0.11), 0, Math.PI * 2);
+      ctx.arc(eyeX + r * 0.22, -r * 0.22, Math.max(1.6, r * 0.11), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    };
+
+    let t = 0;
+    const renderFrame = () => {
+      if (!document.getElementById('ltCemeteryBgCanvas') || this.activeCat) {
+        cleanup();
+        return;
+      }
+      t += 0.016;
+      mx += (tx - mx) * 0.05;
+      my += (ty - my) * 0.05;
+
+      // 1. Глубокое тёмное небо
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#040509');
+      sky.addColorStop(0.55, '#0a0d16');
+      sky.addColorStop(1, '#05060a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Тусклая луна в дымке
+      const moonX = w * 0.84 + mx * 8;
+      const moonY = h * 0.17 + my * 6;
+      const halo = ctx.createRadialGradient(moonX, moonY, 12, moonX, moonY, 160);
+      halo.addColorStop(0, 'rgba(226, 232, 240, 0.2)');
+      halo.addColorStop(0.5, 'rgba(148, 163, 184, 0.06)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 160, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. Силуэты надгробий на заднем плане
+      for (const st of stones) {
+        ctx.save();
+        ctx.translate(st.xPct * w + mx * 12, h * 0.93 + my * 8);
+        ctx.rotate(st.tilt);
+        ctx.fillStyle = '#090b12';
+        ctx.beginPath();
+        ctx.roundRect(-st.w / 2, -st.h, st.w, st.h, [st.w / 2, st.w / 2, 0, 0]);
+        ctx.fill();
+        if (st.cross) {
+          ctx.fillRect(-5, -st.h - 28, 10, 32);
+          ctx.fillRect(-16, -st.h - 18, 32, 8);
+        }
+        ctx.restore();
+      }
+
+      // 4. Каменный фонарь с мерцающим красным огоньком слева
+      const lx = w * 0.16 + mx * 16;
+      const ly = h * 0.78 + my * 10;
+      const lGlow = ctx.createRadialGradient(lx, ly - 48, 4, lx, ly - 48, 115);
+      lGlow.addColorStop(0, 'rgba(239, 68, 68, 0.42)');
+      lGlow.addColorStop(0.5, 'rgba(185, 28, 28, 0.14)');
+      lGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = lGlow;
+      ctx.beginPath();
+      ctx.arc(lx, ly - 48, 115, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0b0d14';
+      ctx.fillRect(lx - 14, ly - 32, 28, 55);
+      ctx.fillRect(lx - 22, ly + 23, 44, 14);
+      ctx.beginPath();
+      ctx.moveTo(lx - 26, ly - 58);
+      ctx.lineTo(lx, ly - 78);
+      ctx.lineTo(lx + 26, ly - 58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillRect(lx - 7, ly - 54, 14, 18);
+
+      // 5. Хаотично летающие призраки
+      for (const g of ghosts) {
+        g.ang += g.turnSpeed + (Math.random() - 0.5) * 0.04;
+        g.vx += Math.cos(g.ang) * 0.035;
+        g.vy += Math.sin(g.ang) * 0.025;
+        const spd = Math.hypot(g.vx, g.vy);
+        const maxSpd = 1.35 * g.depth;
+        if (spd > maxSpd) {
+          g.vx = (g.vx / spd) * maxSpd;
+          g.vy = (g.vy / spd) * maxSpd;
+        }
+        g.x += g.vx;
+        g.y += g.vy;
+
+        if (g.x < -50) g.x = w + 50;
+        if (g.x > w + 50) g.x = -50;
+        if (g.y < -50) g.y = h * 0.85;
+        if (g.y > h * 0.9) g.vy -= 0.08;
+
+        drawGhost(g, t);
+      }
+
+      // 6. Низовой туман кладбища
+      const fog = ctx.createLinearGradient(0, h * 0.78, 0, h);
+      fog.addColorStop(0, 'rgba(15, 23, 42, 0)');
+      fog.addColorStop(0.6, 'rgba(30, 41, 59, 0.34)');
+      fog.addColorStop(1, 'rgba(4, 5, 9, 0.92)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, h * 0.78, w, h * 0.22);
+
+      this._cemRaf = requestAnimationFrame(renderFrame);
+    };
+
+    this._cemRaf = requestAnimationFrame(renderFrame);
+  },
+
     const appRoot = document.getElementById('appRoot');
     if (appRoot) {
       appRoot.style.position = 'relative';
