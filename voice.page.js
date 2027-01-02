@@ -40,7 +40,7 @@ window.VoicePage = {
     } else if (this.scene === 'vestibule' && typeof this.renderVestibule === 'function') {
       this.renderVestibule(root);
     } else if (this.scene === 'corridor' && typeof this.renderCorridor === 'function') {
-      this.renderCorridor(root);
+      this.root);
     } else if (this.scene === 'room' && typeof this.renderRoom === 'function') {
       this.renderRoom(root);
     } else {
@@ -781,16 +781,55 @@ window.VoicePage = {
     return list;
   },
 
+   getCustomGroupsForLang() {
+    try {
+      const all = JSON.parse(localStorage.getItem('lt_voice_custom_groups') || '{}');
+      return Array.isArray(all[this.lang]) ? all[this.lang] : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  saveCustomGroupForDoor(doorIdx, groupObj) {
+    try {
+      const all = JSON.parse(localStorage.getItem('lt_voice_custom_groups') || '{}');
+      if (!Array.isArray(all[this.lang])) all[this.lang] = [];
+      all[this.lang][doorIdx] = groupObj;
+      localStorage.setItem('lt_voice_custom_groups', JSON.stringify(all));
+    } catch (e) {}
+  },
+
   buildGroupsForCurrentMode() {
     const allDict = [];
     const db = window.WordsDataBase?.[this.lang] || {};
     const wordsSource = Array.isArray(db.words) ? db.words : Object.values(db.words || {}).flat();
     wordsSource.forEach(w => { if (w && w.word) allDict.push(w); });
 
+    if (this.mode === 'custom') {
+      const customGroups = this.getCustomGroupsForLang();
+      return customGroups.map((g, gIdx) => {
+        if (!g || !Array.isArray(g.items) || !g.items.length) return [];
+        const items = g.items.map((c, i) => ({
+          id: c.id || `cust_${this.lang}_${gIdx}_${i}`,
+          prompt: c.prompt,
+          target: c.target,
+          tr: c.tr || '',
+          hint: c.hint || ''
+        }));
+        const limit = Number(g.sessionSize) || 0;
+        if (limit > 0 && items.length > limit) {
+          const offset = (Number(g.cursor) || 0) % items.length;
+          const rotated = [...items.slice(offset), ...items.slice(0, offset)];
+          return rotated.slice(0, limit);
+        }
+        return items;
+      });
+    }
+
     let pool = [];
     if (this.mode === 'repeat') {
       const ghostStore = JSON.parse(localStorage.getItem('lt_ghost_words') || '{"today":[],"mistakes":{}}');
-      const ghostList = [...(ghostStore.today || []), ...Object.values(ghostStore.mistakes || {})].filter(x => !x.lang || x.lang === this.lang);
+      const ghostList = [...(ghostStore.today || []), ...Object.values(ghostStore.mistakes || {})].filter(x => x && x.lang === this.lang);
       const repSet = new Set(this.userData.repeat || []);
       const lrnSet = new Set(this.userData.learned || []);
       const map = new Map();
@@ -805,14 +844,14 @@ window.VoicePage = {
         allDict.slice(0, 33).forEach(w => map.set(w.word, { id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || '' }));
       }
       pool = Array.from(map.values()).sort((a, b) => (this.priorityIds.has(b.id) ? 1 : 0) - (this.priorityIds.has(a.id) ? 1 : 0));
-      } else if (this.mode === 'categories') {
+    } else if (this.mode === 'categories') {
       const cats = this.getCategoryList();
       if (!this.selectedCat && cats.length) this.selectedCat = cats[0].id;
 
       const voiceCatObj = (window.VoiceDataBase?.categories2?.[this.lang] || []).find(c => c.id === this.selectedCat);
       if (voiceCatObj && Array.isArray(voiceCatObj.items)) {
         pool = voiceCatObj.items.map((w, i) => ({
-          id: w.id || (`vcat_${this.selectedCat}_${i}`),
+          id: w.id || `vcat_${this.selectedCat}_${i}`,
           prompt: w.mean,
           target: w.word,
           tr: w.tr || '',
@@ -823,7 +862,7 @@ window.VoicePage = {
           id: w.id || w.word, prompt: w.mean, target: w.word, tr: w.tr || '', hint: w.ex || ''
         }));
       }
-       } else if (this.mode === 'alphabet') {
+    } else if (this.mode === 'alphabet') {
       const arr = window.VoiceDataBase?.alphabet2?.[this.lang] || window.VoiceDataBase?.alphabet?.[this.lang] || [];
       pool = arr.map((item, i) => ({
         id: item.id || ('alpha_' + i),
@@ -844,13 +883,9 @@ window.VoicePage = {
         tr: item.tr || '',
         hint: item.hint || ''
       }));
-    } else if (this.mode === 'custom') {
-      pool = (this.userData.customVoice || []).map((c, i) => ({
-        id: c.id || ('cust_' + i), prompt: c.prompt, target: c.target, tr: c.tr || '', hint: c.hint || ''
-      }));
     }
 
-        if (this.mode === 'numbers') {
+    if (this.mode === 'numbers') {
       const res = [];
       for (let i = 0; i < pool.length; i += 10) res.push(pool.slice(i, i + 10));
       return res;
@@ -860,19 +895,52 @@ window.VoicePage = {
 
   openCorridorDoor(groupIdx, isUnlocked) {
     if (!isUnlocked) {
-      if (window.WordsPage) WordsPage.showToast('🔒 Эта дверь заперта! Сначала пройдите предыдущую группу из 11 слов.', false);
+      const msg = this.mode === 'custom'
+        ? '🔒 Эта дверь заперта! Сначала создайте группу в предыдущей двери.'
+        : '🔒 Эта дверь заперта! Сначала пройдите предыдущую группу.';
+      if (window.WordsPage) WordsPage.showToast(msg, false);
       return;
     }
     this.activeGroupIdx = groupIdx;
-      if (typeof this.renderRoom === 'function') {
+    if (typeof this.renderRoom === 'function') {
       this.scene = 'room';
       const r = document.getElementById('appRoot');
       if (r) this.render(r);
-    } else {
-      if (window.WordsPage) WordsPage.showToast('Дверь №' + (groupIdx + 1) + ' открыта! Готовим Этап 4 — Комнату с Призраком...', true);
     }
   },
-
+    const customGroups = this.mode === 'custom' ? this.getCustomGroupsForLang() : [];
+    let unlockedLimit = 1;
+    if (this.mode === 'custom') {
+      for (let i = 0; i < 7; i++) {
+        if (customGroups[i] && Array.isArray(customGroups[i].items) && customGroups[i].items.length > 0) unlockedLimit++;
+        else break;
+      }
+    } else {
+      for (let i = 0; i < groups.length - 1; i++) {
+        const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + i) || 0);
+        if (clears >= 1) unlockedLimit++;
+        else break;
+      }
+    }
+    const corridorDoorsHtml = doorRects.map((dr, idx) => {
+      const grp = groups[idx] || null;
+      const customMeta = this.mode === 'custom' ? customGroups[idx] : null;
+      const hasContent = grp && grp.length > 0;
+      const isUnlocked = this.mode === 'custom' ? (idx < unlockedLimit) : (hasContent && idx < unlockedLimit);
+      const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + idx) || 0);
+      const borderCol = !isUnlocked ? 'rgba(148,163,184,0.35)' : (!hasContent ? '#38bdf8' : (clears >= 3 ? '#10b981' : '#dc2626'));
+            <div style="font-size:${(0.86 * fontScale).toFixed(2)}rem; font-weight:900; color:#fff;">
+              ${isUnlocked ? (customMeta?.title || `ДВЕРЬ №${idx + 1}`) : `🔒 №${idx + 1}`}
+            </div>
+            <div style="font-size:${(0.66 * fontScale).toFixed(2)}rem; color:${isUnlocked ? '#fde047' : '#94a3b8'}; margin-top:2px; font-weight:700;">
+              ${!isUnlocked ? 'ЗАПЕРТО' : (hasContent ? `${grp.length} слов • ${Math.min(clears, 3)}/3` : '✨ СОЗДАТЬ ГРУППУ')}
+            </div>
+    const layer = document.getElementById('ltCorridorDoorsLayer');
+    if (layer) {
+      layer.innerHTML = (groups.length === 0 && this.mode !== 'custom')
+        ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(12,14,20,0.92); border:1px solid #dc2626; padding:22px; color:#e5e7eb; text-align:center;">В этом разделе пока нет слов</div>`
+        : corridorDoorsHtml;
+    }
         renderCorridor(root) {
     const groups = this.buildGroupsForCurrentMode();
     const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
@@ -1277,10 +1345,17 @@ window.VoicePage = {
       }, 250);
     }
   },
-   renderRoom(root) {
+     renderRoom(root) {
     const groups = this.buildGroupsForCurrentMode();
     const grp = groups[this.activeGroupIdx] || [];
+
     if (!grp.length) {
+      if (this.mode === 'custom') {
+        this.session = null;
+        this.customBuilderOpen = false;
+        this.drawRoomUI(root, true);
+        return;
+      }
       this.scene = 'corridor';
       this.renderCorridor(root);
       return;
@@ -1302,7 +1377,7 @@ window.VoicePage = {
       finished: false
     };
 
-    this.drawRoomUI(root);
+    this.drawRoomUI(root, false);
     this.startRoomTurn();
   },
   normalizeSpeech(str) {
@@ -1639,27 +1714,383 @@ window.VoicePage = {
 
     this.updateRoomBubble();
   },
-  drawRoomUI(root) {
+    drawRoomUI(root, isEmptyCustom = false) {
     if (window.WordsPage) WordsPage.lang = this.lang;
+    const customMeta = this.mode === 'custom' ? this.getCustomGroupsForLang()[this.activeGroupIdx] : null;
+    const doorTitle = customMeta?.title || `ДВЕРЬ №${this.activeGroupIdx + 1}`;
+    const progressLabel = isEmptyCustom
+      ? 'ПУСТАЯ КОМНАТА • НАЖМИ НА АЛТАРЬ С КНИГОЙ'
+      : 'ПРОЙДЕНО: 0 ИЗ 0 • ОШИБОК: 0';
+
+    const editBtnHtml = (this.mode === 'custom' && !isEmptyCustom)
+      ? `<button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.openCustomGrimoireModal()">📖 Изменить группу</button>`
+      : '';
+
+    const altarHtml = isEmptyCustom ? `
+      <style>
+        @keyframes ltBookFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
+        @keyframes ltPageWaveL {
+          0%, 100% { transform: skewY(0deg) scaleX(1); }
+          50% { transform: skewY(-3deg) scaleX(0.96); }
+        }
+        @keyframes ltPageWaveR {
+          0%, 100% { transform: skewY(0deg) scaleX(1); }
+          50% { transform: skewY(3deg) scaleX(0.96); }
+        }
+        @keyframes ltMistPulse {
+          0%, 100% { opacity: 0.72; transform: scale(1) translateY(0px); }
+          50% { opacity: 1; transform: scale(1.05) translateY(-4px); }
+        }
+        @keyframes ltSparkRise {
+          0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+          40% { opacity: 0.95; }
+          100% { opacity: 0; transform: translateY(-34px) scale(1.1); }
+        }
+        .lt-altar-wrap {
+          position: absolute;
+          right: 11%;
+          bottom: 9%;
+          width: 250px;
+          height: 310px;
+          z-index: 16;
+          cursor: pointer;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-end;
+          transition: transform 0.25s ease, filter 0.25s ease;
+        }
+        .lt-altar-wrap:hover {
+          transform: scale(1.04);
+          filter: drop-shadow(0 0 22px rgba(148, 163, 184, 0.45));
+        }
+        .lt-altar-wrap:hover .lt-altar-label {
+          color: #f8fafc !important;
+          text-shadow: 0 0 14px rgba(226, 232, 240, 0.9) !important;
+        }
+      </style>
+      <div class="lt-altar-wrap" onclick="VoicePage.openCustomGrimoireModal()" title="Нажмите, чтобы открыть гримуар и создать группу">
+        <!-- Парящее облако тумана над книгой -->
+        <div style="position:relative; width:230px; height:86px; margin-bottom:-8px; display:flex; align-items:center; justify-content:center; animation: ltMistPulse 4.2s ease-in-out infinite;">
+          <svg viewBox="0 0 240 90" style="position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;">
+            <defs>
+              <filter id="altarMistBlur" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="7" />
+              </filter>
+              <radialGradient id="altarSmokeGrad" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.32" />
+                <stop offset="55%" stop-color="#64748b" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <g filter="url(#altarMistBlur)">
+              <ellipse cx="120" cy="44" rx="92" ry="30" fill="url(#altarSmokeGrad)" />
+              <circle cx="76" cy="36" r="24" fill="url(#altarSmokeGrad)" />
+              <circle cx="124" cy="28" r="28" fill="url(#altarSmokeGrad)" />
+              <circle cx="166" cy="38" r="23" fill="url(#altarSmokeGrad)" />
+              <ellipse cx="120" cy="74" rx="18" ry="8" fill="url(#altarSmokeGrad)" />
+            </g>
+          </svg>
+          <span class="lt-altar-label" style="position:relative; z-index:2; font-size:14px; font-weight:700; letter-spacing:0.8px; color:rgba(226,232,240,0.68); text-shadow:0 2px 10px rgba(0,0,0,0.95); transition:all 0.25s;">
+            Создать группу
+          </span>
+        </div>
+
+        <!-- Анимированный каменный алтарь с раскрытым гримуаром -->
+        <svg viewBox="0 0 220 220" style="width:210px; height:210px; overflow:visible; filter:drop-shadow(0 16px 24px rgba(0,0,0,0.85));">
+          <defs>
+            <linearGradient id="stonePillar" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1e2433" />
+              <stop offset="45%" stop-color="#333c4f" />
+              <stop offset="100%" stop-color="#141824" />
+            </linearGradient>
+            <linearGradient id="stoneTop" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#475569" />
+              <stop offset="100%" stop-color="#1e293b" />
+            </linearGradient>
+            <linearGradient id="pageParchment" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef3c7" />
+              <stop offset="65%" stop-color="#d6c5a3" />
+              <stop offset="100%" stop-color="#9c8968" />
+            </linearGradient>
+            <radialGradient id="bookAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#94a3b8" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Мягкое свечение от раскрытой книги -->
+          <ellipse cx="110" cy="64" rx="68" ry="26" fill="url(#bookAura)" />
+
+          <!-- Каменный постамент (основание, колонна, верхняя плита) -->
+          <polygon points="44,210 176,210 166,192 54,192" fill="url(#stoneTop)" stroke="#0f172a" stroke-width="1.5" />
+          <rect x="64" y="102" width="92" height="90" rx="3" fill="url(#stonePillar)" stroke="#0f172a" stroke-width="1.5" />
+          <!-- Резные рунические линии на колонне -->
+          <rect x="76" y="114" width="68" height="66" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="1.2" />
+          <path d="M 110,126 L 110,168 M 96,142 L 124,142 M 101,154 L 119,154" stroke="rgba(148,163,184,0.28)" stroke-width="1.5" stroke-linecap="round" />
+          <!-- Верхняя плита алтаря -->
+          <polygon points="40,102 180,102 168,86 52,86" fill="url(#stoneTop)" stroke="#0f172a" stroke-width="1.5" />
+          <rect x="40" y="98" width="140" height="6" rx="2" fill="#1e293b" />
+
+          <!-- Левитирующий раскрытый гримуар -->
+          <g style="animation: ltBookFloat 3.6s ease-in-out infinite;">
+            <!-- Тёмная кожаная обложка -->
+            <path d="M 56,76 Q 83,84 110,80 Q 137,84 164,76 L 168,82 Q 138,91 110,85 Q 82,91 52,82 Z" fill="#451a03" stroke="#1c0a00" stroke-width="1.2" />
+            <!-- Левая страница -->
+            <path d="M 60,73 Q 85,63 110,76 L 110,81 Q 85,72 58,78 Z" fill="url(#pageParchment)" style="transform-origin: 110px 76px; animation: ltPageWaveL 3.2s ease-in-out infinite;" />
+            <!-- Правая страница -->
+            <path d="M 160,73 Q 135,63 110,76 L 110,81 Q 135,72 162,78 Z" fill="url(#pageParchment)" style="transform-origin: 110px 76px; animation: ltPageWaveR 3.2s ease-in-out infinite;" />
+            <!-- Строчки древнего текста на страницах -->
+            <path d="M 70,71 Q 88,66 102,72 M 73,74 Q 88,70 101,75" stroke="rgba(69,26,3,0.45)" stroke-width="1" fill="none" />
+            <path d="M 150,71 Q 132,66 118,72 M 147,74 Q 132,70 119,75" stroke="rgba(69,26,3,0.45)" stroke-width="1" fill="none" />
+          </g>
+
+          <!-- Поднимающиеся призрачные искры -->
+          <circle cx="92" cy="56" r="2" fill="#e2e8f0" style="animation: ltSparkRise 2.8s ease-out infinite;" />
+          <circle cx="114" cy="50" r="2.4" fill="#cbd5e1" style="animation: ltSparkRise 3.4s ease-out 0.9s infinite;" />
+          <circle cx="130" cy="58" r="1.8" fill="#f8fafc" style="animation: ltSparkRise 2.5s ease-out 1.6s infinite;" />
+        </svg>
+      </div>
+    ` : '';
+
     root.innerHTML = [
       '<div style="width:100%; max-width:1440px; margin:0 auto;">',
-      '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.08);">',
+      '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.4);">',
       '    <div>',
-      '      <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">КОМНАТА ПРИЗРАКА · ДВЕРЬ №' + (this.activeGroupIdx + 1) + '</div>',
-      '      <h2 id="ltRoomProgressTitle" style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">ИСПЫТАНИЕ ГОЛОСОМ</h2>',
+      `      <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">КОМНАТА ПРИЗРАКА • ${doorTitle}</div>`,
+      `      <h2 id="ltRoomProgressTitle" style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">${progressLabel}</h2>`,
       '    </div>',
       '    <div style="display:flex; gap:8px; flex-wrap:wrap;">',
+      `      ${editBtnHtml}`,
       '      <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.exitRoomToCorridor()">← Выйти в коридор</button>',
       '    </div>',
       '  </div>',
       '  <div id="ltRoomStage" style="position:relative; width:100%; height:600px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">',
       '    <canvas id="ltRoomCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>',
-      '    <div id="ltRoomBubbleHost" style="position:absolute; right:6%; top:12%; width:420px; max-width:90%; z-index:15;"></div>',
+      `    ${isEmptyCustom ? '' : '<div id="ltRoomBubbleHost" style="position:absolute; right:6%; top:12%; width:420px; max-width:90%; z-index:15;"></div>'}`,
+      `    ${altarHtml}`,
+      '    <div id="ltCustomCloudModal" style="display:none; position:absolute; inset:0; z-index:30; align-items:center; justify-content:center; padding:16px; background:rgba(5,7,11,0.58); backdrop-filter:blur(4px);"></div>',
       '  </div>',
       '</div>'
     ].join('\n');
 
     this.initRoomEngine();
+  },
+  openCustomGrimoireModal() {
+    this.stopAudio();
+    clearTimeout(this.turnTimeoutId);
+    const modal = document.getElementById('ltCustomCloudModal');
+    if (!modal) return;
+
+    const existing = this.getCustomGroupsForLang()[this.activeGroupIdx] || null;
+    const savedTitle = existing?.title || '';
+    const savedSize = existing?.sessionSize !== undefined ? Number(existing.sessionSize) : 10;
+    const savedLines = existing?.items?.map(it => it.prompt).join('\n') || '';
+    const langLabel = this.lang === 'ko' ? 'Корейский' : 'Английский';
+
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+      <div style="position:relative; width:560px; max-width:96%; padding:52px 62px 56px; text-align:center;">
+        <svg viewBox="0 0 600 560" preserveAspectRatio="none" style="position:absolute; inset:-18px; width:calc(100% + 36px); height:calc(100% + 36px); z-index:0; pointer-events:none; overflow:visible;">
+          <defs>
+            <filter id="bigCloudOuter" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="18" />
+            </filter>
+            <filter id="bigCloudSoft" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="8" />
+            </filter>
+            <radialGradient id="bigCloudPuff" cx="48%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.24" />
+              <stop offset="50%" stop-color="#64748b" stop-opacity="0.16" />
+              <stop offset="85%" stop-color="#1e293b" stop-opacity="0.08" />
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="bigCloudCore" cx="50%" cy="50%" r="54%">
+              <stop offset="0%" stop-color="#0b0f19" stop-opacity="0.86" />
+              <stop offset="72%" stop-color="#111827" stop-opacity="0.62" />
+              <stop offset="100%" stop-color="#1e293b" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <g filter="url(#bigCloudOuter)">
+            <ellipse cx="300" cy="280" rx="260" ry="230" fill="rgba(148,163,184,0.22)" />
+            <circle cx="175" cy="110" r="95" fill="rgba(203,213,225,0.16)" />
+            <circle cx="315" cy="85" r="110" fill="rgba(203,213,225,0.18)" />
+            <circle cx="445" cy="120" r="90" fill="rgba(203,213,225,0.15)" />
+          </g>
+
+          <g filter="url(#bigCloudSoft)">
+            <circle cx="170" cy="110" r="92" fill="url(#bigCloudPuff)" />
+            <circle cx="310" cy="86" r="108" fill="url(#bigCloudPuff)" />
+            <circle cx="440" cy="116" r="88" fill="url(#bigCloudPuff)" />
+            <circle cx="96" cy="220" r="96" fill="url(#bigCloudPuff)" />
+            <circle cx="506" cy="226" r="96" fill="url(#bigCloudPuff)" />
+            <circle cx="104" cy="355" r="94" fill="url(#bigCloudPuff)" />
+            <circle cx="496" cy="358" r="94" fill="url(#bigCloudPuff)" />
+            <circle cx="185" cy="462" r="92" fill="url(#bigCloudPuff)" />
+            <circle cx="310" cy="476" r="104" fill="url(#bigCloudPuff)" />
+            <circle cx="430" cy="458" r="88" fill="url(#bigCloudPuff)" />
+            <ellipse cx="300" cy="280" rx="236" ry="205" fill="url(#bigCloudCore)" />
+          </g>
+        </svg>
+
+        <div style="position:relative; z-index:2; text-align:left; color:#f8fafc;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div>
+              <div style="font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:#94a3b8; font-weight:700;">Гримуар • Дверь №${this.activeGroupIdx + 1} (${langLabel})</div>
+              <div style="font-size:19px; font-weight:800; color:#f8fafc; text-shadow:0 2px 10px rgba(0,0,0,0.8);">Создание группы слов</div>
+            </div>
+            <button type="button" onclick="VoicePage.closeCustomGrimoireModal()" title="Закрыть" style="width:32px; height:32px; border-radius:50%; border:none; background:rgba(255,255,255,0.08); color:#cbd5e1; font-size:16px; cursor:pointer;">✕</button>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:#cbd5e1; margin-bottom:5px; font-weight:700;">Название группы</label>
+            <input id="ltCustomGroupTitle" type="text" value="${savedTitle.replace(/"/g, '&quot;')}" placeholder="Например: В кофейне / Слова из дорамы" style="width:100%; box-sizing:border-box; padding:10px 14px; border-radius:14px; border:1px solid rgba(255,255,255,0.14); background:rgba(15,23,42,0.52); color:#fff; font-size:14px; outline:none;" />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:#cbd5e1; margin-bottom:6px; font-weight:700;">Слов за одну тренировку</label>
+            <div id="ltCustomSizePills" style="display:flex; gap:8px;">
+              ${[5, 10, 15, 0].map(sz => {
+                const active = savedSize === sz;
+                const label = sz === 0 ? 'Все' : `${sz} слов`;
+                return `<button type="button" data-size="${sz}" onclick="VoicePage.selectCustomGroupSize(${sz})" style="flex:1; padding:8px 6px; border-radius:12px; border:1px solid ${active ? 'rgba(52,211,153,0.7)' : 'rgba(255,255,255,0.12)'}; background:${active ? 'rgba(16,185,129,0.24)' : 'rgba(15,23,42,0.45)'}; color:${active ? '#6ee7b7' : '#cbd5e1'}; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s;">${label}</button>`;
+              }).join('')}
+            </div>
+            <input type="hidden" id="ltCustomGroupSizeVal" value="${savedSize}" />
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <label style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:#cbd5e1; font-weight:700;">Слова на русском (столбиком)</label>
+              <span id="ltCustomLineCounter" style="font-size:11px; color:#94a3b8; font-weight:600;">Слов: ${savedLines ? savedLines.split('\n').filter(Boolean).length : 0}</span>
+            </div>
+            <textarea id="ltCustomWordsTextarea" rows="6" oninput="VoicePage.updateCustomLinesCount()" placeholder="яблоко&#10;горячий кофе&#10;сколько это стоит&#10;спасибо" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:16px; border:1px solid rgba(255,255,255,0.14); background:rgba(15,23,42,0.52); color:#f8fafc; font-size:14px; line-height:1.45; resize:none; outline:none;">${savedLines}</textarea>
+          </div>
+
+          <button id="ltCustomGenerateBtn" type="button" onclick="VoicePage.generateCustomGroup()" style="width:100%; padding:13px 18px; border-radius:16px; border:none; background:linear-gradient(135deg, #10b981, #059669); color:#ffffff; font-size:14px; font-weight:800; letter-spacing:0.3px; cursor:pointer; box-shadow:0 8px 24px rgba(16,185,129,0.35); transition:all 0.2s;">
+            ✨ Перевести и создать группу
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  closeCustomGrimoireModal() {
+    const modal = document.getElementById('ltCustomCloudModal');
+    if (modal) modal.style.display = 'none';
+  },
+
+  selectCustomGroupSize(size) {
+    const hidden = document.getElementById('ltCustomGroupSizeVal');
+    if (hidden) hidden.value = String(size);
+    const wrap = document.getElementById('ltCustomSizePills');
+    if (!wrap) return;
+    wrap.querySelectorAll('button').forEach(btn => {
+      const isAct = Number(btn.getAttribute('data-size')) === Number(size);
+      btn.style.borderColor = isAct ? 'rgba(52,211,153,0.7)' : 'rgba(255,255,255,0.12)';
+      btn.style.background = isAct ? 'rgba(16,185,129,0.24)' : 'rgba(15,23,42,0.45)';
+      btn.style.color = isAct ? '#6ee7b7' : '#cbd5e1';
+    });
+  },
+
+  updateCustomLinesCount() {
+    const ta = document.getElementById('ltCustomWordsTextarea');
+    const cnt = document.getElementById('ltCustomLineCounter');
+    if (!ta || !cnt) return;
+    const lines = ta.value.split('\n').map(s => s.replace(/^\d+[\.\)\-\s]+/, '').trim()).filter(Boolean);
+    cnt.textContent = `Слов: ${lines.length}`;
+  },
+  async translateSingleRuWord(ruText) {
+    const clean = ruText.trim();
+    const low = clean.toLowerCase();
+
+    const vCats = window.VoiceDataBase?.categories2?.[this.lang] || [];
+    for (const cat of vCats) {
+      const found = (cat.items || []).find(it => String(it.mean || '').toLowerCase().trim() === low);
+      if (found && found.word) return { target: found.word, tr: found.tr || '' };
+    }
+
+    const db = window.WordsDataBase?.[this.lang] || {};
+    const dictArr = Array.isArray(db.words) ? db.words : Object.values(db.words || {}).flat();
+    const dictHit = dictArr.find(w => w && String(w.mean || '').toLowerCase().trim() === low);
+    if (dictHit && dictHit.word) return { target: dictHit.word, tr: dictHit.tr || '' };
+
+    const tl = this.lang === 'ko' ? 'ko' : 'en';
+    try {
+      const gUrl = 'https://googleapis.com' + tl + '&dt=t&q=' + encodeURIComponent(clean);
+      const res = await fetch(gUrl);
+      if (res.ok) {
+        const data = await res.json();
+        const translated = Array.isArray(data && data[0])
+          ? data[0].map(part => (part && part[0]) || '').join('').trim()
+          : '';
+        if (translated) return { target: translated, tr: '' };
+      }
+    } catch (e) {}
+
+    try {
+      const mmUrl = 'https://translated.net' + encodeURIComponent(clean) + '&langpair=ru|' + tl;
+      const mmRes = await fetch(mmUrl);
+      if (mmRes.ok) {
+        const mmData = await mmRes.json();
+        const translated = String(mmData?.responseData?.translatedText || '').trim();
+        if (translated) return { target: translated, tr: '' };
+      }
+    } catch (e) {}
+
+    return { target: clean, tr: '' };
+  },
+
+  async generateCustomGroup() {
+    const titleInp = document.getElementById('ltCustomGroupTitle');
+    const sizeInp = document.getElementById('ltCustomGroupSizeVal');
+    const ta = document.getElementById('ltCustomWordsTextarea');
+    const btn = document.getElementById('ltCustomGenerateBtn');
+    if (!ta || !btn) return;
+
+    const lines = ta.value
+      .split('\n')
+      .map(s => s.replace(/^\d+[.)-\s]+/, '').trim())
+      .filter(Boolean);
+
+    if (!lines.length) {
+      if (window.WordsPage) WordsPage.showToast('Впиши хотя бы одно слово столбиком', false);
+      return;
+    }
+
+    const title = (titleInp?.value || '').trim() || `Группа №${this.activeGroupIdx + 1}`;
+    const sessionSize = Number(sizeInp?.value) || 0;
+
+    btn.disabled = true;
+    btn.style.opacity = '0.75';
+
+    const items = [];
+    for (let i = 0; i < lines.length; i++) {
+      btn.textContent = `✨ Переводим... (${i + 1} из ${lines.length})`;
+      const trRes = await this.translateSingleRuWord(lines[i]);
+      items.push({
+        id: `cust_${this.lang}_${this.activeGroupIdx}_${Date.now()}_${i}`,
+        prompt: lines[i],
+        target: trRes.target,
+        tr: trRes.tr || ''
+      });
+    }
+
+    this.saveCustomGroupForDoor(this.activeGroupIdx, {
+      title,
+      sessionSize,
+      cursor: 0,
+      items
+    });
+
+    if (window.WordsPage) WordsPage.showToast(`Группа «${title}» создана (${items.length} слов)!`, true);
+
+    const root = document.getElementById('appRoot');
+    if (root) this.renderRoom(root);
   },
      updateRoomBubble() {
     const box = document.getElementById('ltRoomBubbleHost');
