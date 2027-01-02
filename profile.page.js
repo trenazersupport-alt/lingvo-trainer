@@ -130,13 +130,28 @@ window.ProfilePage = {
             '<button type="button" class="lt-drawer-btn" onclick="ProfilePage.openAvatarViewer()">Открыть</button>' +
           '</div>' : '') +
               '</div>' +
-              '<div class="lt-prof-stats">' +
-                '<div class="lt-stat-card"><strong>👻</strong><span>' + posts.length + '</span><div style="font-size:0.7rem; color:#9ca3af;">записей</div></div>' +
-                '<div class="lt-stat-card is-link" onclick="Router.go(\'friends\', { tab: \'friends\', uid: \'' + targetUid + '\' })"><strong>👥</strong><span>' + myFriends.length + '</span><div style="font-size:0.7rem; color:#9ca3af;">друзей</div></div>' +
-                '<div class="lt-stat-card is-link" onclick="Router.go(\'rating\')"><strong>🏆</strong><span>#' + rankPos + '</span><div style="font-size:0.7rem; color:#9ca3af;">место</div></div>' +
-                '<div class="lt-stat-card"><strong>🔥</strong><span>' + (prof && prof.streakDays || 1) + '</span><div style="font-size:0.7rem; color:#9ca3af;">дней</div></div>' +
-                '<div class="lt-stat-card is-link" onclick="ProfilePage.openLearnedModal(\'' + targetUid + '\', ' + isOwner + ')"><strong>📚</strong><span>' + Math.max(Number(prof && prof.learnedCount || 0), Array.isArray(prof && prof.learnedIds) ? prof.learnedIds.length : 0, Array.isArray(prof && prof.learnedWords) ? prof.learnedWords.length : 0) + '</span><div style="font-size:0.7rem; color:#9ca3af;">слов</div></div>' +
-              '</div>' +
+                   '<div class="lt-prof-stats" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
+          '<div class="lt-stat-card" style="padding:8px 14px; background:rgba(15,17,24,0.85); border:1px solid rgba(255,255,255,0.08); text-align:center; min-width:74px;">' +
+            '<div style="font-size:1.05rem; font-weight:900; color:#f8fafc;">' + posts.length + '</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; margin-top:2px;">Записей</div>' +
+          '</div>' +
+          '<div class="lt-stat-card is-link" onclick="Router.go(\'friends\', { tab: \'friends\', uid: \'' + targetUid + '\' })" style="padding:8px 14px; background:rgba(15,17,24,0.85); border:1px solid rgba(255,255,255,0.08); text-align:center; min-width:74px;">' +
+            '<div style="font-size:1.05rem; font-weight:900; color:#f8fafc;">' + myFriends.length + '</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; margin-top:2px;">Друзей</div>' +
+          '</div>' +
+          '<div class="lt-stat-card is-link" onclick="Router.go(\'rating\')" style="padding:8px 14px; background:rgba(15,17,24,0.85); border:1px solid rgba(220,38,38,0.35); text-align:center; min-width:74px;">' +
+            '<div style="font-size:1.05rem; font-weight:900; color:#f87171;">#' + rankPos + '</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; margin-top:2px;">Рейтинг</div>' +
+          '</div>' +
+          '<div class="lt-stat-card" style="padding:8px 14px; background:rgba(15,17,24,0.85); border:1px solid rgba(255,255,255,0.08); text-align:center; min-width:74px;">' +
+            '<div style="font-size:1.05rem; font-weight:900; color:#fbbf24;">' + (prof && prof.streakDays || 1) + ' дн.</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; margin-top:2px;">Серия</div>' +
+          '</div>' +
+          '<div class="lt-stat-card is-link" onclick="ProfilePage.openLearnedModal(\'' + targetUid + '\', ' + isOwner + ')" style="padding:8px 14px; background:rgba(15,17,24,0.85); border:1px solid rgba(255,255,255,0.08); text-align:center; min-width:74px;">' +
+            '<div style="font-size:1.05rem; font-weight:900; color:#34d399;">' + Math.max(Number(prof && prof.learnedCount || 0), Array.isArray(prof && prof.learnedWords) ? prof.learnedWords.length : 0) + '</div>' +
+            '<div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; margin-top:2px;">Слов</div>' +
+          '</div>' +
+        '</div>' +
                   '<div class="lt-prof-actions" style="display:flex; align-items:center; gap:8px;">' +
           (!isOwner && AppState.user ? this.renderFriendActionBtn(targetUid) : '') +
           ((!isOwner && priv.allowMessages !== false)
@@ -165,34 +180,53 @@ window.ProfilePage = {
                 '</div>' +
               '</div>' +
 
-              '<div class="lt-prof-box">' +
-                '<div class="lt-progress-title">📊 Прогресс изучения</div>' +
-                '<div class="lt-progress-item">' +
-                  '<div class="lt-progress-label">' +
-                    '<span class="lt-progress-lang">🇰🇷 Корейский</span>' +
-                    '<span class="lt-progress-percentage">75%</span>' +
-                  '</div>' +
-                  '<div class="lt-progress-bar">' +
-                    '<div class="lt-progress-fill" style="width: 75%;"></div>' +
-                  '</div>' +
+                      (() => {
+            const learnedArr = Array.isArray(prof && prof.learnedWords) ? prof.learnedWords : [];
+            const koAll = (window.WordsDataBase?.words?.ko || []);
+            const enAll = (window.WordsDataBase?.words?.en || []);
+            const koDone = koAll.filter(w => learnedArr.includes(w.id)).length;
+            const enDone = enAll.filter(w => learnedArr.includes(w.id)).length;
+            const koPct = koAll.length ? Math.min(100, Math.round((koDone / koAll.length) * 100)) : 0;
+            const enPct = enAll.length ? Math.min(100, Math.round((enDone / enAll.length) * 100)) : 0;
+            const xpVal = Number(prof && prof.xp || 0);
+            const totalLearned = Math.max(Number(prof && prof.learnedCount || 0), learnedArr.length);
+
+            return '<div class="lt-prof-box">' +
+              '<div class="lt-box-title"><span>Освоение курсов</span><span style="font-size:0.72rem; color:#f87171;">' + xpVal + ' душ ⚡</span></div>' +
+              '<div style="margin-bottom:12px;">' +
+                '<div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:5px;">' +
+                  '<span style="color:#e5e7eb; font-weight:700;">KR Корейский</span>' +
+                  '<span style="color:#94a3b8; font-weight:700;">' + koDone + '/' + (koAll.length || 0) + ' • <strong style="color:#f87171;">' + koPct + '%</strong></span>' +
                 '</div>' +
-                '<div class="lt-progress-item">' +
-                '<div class="lt-progress-label">' +
-                  '<span class="lt-progress-lang">🇬🇧 Английский</span>' +
-                  '<span class="lt-progress-percentage">60%</span>' +
-                '</div>' +
-                '<div class="lt-progress-bar">' +
-                  '<div class="lt-progress-fill" style="width: 60%;"></div>' +
-                '</div>' +
-              '</div>' +
-                '<div class="lt-achievements">' +
-                  '<div class="lt-achievement-badge">A</div>' +
-                  '<div class="lt-achievement-badge">B</div>' +
-                  '<div class="lt-achievement-badge">C</div>' +
-                  '<div class="lt-achievement-badge">🔥</div>' +
-                  '<div class="lt-achievement-badge">⭐</div>' +
+                '<div style="width:100%; height:6px; background:rgba(255,255,255,0.06); overflow:hidden;">' +
+                  '<div style="width:' + koPct + '%; height:100%; background:linear-gradient(90deg, #991b1b, #ef4444); box-shadow:0 0 8px rgba(239,68,68,0.5);"></div>' +
                 '</div>' +
               '</div>' +
+              '<div style="margin-bottom:14px;">' +
+                '<div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:5px;">' +
+                  '<span style="color:#e5e7eb; font-weight:700;">GB Английский</span>' +
+                  '<span style="color:#94a3b8; font-weight:700;">' + enDone + '/' + (enAll.length || 0) + ' • <strong style="color:#38bdf8;">' + enPct + '%</strong></span>' +
+                '</div>' +
+                '<div style="width:100%; height:6px; background:rgba(255,255,255,0.06); overflow:hidden;">' +
+                  '<div style="width:' + enPct + '%; height:100%; background:linear-gradient(90deg, #1d4ed8, #38bdf8); box-shadow:0 0 8px rgba(56,189,248,0.5);"></div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.07); text-align:center;">' +
+                '<div style="padding:6px 4px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">' +
+                  '<div style="font-size:0.86rem; font-weight:800; color:#f8fafc;">' + totalLearned + '</div>' +
+                  '<div style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase;">Изучено</div>' +
+                '</div>' +
+                '<div style="padding:6px 4px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">' +
+                  '<div style="font-size:0.86rem; font-weight:800; color:#fbbf24;">' + (prof && prof.streakDays || 1) + ' дн.</div>' +
+                  '<div style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase;">Ударно</div>' +
+                '</div>' +
+                '<div style="padding:6px 4px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">' +
+                  '<div style="font-size:0.86rem; font-weight:800; color:#f87171;">' + xpVal + '</div>' +
+                  '<div style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase;">Душ ⚡</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          })() +
 
 '<div class="lt-prof-box">' +
                 '<div class="lt-box-title is-link" onclick="Router.go(\'friends\', { tab: \'friends\', uid: \'' + targetUid + '\' })"><span>Друзья</span><span style="color:#9ca3af;">(' + myFriends.length + ')</span></div>' +
