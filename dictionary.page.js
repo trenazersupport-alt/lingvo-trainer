@@ -3,26 +3,24 @@ window.DictionaryPage = {
   lang: 'ko',
   folder: null, // 'dict' | 'repeat' | 'learned'
   cat: null,
+  wardrobeOpen: false,
+  bookPage: 0,
   userData: { dict: [], repeat: [], learned: [], custom: [] },
 
   async render(root, params = {}) {
     this.lang = params.lang || AppState.selectedLang || 'ko';
     AppState.selectedLang = this.lang;
-    this.folder = params.folder || null;
+    if (params.folder !== undefined) {
+      this.folder = params.folder || null;
+      this.bookPage = 0;
+    }
     this.cat = params.cat || null;
 
     document.body.classList.remove('theme-ko', 'theme-en');
     document.body.classList.add(this.lang === 'ko' ? 'theme-ko' : 'theme-en');
 
     await this.loadData();
-
-    if (!this.folder) {
-      this.renderFolders(root);
-    } else if (!this.cat) {
-      this.renderFolderCategories(root);
-    } else {
-      this.renderFolderWords(root);
-    }
+    this.renderWardrobeRoom(root);
   },
 
   async loadData() {
@@ -40,62 +38,323 @@ window.DictionaryPage = {
   },
 
   getWordsInFolder(folderKey) {
-    const baseWords = window.WordsDatabase?.words?.[this.lang] || [];
+    const baseWords = window.WordsDataBase?.words?.[this.lang] || [];
     const customWords = this.userData.custom || [];
     const allPool = [...customWords, ...baseWords];
     const ids = this.userData[folderKey] || [];
     return allPool.filter(w => ids.includes(w.id));
   },
 
-  renderFolders(root) {
-    const isKo = this.lang === 'ko';
-    const folders = [
-      {
-        key: 'dict',
-        title: 'Мои добавленные слова',
-        desc: 'Слова из базы и ваши собственные добавленные слова с озвучкой и примерами',
-        count: this.getWordsInFolder('dict').length
-      },
-      {
-        key: 'repeat',
-        title: 'Повторить',
-        desc: 'Слова, отложенные через кнопку «Повторить позже» для закрепления',
-        count: this.getWordsInFolder('repeat').length
-      },
-      {
-        key: 'learned',
-        title: 'Выучено',
-        desc: 'Освоенные слова из всех категорий курса',
-        count: this.getWordsInFolder('learned').length
-      }
-    ];
-
-    root.innerHTML =
-      '<div style="width:100%; max-width:660px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); padding:12px 16px; border:1px solid rgba(220,38,38,0.45); border-radius:6px;">' +
-          '<h2 style="font-size:1.15rem; margin:0;">Личный словарь (' + (isKo ? 'KR' : 'GB') + ')</h2>' +
-          '<button class="lt-btn-secondary" style="padding:6px 12px;" onclick="Router.go(\'courses\', { lang: \'' + this.lang + '\' })">← К курсу</button>' +
-        '</div>' +
-        '<div style="display:flex; flex-direction:column; gap:10px;">' +
-          folders.map(f =>
-            '<button class="lt-glass-drop-item" style="background:rgba(12,14,20,0.86); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.16); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px;" onclick="DictionaryPage.openFolder(\'' + f.key + '\')">' +
-              '<div>' +
-                '<div class="lt-glass-drop-title" style="font-size:1rem;">' + f.title + '</div>' +
-                '<div class="lt-glass-drop-sub" style="margin-top:4px;">' + f.desc + '</div>' +
-              '</div>' +
-              '<span style="font-size:0.82rem; font-weight:700; color:#f87171; background:rgba(220,38,38,0.16); border:1px solid rgba(220,38,38,0.4); padding:4px 10px; border-radius:12px; white-space:nowrap;">' + f.count + ' сл.</span>' +
-            '</button>'
-          ).join('') +
-        '</div>' +
-      '</div>';
+  toggleWardrobe(forceOpen = null) {
+    this.wardrobeOpen = forceOpen !== null ? Boolean(forceOpen) : !this.wardrobeOpen;
+    const doorsWrap = document.getElementById('ltWardrobeDoors');
+    const hint = document.getElementById('ltWardrobeHint');
+    if (doorsWrap) {
+      if (this.wardrobeOpen) doorsWrap.classList.add('is-open');
+      else doorsWrap.classList.remove('is-open');
+    }
+    if (hint) {
+      hint.style.opacity = this.wardrobeOpen ? '0' : '1';
+    }
   },
 
-  openFolder(folderKey) {
+  openShelfBook(folderKey) {
+    this.wardrobeOpen = true;
     this.folder = folderKey;
     this.cat = null;
+    this.bookPage = 0;
     const root = document.getElementById('appRoot');
-    if (root) this.renderFolderCategories(root);
+    if (root) this.renderWardrobeRoom(root);
   },
+
+  closeShelfBook() {
+    this.folder = null;
+    this.cat = null;
+    this.bookPage = 0;
+    const root = document.getElementById('appRoot');
+    if (root) this.renderWardrobeRoom(root);
+  },
+  
+    getWardrobeShelvesHtml() {
+    const shelves = [
+      { key: 'dict', title: 'Мои добавленные слова', sub: 'Личные слова и база', count: this.getWordsInFolder('dict').length, accent: '#f59e0b', colors: ['#7c2d12', '#991b1b', '#854d0e', '#4c1d95', '#78350f'] },
+      { key: 'repeat', title: 'Повторить', sub: 'Слова на закреплении', count: this.getWordsInFolder('repeat').length, accent: '#fb7185', colors: ['#881337', '#1e3a8a', '#7f1d1d', '#713f12'] },
+      { key: 'learned', title: 'Выучено', sub: 'Освоенные слова курса', count: this.getWordsInFolder('learned').length, accent: '#34d399', colors: ['#065f46', '#115e59', '#3f6212', '#78350f', '#1e293b'] }
+    ];
+
+    return shelves.map((sh) => {
+      const booksHtml = sh.colors.map((col, idx) => {
+        const h = 84 + ((idx * 7) % 15);
+        const tilt = idx === sh.colors.length - 1 ? 'transform:rotate(-6deg) translateX(4px); transform-origin:bottom left;' : '';
+        const ribbon = idx === 1 ? `<span style="position:absolute; top:0; right:4px; width:4px; height:20px; background:${sh.accent};"></span>` : '';
+        return `<div style="width:23px; height:${h}px; background:linear-gradient(90deg, rgba(0,0,0,0.45), ${col} 30%, ${col} 75%, rgba(0,0,0,0.55)); border-radius:3px 3px 0 0; border-top:2px solid rgba(254,243,199,0.25); box-shadow:inset 0 7px 0 rgba(251,191,36,0.2), 2px 2px 6px rgba(0,0,0,0.75); position:relative; flex-shrink:0; ${tilt}">${ribbon}</div>`;
+      }).join('');
+
+      return `
+        <div class="lt-wardrobe-shelf" onclick="DictionaryPage.openShelfBook('${sh.key}')" title="Открыть книгу: ${sh.title}">
+          <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding:0 14px; height:104px;">
+            <div style="display:flex; align-items:flex-end; gap:3px; height:100%;">${booksHtml}</div>
+            <div style="flex:1; text-align:right; padding-bottom:10px; min-width:0;">
+              <div style="font-size:14px; font-weight:800; color:#fef3c7; text-shadow:0 2px 6px rgba(0,0,0,0.95); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${sh.title}</div>
+              <div style="font-size:11px; color:#d6c5a3; opacity:0.85; margin-top:2px;">${sh.sub}</div>
+              <span style="display:inline-block; margin-top:5px; font-size:11px; font-weight:800; color:${sh.accent}; background:rgba(15,10,5,0.82); border:1px solid ${sh.accent}; padding:1px 8px; border-radius:999px;">${sh.count} сл.</span>
+            </div>
+          </div>
+          <div style="height:12px; background:linear-gradient(180deg, #5c3a21 0%, #3b2313 65%, #1f1108 100%); border-top:1px solid rgba(254,243,199,0.18); box-shadow:0 8px 16px rgba(0,0,0,0.85);"></div>
+        </div>`;
+    }).join('');
+  },
+  renderWardrobeRoom(root) {
+    const isKo = this.lang === 'ko';
+    const shelvesHtml = this.getWardrobeShelvesHtml();
+
+    root.innerHTML = `
+      <style>
+        @keyframes ltLampGlow { 0%,100%{opacity:.88;transform:translate(-50%,-50%) scale(1)} 50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)} }
+        .lt-room-scene { position:relative; width:100%; height:610px; overflow:hidden; border:1px solid rgba(180,120,60,0.35); background:radial-gradient(circle at 24% 38%, rgba(251,191,36,0.24) 0%, rgba(180,83,9,0.12) 28%, rgba(10,12,18,0.95) 68%), repeating-linear-gradient(90deg, #1b1715 0px, #231e1b 46px, #120f0d 48px); box-shadow:inset 0 0 90px rgba(0,0,0,0.92); user-select:none; }
+        .lt-room-floor { position:absolute; left:0; right:0; bottom:0; height:118px; background:linear-gradient(180deg, rgba(0,0,0,0.7), rgba(15,11,8,0.25) 40%, rgba(0,0,0,0.85)), repeating-linear-gradient(90deg, #27201b 0px, #352b24 64px, #16120f 67px); border-top:2px solid rgba(0,0,0,0.85); z-index:2; }
+        .lt-wardrobe-body { position:absolute; right:7%; bottom:44px; width:440px; max-width:62%; height:510px; background:linear-gradient(180deg, #2b180c, #1c0f07); border:3px solid #140a04; border-radius:6px 6px 2px 2px; box-shadow:-24px 20px 50px rgba(0,0,0,0.9), inset 0 0 30px rgba(0,0,0,0.85); z-index:5; perspective:1400px; }
+        .lt-wardrobe-interior { position:absolute; inset:14px; background:radial-gradient(circle at 50% 25%, rgba(245,158,11,0.16), rgba(14,8,4,0.96) 75%), #120a05; box-shadow:inset 0 12px 32px rgba(0,0,0,0.95); display:flex; flex-direction:column; justify-content:space-between; padding-top:16px; }
+        .lt-wardrobe-shelf { cursor:pointer; transition:background .2s, transform .2s; }
+        .lt-wardrobe-shelf:hover { background:rgba(251,191,36,0.09); transform:translateX(-3px); }
+        .lt-wardrobe-doors { position:absolute; inset:10px; z-index:10; display:flex; pointer-events:none; transform-style:preserve-3d; }
+        .lt-wardrobe-door { flex:1; height:100%; background:linear-gradient(90deg, rgba(0,0,0,0.35), rgba(74,43,23,0.4) 30%, rgba(45,25,13,0.85) 85%, rgba(0,0,0,0.6)), repeating-linear-gradient(90deg, #3b2212 0px, #472916 24px, #2b180c 26px); border:2px solid #1a0d06; box-shadow:inset 0 0 18px rgba(0,0,0,0.75); transition:transform .85s cubic-bezier(.22,1,.36,1); pointer-events:auto; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; padding:18px 14px; }
+        .lt-wardrobe-door.left { transform-origin:left center; border-right:1px solid #0d0602; }
+        .lt-wardrobe-door.right { transform-origin:right center; border-left:1px solid #0d0602; }
+        .lt-wardrobe-doors.is-open .lt-wardrobe-door.left { transform:rotateY(-118deg); pointer-events:none; }
+        .lt-wardrobe-doors.is-open .lt-wardrobe-door.right { transform:rotateY(118deg); pointer-events:none; }
+        .lt-door-panel { flex:1; border:2px solid rgba(20,10,4,0.85); box-shadow:inset 0 2px 6px rgba(254,243,199,0.08), inset 0 -3px 8px rgba(0,0,0,0.8); background:rgba(24,13,6,0.25); }
+      </style>
+
+      <div style="width:100%; max-width:1440px; margin:0 auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.4);">
+          <div>
+            <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">АРХИВ ОСОБНЯКА • ${isKo ? 'КОРЕЙСКИЙ (KR)' : 'АНГЛИЙСКИЙ (GB)'}</div>
+            <h2 style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">Личный словарь — Комната со шкафом</h2>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${this.wardrobeOpen ? `<button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="DictionaryPage.toggleWardrobe(false)">🚪 Закрыть шкаф</button>` : ''}
+            <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="Router.go('courses', { lang: '${this.lang}' })">← К курсу</button>
+          </div>
+        </div>
+
+        <div class="lt-room-scene">
+          <div class="lt-room-floor"></div>
+
+          <!-- Тумбочка с тёплой лампой слева -->
+          <div style="position:absolute; left:14%; bottom:48px; width:130px; height:170px; z-index:4;">
+            <div style="position:absolute; left:50%; top:-68px; width:180px; height:180px; background:radial-gradient(circle, rgba(253,224,71,0.42), rgba(245,158,11,0.12) 45%, transparent 70%); animation:ltLampGlow 3.6s ease-in-out infinite; pointer-events:none;"></div>
+            <div style="position:absolute; left:50%; top:-78px; transform:translateX(-50%); width:34px; height:42px; border-radius:50% 50% 35% 35%; background:radial-gradient(circle at 50% 60%, #fef9c3, #f59e0b); box-shadow:0 0 28px #fbbf24;"></div>
+            <div style="position:absolute; left:50%; top:-36px; transform:translateX(-50%); width:14px; height:36px; background:#291a0e; border-radius:3px;"></div>
+            <div style="width:100%; height:14px; background:#472c18; border:1px solid #1a0f08; box-shadow:0 6px 14px rgba(0,0,0,0.85);"></div>
+            <div style="margin:0 auto; width:88%; height:156px; background:linear-gradient(180deg, #321f11, #1c1008); border:2px solid #140b05; padding:10px; box-shadow:0 16px 30px rgba(0,0,0,0.9);">
+              <div style="height:42px; border:1px solid #140b05; background:rgba(0,0,0,0.22); display:flex; align-items:center; justify-content:center;">
+                <span style="width:12px; height:12px; border-radius:50%; background:#78553a;"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Старинный двустворчатый шкаф справа -->
+          <div class="lt-wardrobe-body">
+            <div style="position:absolute; top:-16px; left:-12px; right:-12px; height:18px; background:linear-gradient(180deg, #4a2c18, #26150a); border-bottom:2px solid #0f0703; border-radius:4px 4px 0 0; box-shadow:0 6px 14px rgba(0,0,0,0.8);"></div>
+
+            <div class="lt-wardrobe-interior">
+              ${shelvesHtml}
+            </div>
+
+            <div id="ltWardrobeDoors" class="lt-wardrobe-doors ${this.wardrobeOpen ? 'is-open' : ''}">
+              <div class="lt-wardrobe-door left" onclick="DictionaryPage.toggleWardrobe(true)">
+                <div class="lt-door-panel" style="margin-bottom:14px;"></div>
+                <div class="lt-door-panel"></div>
+                <span style="position:absolute; right:10px; top:50%; transform:translateY(-50%); width:10px; height:24px; border-radius:4px; background:#b45309; border:1px solid #451a03;"></span>
+              </div>
+              <div class="lt-wardrobe-door right" onclick="DictionaryPage.toggleWardrobe(true)">
+                <div class="lt-door-panel" style="margin-bottom:14px;"></div>
+                <div class="lt-door-panel"></div>
+                <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); width:10px; height:24px; border-radius:4px; background:#b45309; border:1px solid #451a03;"></span>
+              </div>
+            </div>
+
+            <div id="ltWardrobeHint" onclick="DictionaryPage.toggleWardrobe(true)" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:12; background:rgba(12,8,4,0.85); border:1px solid rgba(251,191,36,0.45); color:#fef3c7; padding:8px 14px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; opacity:${this.wardrobeOpen ? '0' : '1'}; transition:opacity 0.3s; pointer-events:${this.wardrobeOpen ? 'none' : 'auto'};">
+              🚪 Нажми, чтобы открыть шкаф
+            </div>
+          </div>
+
+          <div id="ltBookModalHost" style="display:${this.folder ? 'flex' : 'none'}; position:absolute; inset:0; z-index:25; align-items:center; justify-content:center; padding:16px; background:rgba(5,7,11,0.72); backdrop-filter:blur(5px);"></div>
+        </div>
+      </div>
+    `;
+
+    if (this.folder && typeof this.renderOpenBookModal === 'function') {
+      this.renderOpenBookModal();
+    }
+  },
+  turnBookPage(delta) {
+    const words = this.getWordsInFolder(this.folder);
+    const totalPages = Math.max(1, Math.ceil(words.length / 6));
+    const next = this.bookPage + delta;
+    if (next < 0 || next >= totalPages) return;
+
+    const leaf = document.getElementById('ltBookFlipLeaf');
+    if (leaf) {
+      leaf.style.display = 'block';
+      leaf.className = delta > 0 ? 'lt-book-leaf flip-next' : 'lt-book-leaf flip-prev';
+    }
+
+    setTimeout(() => {
+      this.bookPage = next;
+      this.renderOpenBookModal();
+    }, 340);
+  },
+
+  renderOpenBookModal() {
+    const host = document.getElementById('ltBookModalHost');
+    if (!host || !this.folder) return;
+
+    const titles = {
+      dict: 'Мои добавленные слова',
+      repeat: 'Повторить',
+      learned: 'Выучено'
+    };
+    const words = this.getWordsInFolder(this.folder);
+    const perSpread = 6;
+    const totalPages = Math.max(1, Math.ceil(words.length / perSpread));
+    if (this.bookPage >= totalPages) this.bookPage = totalPages - 1;
+
+    const slice = words.slice(this.bookPage * perSpread, (this.bookPage + 1) * perSpread);
+    const leftWords = slice.slice(0, 3);
+    const rightWords = slice.slice(3, 6);
+
+    const renderPageItems = (list, emptyText) => {
+      if (!list.length) {
+        return `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:#785c3a; font-style:italic; font-size:13px; text-align:center; padding:16px;">${emptyText}</div>`;
+      }
+      return list.map(w => {
+        const safeW = String(w.word || '').replace(/'/g, "\\'");
+        return `
+          <div style="padding:10px 10px 9px; border-bottom:1px dashed rgba(120,83,44,0.35); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div style="min-width:0; flex:1;">
+              <div style="display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:17px; font-weight:900; color:#2b180a;">${w.word}</span>
+                ${w.tr ? `<span style="font-size:12px; color:#7c4a21; font-weight:600;">[${w.tr}]</span>` : ''}
+              </div>
+              <div style="font-size:13px; color:#452711; margin-top:2px; font-weight:600;">${w.mean || ''}</div>
+              ${w.ex ? `<div style="font-size:11px; color:#6b4423; margin-top:3px; font-style:italic;">«${w.ex}»</div>` : ''}
+            </div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" onclick="WordsPage.speak('${safeW}')" title="Озвучить" style="padding:4px 7px; border-radius:6px; border:1px solid rgba(120,83,44,0.4); background:rgba(255,251,235,0.7); color:#451a03; font-size:11px; font-weight:700; cursor:pointer;">🔊</button>
+              <button type="button" onclick="WordsPage.checkSpeech('${safeW}')" title="Произнести" style="padding:4px 7px; border-radius:6px; border:1px solid rgba(120,83,44,0.4); background:rgba(255,251,235,0.7); color:#451a03; font-size:11px; font-weight:700; cursor:pointer;">🎙</button>
+              <button type="button" onclick="DictionaryPage.openItemMenu(this, '${w.id}')" title="Перенести" style="padding:4px 7px; border-radius:6px; border:1px solid rgba(120,83,44,0.4); background:rgba(255,251,235,0.7); color:#451a03; font-size:11px; font-weight:800; cursor:pointer;">⋮</button>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    const addBtn = this.folder === 'dict'
+      ? `<button type="button" onclick="DictionaryPage.openAddWordModal()" style="padding:6px 12px; border-radius:8px; border:1px solid #92400e; background:#78350f; color:#fef3c7; font-size:12px; font-weight:700; cursor:pointer;">+ Добавить слово</button>`
+      : '';
+
+    host.style.display = 'flex';
+    host.innerHTML = `
+      <style>
+        @keyframes ltFlipNext {
+          0% { transform: rotateY(0deg); opacity: 0.95; }
+          100% { transform: rotateY(-180deg); opacity: 0.15; }
+        }
+        @keyframes ltFlipPrev {
+          0% { transform: rotateY(-180deg); opacity: 0.95; }
+          100% { transform: rotateY(0deg); opacity: 0.15; }
+        }
+        .lt-book-wrap {
+          position: relative;
+          width: 820px;
+          max-width: 98%;
+          background: linear-gradient(180deg, #451a03, #270e02);
+          padding: 14px 16px 18px;
+          border-radius: 12px;
+          border: 2px solid #78350f;
+          box-shadow: 0 26px 60px rgba(0,0,0,0.92);
+          perspective: 1800px;
+        }
+        .lt-book-spread {
+          position: relative;
+          display: flex;
+          min-height: 360px;
+          border-radius: 6px;
+          overflow: hidden;
+          background: #f5e6c8;
+          box-shadow: inset 0 0 30px rgba(120, 72, 24, 0.35);
+        }
+        .lt-book-page {
+          flex: 1;
+          padding: 16px 18px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          background: radial-gradient(circle at 50% 40%, #fdf6e3 0%, #efe0be 85%, #dec699 100%);
+        }
+        .lt-book-page.left {
+          border-right: 1px solid rgba(92, 58, 24, 0.35);
+          box-shadow: inset -18px 0 26px rgba(69, 39, 12, 0.18);
+        }
+        .lt-book-page.right {
+          box-shadow: inset 18px 0 26px rgba(69, 39, 12, 0.18);
+        }
+        .lt-book-leaf {
+          display: none;
+          position: absolute;
+          top: 0;
+          right: 0;
+          width: 50%;
+          height: 100%;
+          background: linear-gradient(90deg, #d8be90, #fdf6e3 20%, #efe0be);
+          transform-origin: left center;
+          box-shadow: -8px 0 22px rgba(0,0,0,0.35);
+          z-index: 15;
+          pointer-events: none;
+        }
+        .lt-book-leaf.flip-next { animation: ltFlipNext 0.42s ease-in-out forwards; }
+        .lt-book-leaf.flip-prev { animation: ltFlipPrev 0.42s ease-in-out forwards; }
+      </style>
+
+      <div class="lt-book-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:18px;">📖</span>
+            <div>
+              <div style="font-size:15px; font-weight:900; color:#fef3c7;">${titles[this.folder] || 'Книга слов'}</div>
+              <div style="font-size:11px; color:#d6c5a3;">Всего слов: ${words.length} • Разворот ${this.bookPage + 1} из ${totalPages}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            ${addBtn}
+            <button type="button" onclick="DictionaryPage.closeShelfBook()" style="padding:6px 12px; border-radius:8px; border:1px solid rgba(254,243,199,0.25); background:rgba(28,16,8,0.85); color:#fef3c7; font-size:12px; font-weight:700; cursor:pointer;">✕ Вернуть на полку</button>
+          </div>
+        </div>
+
+        <div class="lt-book-spread">
+          <div id="ltBookFlipLeaf" class="lt-book-leaf"></div>
+
+          <div class="lt-book-page left">
+            <div>${renderPageItems(leftWords, 'На этой странице пока пусто')}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; font-size:11px; color:#78532c; font-weight:700;">
+              <span>Стр. ${this.bookPage * 2 + 1}</span>
+              ${this.bookPage > 0 ? `<button type="button" onclick="DictionaryPage.turnBookPage(-1)" style="background:none; border:none; color:#78350f; font-weight:800; cursor:pointer;">◀ Листать назад</button>` : '<span></span>'}
+            </div>
+          </div>
+
+          <div class="lt-book-page right">
+            <div>${renderPageItems(rightWords, leftWords.length ? 'Добавьте ещё слова, чтобы заполнить разворот' : 'Нажмите «+ Добавить слово», чтобы записать первое слово')}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; font-size:11px; color:#78532c; font-weight:700;">
+              ${this.bookPage < totalPages - 1 ? `<button type="button" onclick="DictionaryPage.turnBookPage(1)" style="background:none; border:none; color:#78350f; font-weight:800; cursor:pointer;">Листать вперёд ▶</button>` : '<span></span>'}
+              <span>Стр. ${this.bookPage * 2 + 2}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
   renderFolderCategories(root) {
     const folderTitles = {
       dict: 'Мои добавленные слова',
@@ -330,8 +589,10 @@ window.DictionaryPage = {
     document.getElementById('ltAddCustomWordModal')?.remove();
     WordsPage.showToast('Слово добавлено в Личный словарь!', true);
 
+      const totalAfter = this.getWordsInFolder('dict').length + 1;
+    this.bookPage = Math.max(0, Math.ceil(totalAfter / 6) - 1);
     const root = document.getElementById('appRoot');
-    if (root) this.render(root, { lang: this.lang, folder: 'dict', cat });
+    if (root) this.render(root, { lang: this.lang, folder: 'dict' });
   },
 
   openItemMenu(btn, wordId) {
