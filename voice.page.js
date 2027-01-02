@@ -910,7 +910,9 @@ window.VoicePage = {
   },
     renderCorridor(root) {
     const groups = this.buildGroupsForCurrentMode();
-    const keyPrefix = this.lang + '_' + this.mode + '_' + (this.selectedCat || this.numSystem || 'main') + '_';
+    const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
+    const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
+
     const customGroups = this.mode === 'custom' ? this.getCustomGroupsForLang() : [];
     let unlockedLimit = 1;
     if (this.mode === 'custom') {
@@ -925,52 +927,21 @@ window.VoicePage = {
         else break;
       }
     }
-    const corridorDoorsHtml = doorRects.map((dr, idx) => {
-      const grp = groups[idx] || null;
-      const customMeta = this.mode === 'custom' ? customGroups[idx] : null;
-      const hasContent = grp && grp.length > 0;
-      const isUnlocked = this.mode === 'custom' ? (idx < unlockedLimit) : (hasContent && idx < unlockedLimit);
-      const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + idx) || 0);
-      const borderCol = !isUnlocked ? 'rgba(148,163,184,0.35)' : (!hasContent ? '#38bdf8' : (clears >= 3 ? '#10b981' : '#dc2626'));
-            <div style="font-size:${(0.86 * fontScale).toFixed(2)}rem; font-weight:900; color:#fff;">
-              ${isUnlocked ? (customMeta?.title || `ДВЕРЬ №${idx + 1}`) : `🔒 №${idx + 1}`}
-            </div>
-            <div style="font-size:${(0.66 * fontScale).toFixed(2)}rem; color:${isUnlocked ? '#fde047' : '#94a3b8'}; margin-top:2px; font-weight:700;">
-              ${!isUnlocked ? 'ЗАПЕРТО' : (hasContent ? `${grp.length} слов • ${Math.min(clears, 3)}/3` : '✨ СОЗДАТЬ ГРУППУ')}
-            </div>
-    const layer = document.getElementById('ltCorridorDoorsLayer');
-    if (layer) {
-      layer.innerHTML = (groups.length === 0 && this.mode !== 'custom')
-        ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(12,14,20,0.92); border:1px solid #dc2626; padding:22px; color:#e5e7eb; text-align:center;">В этом разделе пока нет слов</div>`
-        : corridorDoorsHtml;
-    }
-        renderCorridor(root) {
-    const groups = this.buildGroupsForCurrentMode();
-    const modeNames = { repeat: 'Повторение', categories: 'Категории', alphabet: 'Фонетика и буквы', numbers: 'Числа', custom: 'Личные карточки' };
-    const keyPrefix = `${this.lang}_${this.mode}_${this.selectedCat || this.numSystem || 'main'}_`;
-
-    let unlockedLimit = 1;
-    for (let i = 0; i < groups.length - 1; i++) {
-      const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + i) || 0);
-      if (clears >= 1) unlockedLimit++;
-      else break;
-    }
 
     let subBarHtml = '';
     if (this.mode === 'categories') {
       const cats = this.getCategoryList();
       subBarHtml = `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${cats.map(c => {
         const act = c.id === this.selectedCat;
-        return `<button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene:'corridor', cat:'${c.id}' })" style="padding:5px 11px; border-radius:0; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${act ? '#dc2626' : 'rgba(255,255,255,0.15)'}; background:${act ? 'rgba(220,38,38,0.28)' : 'rgba(12,14,20,0.88)'}; color:${act ? '#fff' : '#9ca3af'};">${c.title}</button>`;
+        return `<button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor', cat: '${c.id}' })" style="padding:5px 11px; border-radius:0; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${act ? '#dc2626' : '#374151'}; background:${act ? 'rgba(220,38,38,0.22)' : 'rgba(15,17,24,0.85)'}; color:${act ? '#fca5a5' : '#9ca3af'};">${c.title}</button>`;
       }).join('')}</div>`;
     } else if (this.mode === 'numbers' && this.lang === 'ko') {
       subBarHtml = `<div style="display:flex; gap:8px; margin-bottom:10px;">
-        <button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene:'corridor', numSystem:'koNative' })" style="padding:5px 12px; border-radius:0; font-size:0.75rem; font-weight:700; cursor:pointer; border:1px solid ${this.numSystem === 'koNative' ? '#dc2626' : 'rgba(255,255,255,0.15)'}; background:${this.numSystem === 'koNative' ? 'rgba(220,38,38,0.28)' : 'rgba(12,14,20,0.88)'}; color:#fff;">Исконно-корейские (하나, 둘...)</button>
-        <button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene:'corridor', numSystem:'koSino' })" style="padding:5px 12px; border-radius:0; font-size:0.75rem; font-weight:700; cursor:pointer; border:1px solid ${this.numSystem === 'koSino' ? '#dc2626' : 'rgba(255,255,255,0.15)'}; background:${this.numSystem === 'koSino' ? 'rgba(220,38,38,0.28)' : 'rgba(12,14,20,0.88)'}; color:#fff;">Китайско-корейские (일, 이...)</button>
+        <button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor', numSystem: 'koNative' })" style="padding:5px 12px; border-radius:0; font-size:0.75rem; font-weight:700; cursor:pointer; border:1px solid ${this.numSystem === 'koNative' ? '#dc2626' : '#374151'}; background:${this.numSystem === 'koNative' ? 'rgba(220,38,38,0.22)' : 'rgba(15,17,24,0.85)'}; color:${this.numSystem === 'koNative' ? '#fca5a5' : '#9ca3af'};">Исконно корейские (하나, 둘...)</button>
+        <button type="button" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor', numSystem: 'koSino' })" style="padding:5px 12px; border-radius:0; font-size:0.75rem; font-weight:700; cursor:pointer; border:1px solid ${this.numSystem === 'koSino' ? '#dc2626' : '#374151'}; background:${this.numSystem === 'koSino' ? 'rgba(220,38,38,0.22)' : 'rgba(15,17,24,0.85)'}; color:${this.numSystem === 'koSino' ? '#fca5a5' : '#9ca3af'};">Сино-корейские (일, 이...)</button>
       </div>`;
     }
 
-    // Точные координаты 8 дверей в перспективе левой и правой стен (совпадают с нарисованными на Canvas)
     const doorRects = [
       { side: 'left',  t1: 0.14, t2: 0.34 },
       { side: 'right', t1: 0.14, t2: 0.34 },
@@ -984,11 +955,12 @@ window.VoicePage = {
 
     const corridorDoorsHtml = doorRects.map((dr, idx) => {
       const grp = groups[idx] || null;
-      const isUnlocked = grp && idx < unlockedLimit;
+      const customMeta = this.mode === 'custom' ? customGroups[idx] : null;
+      const hasContent = grp && grp.length > 0;
+      const isUnlocked = this.mode === 'custom' ? (idx < unlockedLimit) : (hasContent && idx < unlockedLimit);
       const clears = Number(localStorage.getItem('lt_voice_clears_' + keyPrefix + idx) || 0);
-      const borderCol = !isUnlocked ? 'rgba(148,163,184,0.35)' : (clears >= 3 ? '#10b981' : '#dc2626');
+      const borderCol = !isUnlocked ? 'rgba(148,163,184,0.35)' : (!hasContent ? '#38bdf8' : (clears >= 3 ? '#10b981' : '#dc2626'));
 
-      // Расчёт точных процентов перспективы коридора (vx=50%, vy=46%, boxW~14%, boxH~22%)
       const xL = 43;
       const yT = 35;
       const yB = 57;
@@ -997,7 +969,7 @@ window.VoicePage = {
         const topWall = yT * t;
         const botWall = 100 - (100 - yB) * t;
         const wallH = botWall - topWall;
-        return { x, top: botWall - wallH * 0.80, bot: botWall };
+        return { x, top: topWall + wallH * 0.08, bot: botWall };
       };
       const p1 = getPts(dr.t1);
       const p2 = getPts(dr.t2);
@@ -1006,40 +978,42 @@ window.VoicePage = {
       const topPct = Math.min(p1.top, p2.top);
       const heightPct = Math.max(p1.bot, p2.bot) - topPct;
 
-      // Ровный трапециевидный клип с вертикальными косяками, точно повторяющий перспективу стены
       const clipPoly = dr.side === 'left'
         ? `polygon(0% 0%, 100% ${((p2.top - topPct) / heightPct * 100).toFixed(1)}%, 100% ${((p2.bot - topPct) / heightPct * 100).toFixed(1)}%, 0% 100%)`
         : `polygon(0% ${((p2.top - topPct) / heightPct * 100).toFixed(1)}%, 100% 0%, 100% 100%, 0% ${((p2.bot - topPct) / heightPct * 100).toFixed(1)}%)`;
 
       const fontScale = Math.max(0.55, 1 - idx * 0.08);
+      const doorTitle = isUnlocked ? (customMeta?.title || `ДВЕРЬ №${idx + 1}`) : `🔒 №${idx + 1}`;
+      const doorSub = !isUnlocked
+        ? 'ЗАПЕРТО'
+        : (hasContent ? `${grp.length} слов • ${Math.min(clears, 3)}/3` : '✨ СОЗДАТЬ ГРУППУ');
 
       return `<div onclick="VoicePage.openCorridorDoor(${idx}, ${Boolean(isUnlocked)})"
         onmouseenter="this.querySelector('.lt-door-lock-badge').style.opacity='1';"
         onmouseleave="this.querySelector('.lt-door-lock-badge').style.opacity='${isUnlocked ? '1' : '0.45'}';"
-        style="position:absolute; left:${leftPct.toFixed(2)}%; top:${topPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%; height:${heightPct.toFixed(2)}%; clip-path:${clipPoly}; background:${isUnlocked ? 'linear-gradient(180deg, rgba(220,38,38,0.22), rgba(10,12,18,0.65))' : 'rgba(4,6,10,0.48)'}; cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; z-index:${20 - idx}; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px; transition:background 0.2s ease;">
-        <div class="lt-door-lock-badge" style="opacity:${isUnlocked ? '1' : '0.45'}; transition:opacity 0.2s ease; background:rgba(10,12,18,0.92); border:1px solid ${borderCol}; padding:${Math.round(6 * fontScale)}px ${Math.round(8 * fontScale)}px; box-shadow:0 0 18px ${isUnlocked ? 'rgba(220,38,38,0.55)' : 'rgba(0,0,0,0.85)'};">
-          <div style="font-size:${(0.86 * fontScale).toFixed(2)}rem; font-weight:900; color:#fff;">
-            ${isUnlocked ? `ДВЕРЬ №${idx + 1}` : `🔒 №${idx + 1}`}
-          </div>
-          <div style="font-size:${(0.66 * fontScale).toFixed(2)}rem; color:${isUnlocked ? '#fde047' : '#94a3b8'}; margin-top:2px; font-weight:700;">
-            ${isUnlocked ? `${grp.length} слов · ${Math.min(3, clears)}/3` : 'ЗАПЕРТО'}
-          </div>
+        style="position:absolute; left:${leftPct.toFixed(2)}%; top:${topPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%; height:${heightPct.toFixed(2)}%; clip-path:${clipPoly}; background:${isUnlocked ? 'linear-gradient(180deg, rgba(16,185,129,0.08), rgba(220,38,38,0.16))' : 'rgba(5,7,11,0.68)'}; cursor:${isUnlocked ? 'pointer' : 'not-allowed'}; display:flex; align-items:center; justify-content:center;">
+        <div class="lt-door-lock-badge" style="opacity:${isUnlocked ? '1' : '0.45'}; transition:opacity 0.2s ease; background:rgba(10,12,18,0.92); border:1px solid ${borderCol}; padding:${Math.round(6 * fontScale)}px ${Math.round(9 * fontScale)}px; text-align:center; pointer-events:none;">
+          <div style="font-size:${(0.86 * fontScale).toFixed(2)}rem; font-weight:900; color:#fff;">${doorTitle}</div>
+          <div style="font-size:${(0.66 * fontScale).toFixed(2)}rem; color:${isUnlocked ? '#fde047' : '#94a3b8'}; margin-top:2px; font-weight:700;">${doorSub}</div>
         </div>
       </div>`;
     }).join('');
 
+    const totalDoorsShown = this.mode === 'custom' ? unlockedLimit : Math.max(1, groups.length);
+    const subtitleWords = this.mode === 'custom' ? ' (ЛИЧНЫЕ ГРУППЫ)' : ' (ПО 11 СЛОВ)';
+
     root.innerHTML = `<div style="width:100%; max-width:1440px; margin:0 auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.45); border-radius:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px; padding:12px 18px; background:rgba(12,14,20,0.92); backdrop-filter:blur(12px); border:1px solid rgba(220,38,38,0.4);">
         <div>
-          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">ЖУТКИЙ КОРИДОР · ${modeNames[this.mode] || 'ЗАЛ'}</div>
-          <h2 style="font-size:1.18rem; margin:2px 0 0 0; letter-spacing:0.5px;">ОТКРЫТО ДВЕРЕЙ: ${unlockedLimit} ИЗ ${Math.max(1, groups.length)} (ПО 11 СЛОВ)</h2>
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.3px; color:#f87171; font-weight:700;">ЖУТКИЙ КОРИДОР • ${modeNames[this.mode] || 'ЗАЛ'}</div>
+          <h2 style="font-size:1.18rem; margin:2px 0 0; letter-spacing:0.5px;">ОТКРЫТО ДВЕРЕЙ: ${unlockedLimit} ИЗ ${totalDoorsShown}${subtitleWords}</h2>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="lt-btn-secondary" style="padding:7px 14px; border-radius:0;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'vestibule' })">← В вестибюль</button>
         </div>
       </div>
       ${subBarHtml}
-      <div id="ltCorridorStage" style="position:relative; width:100%; height:680px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
+      <div id="ltCorridorStage" style="position:relative; width:100%; height:600px; background:#05070b; border:1px solid rgba(220,38,38,0.45); overflow:hidden;">
         <canvas id="ltCorridorCanvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
         <div id="ltCorridorDoorsLayer" style="position:absolute; inset:0; z-index:10;"></div>
       </div>
@@ -1047,8 +1021,8 @@ window.VoicePage = {
 
     const layer = document.getElementById('ltCorridorDoorsLayer');
     if (layer) {
-      layer.innerHTML = groups.length === 0
-        ? '<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(12,14,20,0.92); border:1px solid #dc2626; padding:22px; color:#e5e7eb; text-align:center;">В этом разделе пока нет слов. Добавьте карточки или изучите слова в Базе!</div>'
+      layer.innerHTML = (groups.length === 0 && this.mode !== 'custom')
+        ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(12,14,20,0.92); border:1px solid #dc2626; padding:22px; color:#e5e7eb; text-align:center;">В этом разделе пока нет слов</div>`
         : corridorDoorsHtml;
     }
     this.initCorridorEngine();
@@ -2007,7 +1981,7 @@ window.VoicePage = {
     const lines = ta.value.split('\n').map(s => s.replace(/^\d+[\.\)\-\s]+/, '').trim()).filter(Boolean);
     cnt.textContent = `Слов: ${lines.length}`;
   },
-  async translateSingleRuWord(ruText) {
+   async translateSingleRuWord(ruText) {
     const clean = ruText.trim();
     const low = clean.toLowerCase();
 
@@ -2023,20 +1997,20 @@ window.VoicePage = {
     if (dictHit && dictHit.word) return { target: dictHit.word, tr: dictHit.tr || '' };
 
     const tl = this.lang === 'ko' ? 'ko' : 'en';
+    const hostG = ['translate', 'googleapis', 'com'].join('.');
     try {
-      const gUrl = 'https://googleapis.com' + tl + '&dt=t&q=' + encodeURIComponent(clean);
+      const gUrl = `https://${hostG}/translate_a/single?client=gtx&sl=ru&tl=${tl}&dt=t&q=${encodeURIComponent(clean)}`;
       const res = await fetch(gUrl);
       if (res.ok) {
         const data = await res.json();
-        const translated = Array.isArray(data && data[0])
-          ? data[0].map(part => (part && part[0]) || '').join('').trim()
-          : '';
+        const translated = Array.isArray(data?.[0]) ? data[0].map(p => p?.[0] || '').join('').trim() : '';
         if (translated) return { target: translated, tr: '' };
       }
     } catch (e) {}
 
+    const hostM = ['api', 'mymemory', 'translated', 'net'].join('.');
     try {
-      const mmUrl = 'https://translated.net' + encodeURIComponent(clean) + '&langpair=ru|' + tl;
+      const mmUrl = `https://${hostM}/get?q=${encodeURIComponent(clean)}&langpair=ru|${tl}`;
       const mmRes = await fetch(mmUrl);
       if (mmRes.ok) {
         const mmData = await mmRes.json();
