@@ -1702,13 +1702,15 @@ window.VoicePage = {
       `;
     }
 
+      const flipIconSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
+
     let controlsHtml = '';
     if (s.textMode) {
       controlsHtml = `
         <div style="display:flex; gap:6px; margin-top:12px; width:235px; max-width:100%;">
           <input id="ltRoomTextInput" type="text" placeholder="Ответ..." onkeydown="if(event.key==='Enter') VoicePage.submitRoomText()" style="flex:1; min-width:0; padding:8px 11px; border-radius:12px; border:1px solid rgba(96,165,250,0.6); background:rgba(15,23,42,0.75); color:#fff; font-size:13px; outline:none;" />
           <button onclick="VoicePage.submitRoomText()" style="padding:8px 12px; border-radius:12px; border:none; background:#3b82f6; color:#fff; font-weight:800; font-size:13px; cursor:pointer;">OK</button>
-          <button onclick="VoicePage.revealShadowHint()" title="Показать и озвучить" style="width:36px; border-radius:12px; border:1px solid rgba(255,255,255,0.22); background:rgba(30,41,59,0.55); color:#f1f5f9; font-size:15px; cursor:pointer;">🔄</button>
+          <button onclick="VoicePage.revealShadowHint()" title="Показать и озвучить" style="width:36px; border-radius:12px; border:1px solid rgba(255,255,255,0.22); background:rgba(30,41,59,0.55); color:#e2e8f0; display:flex; align-items:center; justify-content:center; cursor:pointer;">${flipIconSvg}</button>
         </div>
       `;
     } else {
@@ -1717,8 +1719,8 @@ window.VoicePage = {
           <button onclick="VoicePage.listenRoomWord()" title="${isListening ? 'Остановить' : 'Говорить'}" style="flex:1; height:40px; border-radius:14px; border:none; background:${micBg}; color:#ffffff; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:${micShadow}; transition:all 0.2s;">
             🎙
           </button>
-          <button onclick="VoicePage.revealShadowHint()" title="Перевернуть и озвучить" style="width:44px; height:40px; border-radius:14px; border:1px solid rgba(255,255,255,0.22); background:rgba(30,41,59,0.55); backdrop-filter:blur(6px); color:#f1f5f9; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
-            🔄
+          <button onclick="VoicePage.revealShadowHint()" title="Перевернуть и озвучить" style="width:44px; height:40px; border-radius:14px; border:1px solid rgba(255,255,255,0.22); background:rgba(30,41,59,0.55); backdrop-filter:blur(6px); color:#e2e8f0; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
+            ${flipIconSvg}
           </button>
         </div>
       `;
