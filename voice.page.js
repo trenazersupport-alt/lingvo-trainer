@@ -1267,7 +1267,7 @@ window.VoicePage = {
     s.revealReason = '';
     s.lastHeard = '';
     s.matchedTokens = new Set();
-    this.updateRoomBubble();
+    this.;
 
     if (!s.textMode) {
       setTimeout(() => {
@@ -1373,7 +1373,7 @@ window.VoicePage = {
     if (!SpeechRec) {
       if (!isAuto && window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод', false);
       s.textMode = true;
-      this.updateRoomBubble();
+      this.;
       return;
     }
 
@@ -1389,7 +1389,7 @@ window.VoicePage = {
 
     s.listening = true;
     this.playRoomBeep('start');
-    this.updateRoomBubble();
+    this.;
 
     rec.onresult = (ev) => {
       if (!this.session || this.session.finished || this.session.revealTarget || this.session.textMode) return;
@@ -1419,13 +1419,13 @@ window.VoicePage = {
         return;
       }
 
-      this.updateRoomBubble();
+      this.;
     };
 
     rec.onerror = () => {
       if (s.listening) this.playRoomBeep('stop');
       s.listening = false;
-      this.updateRoomBubble();
+      this.;
     };
 
     rec.onend = () => {
@@ -1435,7 +1435,7 @@ window.VoicePage = {
       } else if (this.session) {
         if (this.session.listening) this.playRoomBeep('stop');
         this.session.listening = false;
-        this.updateRoomBubble();
+        this.;
       }
     };
 
@@ -1474,7 +1474,7 @@ window.VoicePage = {
       s.queue.push(cur);
     }
 
-    this.updateRoomBubble();
+    this.;
     setTimeout(() => this.startRoomTurn(), 2800);
   },
 
@@ -1485,13 +1485,13 @@ window.VoicePage = {
     if (s.textMode) {
       this.stopAudio();
       s.listening = false;
-      this.updateRoomBubble();
+      this.;
       setTimeout(() => {
         const inp = document.getElementById('ltRoomRuneInput');
         if (inp) inp.focus();
       }, 50);
     } else {
-      this.updateRoomBubble();
+      this.;
       this.listenRoomWord(true);
     }
   },
@@ -1504,7 +1504,7 @@ window.VoicePage = {
       this.stopAudio();
       if (s.listening) this.playRoomBeep('stop');
       s.listening = false;
-      this.updateRoomBubble();
+      this.;
     } else {
       this.startRoomTurn();
     }
@@ -1542,7 +1542,7 @@ window.VoicePage = {
         localStorage.setItem('lt_voice_priority', JSON.stringify([...this.priorityIds]));
       }
       inp.value = '';
-      this.updateRoomBubble();
+      this.;
       inp.focus();
     }
   },
@@ -1565,7 +1565,7 @@ window.VoicePage = {
     }
 
     s.queue.push(cur);
-    this.updateRoomBubble();
+    this.;
     setTimeout(() => this.startRoomTurn(), 2600);
   },
 
@@ -1588,7 +1588,7 @@ window.VoicePage = {
     String(cur.target || '').split(/\s+/).forEach((_, idx) => s.matchedTokens.add(idx));
     s.solved++;
     s.mood = 'pleased';
-    this.updateRoomBubble();
+    this.;
     setTimeout(() => this.startRoomTurn(), 900);
   },
 
@@ -1634,8 +1634,8 @@ window.VoicePage = {
 
     this.initRoomEngine();
   },
-  updateRoomBubble() {
-    const box = document.getElementById('ltRoomBubble');
+   updateRoomBubble() {
+    const box = document.getElementById('ltRoomBubbleHost');
     const titleEl = document.getElementById('ltRoomProgressTitle');
     const s = this.session;
     if (!box || !s) return;
