@@ -63,17 +63,21 @@ window.VoicePage = {
     } catch (e) {}
   },
 
-  stopAudio() {
+   stopAudio() {
     if (this.timerId) {
       clearInterval(this.timerId);
       this.timerId = null;
     }
     if (this.recObj) {
-      try { this.recObj.abort(); } catch (e) {}
+      try {
+        this.recObj.onresult = null;
+        this.recObj.onerror = null;
+        this.recObj.onend = null;
+        this.recObj.abort();
+      } catch (e) {}
       this.recObj = null;
     }
   },
-
   enterCastle() {
     const stage = document.getElementById('ltCastleStage');
     if (stage) {
@@ -1630,128 +1634,115 @@ window.VoicePage = {
 
     this.initRoomEngine();
   },
-   updateRoomBubble() {
-    const s = this.session;
-    const host = document.getElementById('ltRoomBubbleHost');
+  updateRoomBubble() {
+    const box = document.getElementById('ltRoomBubble');
     const titleEl = document.getElementById('ltRoomProgressTitle');
-    if (!s || !host) return;
-    const pauseBtn = document.getElementById('ltRoomPauseBtn');
-    if (pauseBtn) pauseBtn.textContent = s.paused ? '▶ Продолжить' : '⏸ Пауза';
+    const s = this.session;
+    if (!box || !s) return;
 
-    if (s.paused) {
-      host.innerHTML = [
-        '<div style="background:rgba(12,14,20,0.95); border:2px solid #f59e0b; box-shadow:0 0 36px rgba(245,158,11,0.35); padding:24px; text-align:center;">',
-        '  <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#fbbf24; font-weight:800; margin-bottom:6px;">⏸ ПАУЗА</div>',
-        '  <div style="font-size:1.2rem; font-weight:900; color:#fff; margin-bottom:8px;">Микрофон и таймер остановлены</div>',
-        '  <div style="font-size:0.85rem; color:#9ca3af; margin-bottom:16px;">Нажмите «Продолжить», когда будете готовы говорить</div>',
-        '  <button class="lt-btn-primary" style="padding:10px 20px; border-radius:0;" onclick="VoicePage.toggleRoomPause()">▶ Продолжить</button>',
-        '</div>'
-      ].join('\n');
-      return;
-    }
     if (titleEl) {
-      const unlearnedStr = s.unlearnedCount ? ` · НЕ ВЫУЧЕНО: ${s.unlearnedCount}` : '';
-      titleEl.textContent = `ПРОЙДЕНО: ${s.solved} ИЗ ${s.total} · ОШИБОК: ${s.totalMistakes}${unlearnedStr}`;
+      const unlearnedStr = s.unlearnedCount ? ` • НЕ ВЫУЧЕНО: ${s.unlearnedCount}` : '';
+      titleEl.textContent = `ПРОЙДЕНО: ${s.solved} ИЗ ${s.total} • ОШИБОК: ${s.totalMistakes}${unlearnedStr}`;
     }
 
     if (s.finished) {
       const isPerfect = s.totalMistakes === 0 && !s.unlearnedCount;
       const reward = isPerfect ? 10 : 5;
-      host.innerHTML = [
-        '<div style="background:rgba(12,14,20,0.95); border:2px solid #10b981; box-shadow:0 0 36px rgba(16,185,129,0.4); padding:22px; text-align:center;">',
-        '  <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#34d399; font-weight:800; margin-bottom:6px;">✦ ИСПЫТАНИЕ ЗАВЕРШЕНО</div>',
-        '  <div style="font-size:1.25rem; font-weight:900; color:#fff; margin-bottom:8px;">' + (isPerfect ? 'Безупречно! Призрак отступил!' : 'Дверь открыта') + '</div>',
-        (s.unlearnedCount ? '  <div style="font-size:0.85rem; color:#fca5a5; margin-bottom:8px;">Не выучено слов (отправлены в повтор): ' + s.unlearnedCount + '</div>' : ''),
-        '  <div style="font-size:0.9rem; color:#fcd34d; font-weight:700; margin-bottom:16px;">Награда: +' + reward + ' ⚡</div>',
-        '  <div style="display:flex; gap:10px; justify-content:center;">',
-        '    <button class="lt-btn-primary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.render(document.getElementById(\'appRoot\'), { scene: \'corridor\' })">В коридор →</button>',
-        '    <button class="lt-btn-secondary" style="padding:9px 16px; border-radius:0;" onclick="VoicePage.renderRoom(document.getElementById(\'appRoot\'))">Повторить</button>',
-        '  </div>',
-        '</div>'
-      ].join('\n');
+      box.innerHTML = `
+        <div style="position:relative; background:rgba(15,17,28,0.94); border:2px solid ${isPerfect ? '#10b981' : '#f59e0b'}; border-radius:26px; padding:24px 22px; text-align:center; box-shadow:0 16px 40px rgba(0,0,0,0.6);">
+          <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#34d399; font-weight:800; margin-bottom:6px;">✨ ИСПЫТАНИЕ ЗАВЕРШЕНО</div>
+          <div style="font-size:1.2rem; font-weight:900; color:#fff; margin-bottom:8px;">${isPerfect ? 'Безупречно! Призрак отступил!' : 'Дверь открыта!'}</div>
+          ${s.unlearnedCount ? `<div style="font-size:0.84rem; color:#fca5a5; margin-bottom:8px;">Не выучено слов (отправлены в повтор): <b>${s.unlearnedCount}</b></div>` : ''}
+          <div style="font-size:0.9rem; color:#fcd34d; font-weight:700; margin-bottom:16px;">Награда: +${reward} ⚡</div>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="lt-btn-primary" style="padding:10px 16px; border-radius:14px;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor' })">В коридор</button>
+            <button class="lt-btn-secondary" style="padding:10px 16px; border-radius:14px;" onclick="VoicePage.renderRoom(document.getElementById('appRoot'))">Повторить</button>
+          </div>
+        </div>
+      `;
       return;
     }
 
     const cur = (s.revealTarget && s.revealedItem) ? s.revealedItem : s.queue[0];
     if (!cur) return;
-    const isAngry = s.mood === 'angry';
-    const isPleased = s.mood === 'pleased';
-    const isFailedFinal = s.revealTarget && (cur.fails || 0) >= 3;
 
-    const borderCol = isFailedFinal ? '#dc2626' : (isAngry ? '#ef4444' : (isPleased ? '#10b981' : 'rgba(220,38,38,0.65)'));
-    const bgCol = isFailedFinal ? 'rgba(69,10,10,0.96)' : (isAngry ? 'rgba(42,10,16,0.96)' : 'rgba(12,14,20,0.94)');
-    const shadowCol = isAngry ? 'rgba(239,68,68,0.55)' : 'rgba(0,0,0,0.65)';
-    const statusCol = isAngry ? '#fca5a5' : (isPleased ? '#34d399' : '#9ca3af');
-    const statusText = isFailedFinal ? '✖ НЕ ВЫУЧЕНО' : (isAngry ? '👻 НЕ УЗНАЛ' : (isPleased ? '✦ ВЕРНО' : '👻 СЛУШАЕТ'));
+    const fails = cur.fails || 0;
+    const isFailed3 = s.revealTarget && fails >= 3;
+    const isListening = s.listening && !s.revealTarget && !s.textMode;
 
-    const tokens = String(cur.target || '').split(/\s+/);
-    const tokensHtml = tokens.map((tok, idx) => {
-      const hit = s.matchedTokens && s.matchedTokens.has(idx);
-      const bCol = hit ? '#10b981' : 'rgba(255,255,255,0.2)';
-      const tCol = hit ? '#34d399' : '#64748b';
-      return '<span style="display:inline-block; padding:2px 6px; margin:2px; border-bottom:2px solid ' + bCol + '; color:' + tCol + '; font-weight:800; font-size:0.95rem;">' + (hit ? tok : '•••') + '</span>';
-    }).join('');
+    const bubbleBorder = isFailed3 ? '#ef4444' : (s.revealTarget ? '#f59e0b' : (isListening ? '#10b981' : '#94a3b8'));
+    const micBg = isListening ? '#10b981' : '#ef4444';
+    const micShadow = isListening ? '0 0 20px rgba(16,185,129,0.45)' : '0 0 16px rgba(239,68,68,0.35)';
 
-    let centerHtml = '';
+    let centerContent = '';
     if (s.revealTarget) {
-      centerHtml = [
-        '<div style="font-size:0.75rem; color:#fca5a5; margin-bottom:4px;">' + (s.revealReason || '') + '</div>',
-        '<div style="font-size:1.85rem; font-weight:900; color:' + (isFailedFinal ? '#fca5a5' : '#fff') + '; letter-spacing:1px;">' + cur.target + '</div>',
-        '<div style="font-size:0.9rem; color:#fde047; margin-top:2px;">[' + cur.tr + ']</div>'
-      ].join('\n');
+      const targetColor = isFailed3 ? '#ef4444' : '#f8fafc';
+      centerContent = `
+        <div style="font-size:${cur.target.length > 22 ? '22px' : '28px'}; font-weight:900; color:${targetColor}; line-height:1.2;">${cur.target}</div>
+        ${cur.tr ? `<div style="font-size:14px; color:${isFailed3 ? '#fca5a5' : '#94a3b8'}; margin-top:3px; font-weight:600;">[${cur.tr}]</div>` : ''}
+        <div style="font-size:11px; color:${isFailed3 ? '#f87171' : '#fbbf24'}; margin-top:6px;">${isFailed3 ? 'Невыучено (3/3) — убрано из круга' : `Попытка ${fails}/3 — уходит в конец списка`}</div>
+      `;
     } else {
-      const hintLine = ((cur.fails || 0) >= 2 && cur.tr)
-        ? '<div style="font-size:0.82rem; color:#fde047; margin-top:6px;">[' + cur.tr + ']</div>'
-        : '';
-      centerHtml = [
-        '<div style="font-size:1.65rem; font-weight:900; color:#fff; line-height:1.25;">' + cur.prompt + '</div>',
-        hintLine,
-        '<div style="margin-top:10px; min-height:28px;">' + tokensHtml + '</div>'
-      ].join('\n');
+      centerContent = `
+        <div style="font-size:${cur.prompt.length > 26 ? '20px' : '26px'}; font-weight:800; color:#f8fafc; line-height:1.25;">${cur.prompt}</div>
+        <div style="margin-top:6px; min-height:18px; font-size:13px; color:${s.lastHeard ? '#34d399' : '#64748b'}; font-style:${s.lastHeard ? 'normal' : 'italic'};">
+          ${s.lastHeard ? `«${s.lastHeard}»` : (isListening ? 'Слушаю...' : 'Нажми на микрофон')}
+        </div>
+      `;
     }
 
     let controlsHtml = '';
-    if (!s.revealTarget) {
-      const inputArea = s.textMode
-        ? [
-            '<div style="display:flex; gap:6px; margin-bottom:10px;">',
-            '  <input id="ltRoomRuneInput" type="text" placeholder="Перевод..." onkeydown="if(event.key===\'Enter\') VoicePage.submitRoomText()" style="flex:1; padding:9px 11px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:0.95rem; outline:none;">',
-            '  <button type="button" class="lt-btn-primary" style="padding:9px 14px; border-radius:0;" onclick="VoicePage.submitRoomText()">ОК</button>',
-            '</div>'
-          ].join('\n')
-        : [
-            '<div style="min-height:20px; font-size:0.78rem; color:' + (s.listening ? '#34d399' : '#9ca3af') + '; text-align:center; margin-bottom:10px;">',
-            '  ' + (s.lastHeard ? '«' + s.lastHeard + '»' : (s.listening ? '🎙' : '🔇')),
-            '</div>'
-          ].join('\n');
-
-      controlsHtml = [
-        inputArea,
-        '<div style="display:flex; gap:8px;">',
-        '  <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.78rem;" onclick="VoicePage.revealShadowHint()">👁 Подсказка</button>',
-        '  <button type="button" class="lt-btn-secondary" style="flex:1; padding:8px 10px; border-radius:0; font-size:0.78rem;" onclick="VoicePage.toggleRoomInputMode()">' + (s.textMode ? '🎙 Голос' : '⌨️ Текст') + '</button>',
-        '</div>',
-                '<div style="display:flex; gap:8px; margin-top:6px;">',
-        '  <button type="button" onclick="VoicePage.toggleRoomPause()" style="flex:1; padding:6px; background:transparent; border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.74rem; cursor:pointer;">⏸ Пауза</button>',
-        '  <button type="button" onclick="VoicePage.skipCannotSpeak()" style="flex:1; padding:6px; background:transparent; border:1px solid rgba(255,255,255,0.1); color:#9ca3af; font-size:0.74rem; cursor:pointer;">⏳ Отложить</button>',
-        '</div>'
-      ].join('\n');
+    if (s.textMode) {
+      controlsHtml = `
+        <div style="display:flex; gap:8px; margin-top:14px; width:82%; max-width:300px;">
+          <input id="ltRoomTextInput" type="text" placeholder="Ответ..." onkeydown="if(event.key==='Enter') VoicePage.submitRoomText()" style="flex:1; min-width:0; padding:10px 12px; border-radius:14px; border:1px solid #3b82f6; background:#090d16; color:#fff; font-size:14px; outline:none;" />
+          <button onclick="VoicePage.submitRoomText()" style="padding:10px 14px; border-radius:14px; border:none; background:#3b82f6; color:#fff; font-weight:800; cursor:pointer;">OK</button>
+          <button onclick="VoicePage.revealShadowHint()" title="Показать и озвучить" style="width:42px; border-radius:14px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:16px; cursor:pointer;">🔄</button>
+        </div>
+      `;
+    } else {
+      controlsHtml = `
+        <div style="display:flex; gap:10px; margin-top:14px; width:78%; max-width:270px; align-items:stretch;">
+          <button onclick="VoicePage.listenRoomWord()" title="${isListening ? 'Остановить' : 'Говорить'}" style="flex:1; height:46px; border-radius:15px; border:none; background:${micBg}; color:#ffffff; font-size:20px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:${micShadow}; transition:all 0.2s;">
+            🎙
+          </button>
+          <button onclick="VoicePage.revealShadowHint()" title="Перевернуть, озвучить и в конец списка" style="width:50px; height:46px; border-radius:15px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
+            🔄
+          </button>
+        </div>
+      `;
     }
 
-    host.innerHTML = [
-      '<div style="position:relative; background:' + bgCol + '; border:2px solid ' + borderCol + '; box-shadow:0 0 35px ' + shadowCol + '; padding:18px 20px;">',
-      '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">',
-      '    <span style="font-size:0.72rem; font-weight:800; letter-spacing:1px; color:' + statusCol + ';">' + statusText + '</span>',
-             '    <span style="font-size:0.8rem; font-weight:800; color:#fde047;">' + s.queue.length + ' · попытка ' + (s.revealTarget ? (cur.fails || 1) : ((cur.fails || 0) + 1)) + '/3</span>',
-      '  </div>',
-      '  <div style="text-align:center; padding:8px 6px;">',
-      centerHtml,
-      '  </div>',
-      controlsHtml,
-      '</div>'
-    ].join('\n');
+    box.innerHTML = `
+      <div style="position:relative; padding:26px 36px 52px; text-align:center; filter:drop-shadow(0 16px 32px rgba(0,0,0,0.6));">
+        <svg viewBox="0 0 400 245" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;">
+          <path d="M 200,8 C 308,8 392,52 392,108 C 392,164 308,208 200,208 C 172,208 146,205 122,199 L 76,236 L 88,187 C 35,169 8,141 8,108 C 8,52 92,8 200,8 Z"
+                fill="rgba(15,17,28,0.94)" stroke="${bubbleBorder}" stroke-width="3.5" stroke-linejoin="round" />
+        </svg>
+
+        <div style="position:relative; z-index:1; display:flex; flex-direction:column; align-items:center;">
+          <span style="font-size:11px; font-weight:700; color:#94a3b8; background:rgba(30,41,59,0.8); padding:2px 9px; border-radius:999px; margin-bottom:8px;">${s.queue.length} • ${Math.min(fails + 1, 3)}/3</span>
+
+          <div style="min-height:66px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            ${centerContent}
+          </div>
+
+          ${controlsHtml}
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-top:4px;">
+        <button onclick="VoicePage.toggleRoomInputMode()" style="background:none; border:none; color:#94a3b8; font-size:12px; font-weight:700; letter-spacing:0.4px; cursor:pointer; text-transform:uppercase; padding:4px 10px;">
+          ${s.textMode ? '🎙 Вернуться к голосу' : '⌨️ Вводить ответы'}
+        </button>
+      </div>
+    `;
   },
-  initRoomEngine() {
+    initRoomEngine() {
+    if (this.animFrameId) {
+      cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
+    }
     const stage = document.getElementById('ltRoomStage');
     const canvas = document.getElementById('ltRoomCanvas');
     if (!stage || !canvas) return;
