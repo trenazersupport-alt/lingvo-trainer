@@ -2710,6 +2710,25 @@ select, select option {
     flex-direction: column !important;
   }
 }
+  /* Прячем лишние стрелки навигации в мобильной шапке */
+  .lt-topbar button[onclick*="history"],
+  .lt-topbar-right button[title*="Назад"],
+  .lt-topbar-right button[title*="Вперёд"] {
+    display: none !important;
+  }
+
+  /* Компактная сетка статистики в профиле (3 в ряд вместо гигантских плиток) */
+  .lt-stat-grid,
+  #appRoot div[style*="repeat(auto-fit, minmax(110px"] {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  /* Любые горизонтальные ряды вкладок и кнопок переносятся на мобильном */
+  #appRoot div[style*="display:flex"],
+  #appRoot div[style*="display: flex"] {
+    flex-wrap: wrap !important;
+  }
 
 
 
