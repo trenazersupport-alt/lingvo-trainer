@@ -300,31 +300,13 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  background-color: #000000;
-  background-image: url('bg.jpg');
-  background-repeat: no-repeat;
-  background-position: right bottom;
-  background-size: cover;
-  background-attachment: fixed;
+  background-color: #05060b;
   color: var(--text-main);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
-  transition: background-image 0.35s ease;
-}
-
-body.theme-ko {
-  background-image: url('bg_ko.jpg');
-  background-size: cover;
-  background-position: center;
-}
-
-body.theme-en {
-  background-image: url('bg_en.jpg');
-  background-size: cover;
-  background-position: center;
 }
 
 /* ВЕРХНЯЯ ПАНЕЛЬ */
@@ -929,20 +911,6 @@ body.theme-en {
 #appRoot:has(#msgMainGrid) {
   max-width: 1600px !important;
   width: 100% !important;
-}
-/* Уникальные фоны для курсов KR и GB */
-body.theme-ko {
-  background-image: linear-gradient(rgba(10, 12, 18, 0.58), rgba(10, 12, 18, 0.72)), url('bg_ko.jpg') !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-attachment: fixed !important;
-}
-
-body.theme-en {
-  background-image: linear-gradient(rgba(10, 12, 18, 0.58), rgba(10, 12, 18, 0.72)), url('bg_en.jpg') !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-attachment: fixed !important;
 }
 select, select option {
   background-color: #16181f !important;
