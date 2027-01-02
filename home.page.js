@@ -184,22 +184,23 @@ window.HomePage = {
       '</div>'
     ).join('');
 
-    root.innerHTML =
-      '<div style="width:100%; max-width:920px; margin:0 auto;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; background:rgba(12,14,20,0.88); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.14); padding:14px 18px;">' +
+       root.innerHTML =
+      '<canvas id="ltCourseBgCanvas" style="position:fixed; inset:0; width:100vw; height:100vh; z-index:0; pointer-events:none; display:block;"></canvas>' +
+      '<div style="position:relative; z-index:2; width:100%; max-width:920px; margin:0 auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; background:rgba(12,14,20,0.82); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,0.12); padding:14px 18px;">' +
           '<div>' +
             '<div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.2px; color:#f87171; font-weight:700; margin-bottom:3px;">Учебный маршрут</div>' +
             '<h2 style="font-size:1.25rem; margin:0;">' + title + '</h2>' +
           '</div>' +
           '<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">' +
             '<div style="padding:6px 12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); font-size:0.78rem; font-weight:700;">' +
-              'Накоплено: <span style="color:#f87171;">' + xp + ' душ 👻</span>' +
+              'Накоплено: <span style="color:#f87171;">' + xp + ' душ ⚡</span>' +
             '</div>' +
             switcherHtml +
           '</div>' +
         '</div>' +
 
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:18px; background:rgba(220,38,38,0.1); border:1px solid rgba(220,38,38,0.38); padding:14px 18px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:18px; background:rgba(220,38,38,0.12); backdrop-filter:blur(10px); border:1px solid rgba(220,38,38,0.38); padding:14px 18px;">' +
           '<div style="flex:1; min-width:240px;">' +
             '<div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:#fca5a5; margin-bottom:4px;">Ежедневная цель • Прогресс курса ' + coursePct + '%</div>' +
             '<div style="font-size:0.85rem; color:#e5e7eb;">Выучи 5 новых слов или пройди голосовую практику, чтобы закрепить серию и заработать души.</div>' +
@@ -214,8 +215,296 @@ window.HomePage = {
           cardsHtml +
         '</div>' +
       '</div>';
-  },
 
+    if (typeof this.initCourseBackdrop === 'function') {
+      this.initCourseBackdrop(isKo);
+    }
+  },
+  drawCourseScenery(ctx, w, h, mx, my, t, isKo, stars, fogBands) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    if (isKo) {
+      sky.addColorStop(0, '#07060d');
+      sky.addColorStop(0.45, '#190b14');
+      sky.addColorStop(0.82, '#240d15');
+      sky.addColorStop(1, '#08090e');
+    } else {
+      sky.addColorStop(0, '#060811');
+      sky.addColorStop(0.45, '#0d1526');
+      sky.addColorStop(0.82, '#131d33');
+      sky.addColorStop(1, '#07090f');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    for (const s of stars) {
+      const a = 0.25 + 0.45 * Math.sin(t * 1.8 + s.ph);
+      ctx.fillStyle = `rgba(248, 250, 252, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * w + mx * 4, s.y * h + my * 3, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const moonX = (isKo ? w * 0.82 : w * 0.18) + mx * 8;
+    const moonY = h * 0.2 + my * 6;
+    const moonHalo = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 190);
+    moonHalo.addColorStop(0, isKo ? 'rgba(254, 202, 202, 0.34)' : 'rgba(224, 242, 254, 0.32)');
+    moonHalo.addColorStop(0.45, isKo ? 'rgba(220, 38, 38, 0.1)' : 'rgba(96, 165, 250, 0.1)');
+    moonHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = moonHalo;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 190, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isKo ? '#fee2e2' : '#f0f9ff';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isKo ? '#110912' : '#0a101d';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 60; x += 60) {
+      const ridge = Math.sin(x * 0.004 + 1.2) * 38 + Math.cos(x * 0.009) * 22;
+      ctx.lineTo(x, h * 0.68 - ridge + my * 7);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    const sc = Math.min(1.1, w / 1200);
+    ctx.save();
+    if (isKo) {
+      ctx.translate(w * 0.1 + mx * 14, h * 0.88 + my * 9);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = '#07080d';
+      ctx.fillRect(-18, -280, 36, 280);
+      for (let i = 0; i < 5; i++) {
+        const ty = -65 - i * 44;
+        const tw = 78 - i * 9;
+        ctx.beginPath();
+        ctx.moveTo(-tw, ty);
+        ctx.quadraticCurveTo(-tw * 0.45, ty - 14, 0, ty - 24);
+        ctx.quadraticCurveTo(tw * 0.45, ty - 14, tw, ty);
+        ctx.quadraticCurveTo(tw * 0.5, ty + 6, 0, ty + 4);
+        ctx.quadraticCurveTo(-tw * 0.5, ty + 6, -tw, ty);
+        ctx.fill();
+        if (i < 3) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+          ctx.fillRect(-6, ty + 8, 12, 14);
+          ctx.fillStyle = '#07080d';
+        }
+      }
+      ctx.fillRect(-2, -325, 4, 48);
+    } else {
+      ctx.translate(w * 0.89 + mx * 14, h * 0.88 + my * 9);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = '#070910';
+      ctx.fillRect(-34, -220, 68, 220);
+      ctx.beginPath();
+      ctx.moveTo(-38, -220);
+      ctx.lineTo(0, -345);
+      ctx.lineTo(38, -220);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -175, 16, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+      ctx.fill();
+      ctx.fillStyle = '#070910';
+      ctx.fillRect(-52, -135, 18, 135);
+      ctx.fillRect(34, -135, 18, 135);
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = '#06070a';
+    ctx.lineCap = 'round';
+    if (isKo) {
+      ctx.translate(w + mx * 18, h * 0.12 + my * 10);
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(20, 0);
+      ctx.quadraticCurveTo(-90, 25, -210, 95);
+      ctx.stroke();
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-110, 38);
+      ctx.quadraticCurveTo(-165, 10, -245, 22);
+      ctx.stroke();
+    } else {
+      ctx.translate(mx * 18, h * 0.16 + my * 10);
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.quadraticCurveTo(85, 22, 195, 88);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(95, 32);
+      ctx.quadraticCurveTo(155, 8, 225, 20);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const sway = Math.sin(t * 1.6) * 0.07;
+    const lanterns = isKo
+      ? [{ x: w - 135 + mx * 18, y: h * 0.17 + my * 10, a: sway }, { x: w - 225 + mx * 18, y: h * 0.22 + my * 10, a: -sway * 0.8 }]
+      : [{ x: 135 + mx * 18, y: h * 0.2 + my * 10, a: sway }, { x: 215 + mx * 18, y: h * 0.18 + my * 10, a: -sway * 0.8 }];
+
+    for (const ln of lanterns) {
+      ctx.save();
+      ctx.translate(ln.x, ln.y);
+      ctx.rotate(ln.a);
+      const glow = ctx.createRadialGradient(0, 26, 2, 0, 26, 85);
+      glow.addColorStop(0, isKo ? 'rgba(248, 113, 113, 0.55)' : 'rgba(251, 191, 36, 0.55)');
+      glow.addColorStop(0.45, isKo ? 'rgba(220, 38, 38, 0.18)' : 'rgba(217, 119, 6, 0.16)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 26, 85, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#1f2430';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 12);
+      ctx.stroke();
+
+      ctx.fillStyle = isKo ? '#dc2626' : '#111827';
+      ctx.beginPath();
+      ctx.ellipse(0, 26, 10, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(0, 26, 5, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const fb of fogBands) {
+      fb.offset += fb.speed;
+      const fy = h * fb.yPct + my * 12;
+      const grad = ctx.createLinearGradient(0, fy - 45, 0, fy + 65);
+      grad.addColorStop(0, 'rgba(148, 163, 184, 0)');
+      grad.addColorStop(0.5, isKo ? `rgba(248, 113, 113, ${(fb.alpha * 0.35).toFixed(2)})` : `rgba(148, 163, 184, ${fb.alpha})`);
+      grad.addColorStop(1, 'rgba(5, 7, 11, 0.85)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w + 40; x += 40) {
+        const wave = Math.sin((x + fb.offset) * 0.006) * 16 + Math.cos((x - fb.offset) * 0.012) * 8;
+        ctx.lineTo(x, fy + wave);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+  },
+  initCourseBackdrop(isKo) {
+    if (this._bgRaf) {
+      cancelAnimationFrame(this._bgRaf);
+      this._bgRaf = null;
+    }
+    const canvas = document.getElementById('ltCourseBgCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+    let mx = 0, my = 0, tx = 0, ty = 0;
+
+    const onResize = () => {
+      if (!document.getElementById('ltCourseBgCanvas')) {
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('mousemove', onMove);
+        return;
+      }
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    };
+    const onMove = (e) => {
+      tx = (e.clientX / Math.max(1, w) - 0.5) * 2;
+      ty = (e.clientY / Math.max(1, h) - 0.5) * 2;
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('mousemove', onMove, { passive: true });
+
+    const stars = Array.from({ length: 65 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.55,
+      r: 0.6 + Math.random() * 1.4,
+      ph: Math.random() * Math.PI * 2
+    }));
+
+    const petals = Array.from({ length: 34 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      sz: 3 + Math.random() * 4.5,
+      vx: isKo ? (-0.35 - Math.random() * 0.55) : (0.25 + Math.random() * 0.45),
+      vy: 0.35 + Math.random() * 0.65,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.035,
+      sway: Math.random() * Math.PI * 2
+    }));
+
+    const fogBands = [
+      { yPct: 0.76, speed: 0.14, alpha: 0.16, offset: 0 },
+      { yPct: 0.86, speed: -0.22, alpha: 0.24, offset: 400 },
+      { yPct: 0.94, speed: 0.3, alpha: 0.32, offset: 800 }
+    ];
+
+    let t = 0;
+    const renderFrame = () => {
+      if (!document.getElementById('ltCourseBgCanvas')) {
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('mousemove', onMove);
+        return;
+      }
+      t += 0.016;
+      mx += (tx - mx) * 0.05;
+      my += (ty - my) * 0.05;
+
+      this.drawCourseScenery(ctx, w, h, mx, my, t, isKo, stars, fogBands);
+
+      for (const p of petals) {
+        p.sway += 0.03;
+        p.x += p.vx + Math.sin(p.sway) * 0.45;
+        p.y += p.vy;
+        p.rot += p.vrot;
+
+        if (p.y > h + 15) { p.y = -15; p.x = Math.random() * w; }
+        if (p.x < -20) p.x = w + 20;
+        if (p.x > w + 20) p.x = -20;
+
+        ctx.save();
+        ctx.translate(p.x + mx * 22, p.y + my * 14);
+        ctx.rotate(p.rot);
+        if (isKo) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.72)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.sz * 1.6, p.sz * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.65)';
+          ctx.beginPath();
+          ctx.arc(0, 0, p.sz * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.18, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      vig.addColorStop(0, 'rgba(6, 8, 14, 0.36)');
+      vig.addColorStop(1, 'rgba(3, 4, 8, 0.72)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      this._bgRaf = requestAnimationFrame(renderFrame);
+    };
+
+    this._bgRaf = requestAnimationFrame(renderFrame);
+  },
    renderMediaHub(root) {
     document.body.classList.remove('theme-ko', 'theme-en');
     const lang = (window.AppState && AppState.selectedLang) || 'ko';
