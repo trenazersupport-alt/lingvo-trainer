@@ -225,6 +225,11 @@ window.DictionaryPage = {
     const leftWords = slice.slice(0, 3);
     const rightWords = slice.slice(3, 6);
 
+        const iconSoundSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+    const iconMicSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`;
+    const iconMoreSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
+    const inkBtnStyle = 'width:30px; height:30px; border-radius:8px; border:1px solid rgba(120,72,28,0.38); background:linear-gradient(180deg, rgba(254,243,199,0.65), rgba(214,187,140,0.45)); box-shadow:inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(69,39,12,0.18); color:#5c3312; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s ease;';
+
     const renderPageItems = (list, emptyText) => {
       if (!list.length) {
         return `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:#785c3a; font-style:italic; font-size:13px; text-align:center; padding:16px;">${emptyText}</div>`;
@@ -232,7 +237,7 @@ window.DictionaryPage = {
       return list.map(w => {
         const safeW = String(w.word || '').replace(/'/g, "\\'");
         return `
-          <div style="padding:10px 10px 9px; border-bottom:1px dashed rgba(120,83,44,0.35); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div style="padding:10px 8px 9px; border-bottom:1px dashed rgba(120,83,44,0.35); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;">
                 <span style="font-size:17px; font-weight:900; color:#2b180a;">${w.word}</span>
@@ -241,10 +246,10 @@ window.DictionaryPage = {
               <div style="font-size:13px; color:#452711; margin-top:2px; font-weight:600;">${w.mean || ''}</div>
               ${w.ex ? `<div style="font-size:11px; color:#6b4423; margin-top:3px; font-style:italic;">«${w.ex}»</div>` : ''}
             </div>
-            <div style="display:flex; gap:4px; flex-shrink:0;">
-              <button type="button" onclick="WordsPage.speak('${safeW}')" title="Озвучить" style="padding:4px 7px; border-radius:6px; border:1px solid rgba(120,83,44,0.4); background:rgba(255,251,235,0.7); color:#451a03; font-size:11px; font-weight:700; cursor:pointer;">🔊</button>
-              <button type="button" onclick="WordsPage.checkSpeech('${safeW}')" title="Произнести" style="padding:4px 7px; border-radius:6px; border:1px solid rgba(120,83,44,0.4); background:rgba(255,251,235,0.7); color:#451a03; font-size:11px; font-weight:700; cursor:pointer;">🎙</button>
-              <button type="button" onclick="DictionaryPage.openItemMenu(this, '${w.id}')" title="Перенести" style="padding:4px 7px; border-radius:6px; border:1px solid rgba(120,83,44,0.4); background:rgba(255,251,235,0.7); color:#451a03; font-size:11px; font-weight:800; cursor:pointer;">⋮</button>
+            <div style="display:flex; gap:5px; flex-shrink:0; align-items:center;">
+              <button type="button" onclick="WordsPage.speak('${safeW}')" title="Озвучить" style="${inkBtnStyle}">${iconSoundSvg}</button>
+              <button type="button" onclick="WordsPage.checkSpeech('${safeW}')" title="Произнести" style="${inkBtnStyle}">${iconMicSvg}</button>
+              <button type="button" onclick="DictionaryPage.openItemMenu(this, '${w.id}')" title="Перенести" style="${inkBtnStyle}">${iconMoreSvg}</button>
             </div>
           </div>`;
       }).join('');
