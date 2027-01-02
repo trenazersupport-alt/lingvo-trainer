@@ -1252,7 +1252,7 @@ window.VoicePage = {
     } catch (e) {}
   },
 
-  startRoomTurn() {
+    startRoomTurn() {
     this.stopAudio();
     clearTimeout(this.turnTimeoutId);
     const s = this.session;
@@ -1267,20 +1267,14 @@ window.VoicePage = {
     s.revealReason = '';
     s.lastHeard = '';
     s.matchedTokens = new Set();
-    this.;
+    this.updateRoomBubble();
 
-    if (!s.textMode) {
+    if (!s.textMode && s.autoFlow) {
       setTimeout(() => {
-        if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && !this.session.listening) {
+        if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && !this.session.listening && this.session.autoFlow) {
           this.listenRoomWord(true);
         }
       }, 250);
-
-      this.turnTimeoutId = setTimeout(() => {
-        if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode) {
-          this.handleRoomAttemptTimeout();
-        }
-      }, 10000);
     }
   },
    renderRoom(root) {
@@ -1366,21 +1360,39 @@ window.VoicePage = {
     });
   },
 
-   listenRoomWord(isAuto = false) {
+     listenRoomWord(isAuto = false) {
     const s = this.session;
-    if (!s || s.finished || s.listening || s.revealTarget || s.textMode) return;
+    if (!s || s.finished || s.revealTarget || s.textMode) return;
+
+    if (!isAuto && s.listening) {
+      s.autoFlow = false;
+      s.listening = false;
+      this.stopAudio();
+      clearTimeout(this.turnTimeoutId);
+      this.playRoomBeep('stop');
+      this.updateRoomBubble();
+      return;
+    }
+
+    if (!isAuto) {
+      s.autoFlow = true;
+    }
+
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       if (!isAuto && window.WordsPage) WordsPage.showToast('Браузер не поддерживает голосовой ввод', false);
       s.textMode = true;
-      this.;
+      s.autoFlow = false;
+      this.updateRoomBubble();
       return;
     }
 
     const cur = s.queue[0];
     if (!cur) return;
 
-    try { if (this.recObj) this.recObj.abort(); } catch (e) {}
+    this.stopAudio();
+    clearTimeout(this.turnTimeoutId);
+
     const rec = new SpeechRec();
     this.recObj = rec;
     rec.lang = this.lang === 'ko' ? 'ko-KR' : 'en-US';
@@ -1389,7 +1401,13 @@ window.VoicePage = {
 
     s.listening = true;
     this.playRoomBeep('start');
-    this.;
+    this.updateRoomBubble();
+
+    this.turnTimeoutId = setTimeout(() => {
+      if (this.session && this.session.listening && !this.session.revealTarget && !this.session.finished) {
+        this.handleRoomAttemptTimeout();
+      }
+    }, 10000);
 
     rec.onresult = (ev) => {
       if (!this.session || this.session.finished || this.session.revealTarget || this.session.textMode) return;
@@ -1419,30 +1437,36 @@ window.VoicePage = {
         return;
       }
 
-      this.;
+      this.updateRoomBubble();
     };
 
     rec.onerror = () => {
       if (s.listening) this.playRoomBeep('stop');
       s.listening = false;
-      this.;
+      s.autoFlow = false;
+      this.updateRoomBubble();
     };
 
     rec.onend = () => {
-      if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && this.session.queue.length > 0) {
+      if (this.session && !this.session.finished && !this.session.revealTarget && !this.session.textMode && this.session.queue.length > 0 && this.session.autoFlow) {
         this.session.listening = false;
         setTimeout(() => this.listenRoomWord(true), 150);
       } else if (this.session) {
         if (this.session.listening) this.playRoomBeep('stop');
         this.session.listening = false;
-        this.;
+        this.updateRoomBubble();
       }
     };
 
-    try { rec.start(); } catch (e) { s.listening = false; }
+    try {
+      rec.start();
+    } catch (e) {
+      s.listening = false;
+      s.autoFlow = false;
+      this.updateRoomBubble();
+    }
   },
-
-   handleRoomAttemptTimeout() {
+     handleRoomAttemptTimeout() {
     this.stopAudio();
     clearTimeout(this.turnTimeoutId);
     const s = this.session;
@@ -1450,6 +1474,7 @@ window.VoicePage = {
 
     if (s.listening) this.playRoomBeep('stop');
     s.listening = false;
+    s.autoFlow = false;
 
     const cur = s.queue.shift();
     cur.fails = (cur.fails || 0) + 1;
@@ -1474,25 +1499,24 @@ window.VoicePage = {
       s.queue.push(cur);
     }
 
-    this.;
-    setTimeout(() => this.startRoomTurn(), 2800);
+    this.updateRoomBubble();
+    setTimeout(() => this.startRoomTurn(), 2600);
   },
-
-  toggleRoomInputMode() {
+    toggleRoomInputMode() {
     const s = this.session;
     if (!s || s.finished || s.revealTarget) return;
     s.textMode = !s.textMode;
+    s.autoFlow = false;
     if (s.textMode) {
       this.stopAudio();
       s.listening = false;
-      this.;
+      this.updateRoomBubble();
       setTimeout(() => {
-        const inp = document.getElementById('ltRoomRuneInput');
+        const inp = document.getElementById('ltRoomTextInput');
         if (inp) inp.focus();
       }, 50);
     } else {
-      this.;
-      this.listenRoomWord(true);
+      this.updateRoomBubble();
     }
   },
   toggleRoomPause() {
@@ -1519,54 +1543,28 @@ window.VoicePage = {
     this.stopAudio();
     this.render(document.getElementById('appRoot'), { scene: 'corridor' });
   },
-  submitRoomText() {
+    submitRoomText() {
     const s = this.session;
     if (!s || s.finished || s.revealTarget || !s.queue.length) return;
-    const inp = document.getElementById('ltRoomRuneInput');
+    const inp = document.getElementById('ltRoomTextInput');
     if (!inp) return;
     const val = inp.value.trim();
     if (!val) return;
 
-    const cur = (s.revealTarget && s.revealedItem) ? s.revealedItem : s.queue[0];
+    const cur = s.queue[0];
     s.lastHeard = val;
     this.updateLiveTokens(val, cur.target);
 
     if (this.checkPhraseMatch(val, cur.target)) {
       this.handleRoomSuccess();
     } else {
-      s.mood = 'angry';
-      cur.fails = (cur.fails || 0) + 1;
-      s.totalMistakes++;
-      if (cur.fails >= 3) {
-        this.priorityIds.add(cur.id);
-        localStorage.setItem('lt_voice_priority', JSON.stringify([...this.priorityIds]));
-      }
       inp.value = '';
-      this.;
-      inp.focus();
+      this.handleRoomAttemptTimeout();
     }
   },
 
   revealShadowHint() {
-    this.stopAudio();
-    const s = this.session;
-    if (!s || !s.queue.length || s.finished || s.revealTarget) return;
-    const cur = s.queue.shift();
-    cur.fails = (cur.fails || 0) + 1;
-    s.mood = 'angry';
-    s.revealedItem = cur;
-    s.revealTarget = true;
-    s.revealReason = 'Тень открыла слово — запомни и повтори позже';
-    s.lastHeard = '';
-
-    if (window.WordsPage) {
-      WordsPage.lang = this.lang;
-      WordsPage.speak(cur.target);
-    }
-
-    s.queue.push(cur);
-    this.;
-    setTimeout(() => this.startRoomTurn(), 2600);
+    this.handleRoomAttemptTimeout();
   },
 
   skipCannotSpeak() {
@@ -1577,6 +1575,19 @@ window.VoicePage = {
     s.queue.push(cur);
     if (window.WordsPage) WordsPage.showToast('⏳ Слово отложено в конец очереди без штрафа', true);
     this.startRoomTurn();
+  },
+
+  handleRoomSuccess() {
+    this.stopAudio();
+    clearTimeout(this.turnTimeoutId);
+    const s = this.session;
+    if (!s || !s.queue.length) return;
+    const cur = s.queue.shift();
+    String(cur.target || '').split(/\s+/).forEach((_, idx) => s.matchedTokens.add(idx));
+    s.solved++;
+    s.mood = 'pleased';
+    this.updateRoomBubble();
+    setTimeout(() => this.startRoomTurn(), 900);
   },
 
     handleRoomSuccess() {
