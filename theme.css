@@ -2633,6 +2633,83 @@ select, select option {
   right: 24px !important;
   bottom: 62px !important;
 }
+/* === АДАПТАЦИЯ ПОД МОБИЛЬНЫЕ УСТРОЙСТВА === */
+@media (max-width: 768px) {
+  .lt-topbar {
+    padding: 0 10px !important;
+    height: 52px !important;
+  }
+
+  .lt-brand-text small,
+  .lt-brand-sub {
+    display: none !important;
+  }
+
+  /* Игровые сцены (Комната призрака, Коридор, Комната со шкафом) */
+  #ltRoomStage,
+  #ltCorridorStage,
+  .lt-room-scene {
+    height: 500px !important;
+  }
+
+  /* Облако призрака на телефоне по центру сверху */
+  #ltRoomBubbleHost {
+    right: auto !important;
+    left: 50% !important;
+    top: 6% !important;
+    transform: translateX(-50%) !important;
+    width: 94% !important;
+    max-width: 380px !important;
+  }
+
+  /* Алтарь создания личной группы */
+  .lt-altar-wrap {
+    right: 50% !important;
+    transform: translateX(50%) scale(0.88) !important;
+    bottom: 4% !important;
+  }
+
+  /* Шкаф в личном словаре на всю ширину */
+  .lt-wardrobe-body {
+    right: 50% !important;
+    transform: translateX(50%) !important;
+    width: 92% !important;
+    max-width: 390px !important;
+    height: 440px !important;
+    bottom: 24px !important;
+  }
+
+  /* Раскрытая 3D-книга — вертикальный разворот на узком экране */
+  .lt-book-wrap {
+    padding: 10px !important;
+    max-height: 86vh;
+    overflow-y: auto;
+  }
+
+  .lt-book-spread {
+    flex-direction: column !important;
+    min-height: auto !important;
+  }
+
+  .lt-book-page.left {
+    border-right: none !important;
+    border-bottom: 2px dashed rgba(92, 58, 24, 0.45) !important;
+  }
+
+  /* Кладбищенская карта слов без уезда камней за край */
+  #appRoot button[onclick*="WordsPage.openCategory"] {
+    padding: 20px 14px 14px !important;
+  }
+
+  /* Социальные страницы (Профиль, Сообщения, Сообщества) в 1 колонку */
+  .lt-profile-grid,
+  .lt-feed-layout,
+  .lt-messages-layout,
+  .lt-comm-grid {
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+  }
+}
 
 
 
