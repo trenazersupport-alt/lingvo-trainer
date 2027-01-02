@@ -1528,7 +1528,7 @@ window.VoicePage = {
       this.stopAudio();
       if (s.listening) this.playRoomBeep('stop');
       s.listening = false;
-      this.;
+      this.updateRoomBubble();
     } else {
       this.startRoomTurn();
     }
@@ -1599,7 +1599,7 @@ window.VoicePage = {
     String(cur.target || '').split(/\s+/).forEach((_, idx) => s.matchedTokens.add(idx));
     s.solved++;
     s.mood = 'pleased';
-    this.;
+    this.updateRoomBubble();
     setTimeout(() => this.startRoomTurn(), 900);
   },
 
