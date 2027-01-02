@@ -1645,7 +1645,7 @@ window.VoicePage = {
 
     this.initRoomEngine();
   },
-   updateRoomBubble() {
+     updateRoomBubble() {
     const box = document.getElementById('ltRoomBubbleHost');
     const titleEl = document.getElementById('ltRoomProgressTitle');
     const s = this.session;
@@ -1660,10 +1660,10 @@ window.VoicePage = {
       const isPerfect = s.totalMistakes === 0 && !s.unlearnedCount;
       const reward = isPerfect ? 10 : 5;
       box.innerHTML = `
-        <div style="position:relative; background:rgba(15,17,28,0.94); border:2px solid ${isPerfect ? '#10b981' : '#f59e0b'}; border-radius:26px; padding:24px 22px; text-align:center; box-shadow:0 16px 40px rgba(0,0,0,0.6);">
+        <div style="position:relative; background:radial-gradient(ellipse at 50% 35%, rgba(30,41,59,0.96), rgba(10,12,20,0.98)); border:2px solid ${isPerfect ? '#10b981' : '#f59e0b'}; border-radius:32px; padding:26px 24px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.75);">
           <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:#34d399; font-weight:800; margin-bottom:6px;">✨ ИСПЫТАНИЕ ЗАВЕРШЕНО</div>
           <div style="font-size:1.2rem; font-weight:900; color:#fff; margin-bottom:8px;">${isPerfect ? 'Безупречно! Призрак отступил!' : 'Дверь открыта!'}</div>
-          ${s.unlearnedCount ? `<div style="font-size:0.84rem; color:#fca5a5; margin-bottom:8px;">Не выучено слов (отправлены в повтор): <b>${s.unlearnedCount}</b></div>` : ''}
+          ${s.unlearnedCount ? `<div style="font-size:0.84rem; color:#fca5a5; margin-bottom:8px;">Не выучено слов: <b>${s.unlearnedCount}</b></div>` : ''}
           <div style="font-size:0.9rem; color:#fcd34d; font-weight:700; margin-bottom:16px;">Награда: +${reward} ⚡</div>
           <div style="display:flex; gap:10px; justify-content:center;">
             <button class="lt-btn-primary" style="padding:10px 16px; border-radius:14px;" onclick="VoicePage.render(document.getElementById('appRoot'), { scene: 'corridor' })">В коридор</button>
@@ -1681,22 +1681,22 @@ window.VoicePage = {
     const isFailed3 = s.revealTarget && fails >= 3;
     const isListening = s.listening && !s.revealTarget && !s.textMode;
 
-    const bubbleBorder = isFailed3 ? '#ef4444' : (s.revealTarget ? '#f59e0b' : (isListening ? '#10b981' : '#94a3b8'));
-    const micBg = isListening ? '#10b981' : '#ef4444';
-    const micShadow = isListening ? '0 0 20px rgba(16,185,129,0.45)' : '0 0 16px rgba(239,68,68,0.35)';
+    const smokeEdge = isFailed3 ? '#ef4444' : (s.revealTarget ? '#f59e0b' : (isListening ? '#10b981' : '#94a3b8'));
+    const smokeGlow = isFailed3 ? 'rgba(239,68,68,0.45)' : (s.revealTarget ? 'rgba(245,158,11,0.35)' : (isListening ? 'rgba(16,185,129,0.4)' : 'rgba(148,163,184,0.28)'));
+    const micBg = isListening ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #b91c1c)';
+    const micShadow = isListening ? '0 0 18px rgba(16,185,129,0.5)' : '0 0 14px rgba(239,68,68,0.4)';
 
     let centerContent = '';
     if (s.revealTarget) {
-      const targetColor = isFailed3 ? '#ef4444' : '#f8fafc';
+      const targetColor = isFailed3 ? '#f87171' : '#f8fafc';
       centerContent = `
-        <div style="font-size:${cur.target.length > 22 ? '22px' : '28px'}; font-weight:900; color:${targetColor}; line-height:1.2;">${cur.target}</div>
-        ${cur.tr ? `<div style="font-size:14px; color:${isFailed3 ? '#fca5a5' : '#94a3b8'}; margin-top:3px; font-weight:600;">[${cur.tr}]</div>` : ''}
-        <div style="font-size:11px; color:${isFailed3 ? '#f87171' : '#fbbf24'}; margin-top:6px;">${isFailed3 ? 'Невыучено (3/3) — убрано из круга' : `Попытка ${fails}/3 — уходит в конец списка`}</div>
+        <div style="font-size:${cur.target.length > 22 ? '21px' : '28px'}; font-weight:900; color:${targetColor}; line-height:1.15; text-shadow:0 2px 10px rgba(0,0,0,0.8);">${cur.target}</div>
+        ${cur.tr ? `<div style="font-size:13px; color:${isFailed3 ? '#fca5a5' : '#cbd5e1'}; margin-top:4px; font-weight:600;">[${cur.tr}]</div>` : ''}
       `;
     } else {
       centerContent = `
-        <div style="font-size:${cur.prompt.length > 26 ? '20px' : '26px'}; font-weight:800; color:#f8fafc; line-height:1.25;">${cur.prompt}</div>
-        <div style="margin-top:6px; min-height:18px; font-size:13px; color:${s.lastHeard ? '#34d399' : '#64748b'}; font-style:${s.lastHeard ? 'normal' : 'italic'};">
+        <div style="font-size:${cur.prompt.length > 26 ? '19px' : '25px'}; font-weight:800; color:#f8fafc; line-height:1.2; text-shadow:0 2px 10px rgba(0,0,0,0.8);">${cur.prompt}</div>
+        <div style="margin-top:5px; min-height:17px; font-size:12px; color:${s.lastHeard ? '#34d399' : '#94a3b8'}; font-style:${s.lastHeard ? 'normal' : 'italic'};">
           ${s.lastHeard ? `«${s.lastHeard}»` : (isListening ? 'Слушаю...' : 'Нажми на микрофон')}
         </div>
       `;
@@ -1705,19 +1705,19 @@ window.VoicePage = {
     let controlsHtml = '';
     if (s.textMode) {
       controlsHtml = `
-        <div style="display:flex; gap:8px; margin-top:14px; width:82%; max-width:300px;">
-          <input id="ltRoomTextInput" type="text" placeholder="Ответ..." onkeydown="if(event.key==='Enter') VoicePage.submitRoomText()" style="flex:1; min-width:0; padding:10px 12px; border-radius:14px; border:1px solid #3b82f6; background:#090d16; color:#fff; font-size:14px; outline:none;" />
-          <button onclick="VoicePage.submitRoomText()" style="padding:10px 14px; border-radius:14px; border:none; background:#3b82f6; color:#fff; font-weight:800; cursor:pointer;">OK</button>
-          <button onclick="VoicePage.revealShadowHint()" title="Показать и озвучить" style="width:42px; border-radius:14px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:16px; cursor:pointer;">🔄</button>
+        <div style="display:flex; gap:6px; margin-top:12px; width:235px; max-width:100%;">
+          <input id="ltRoomTextInput" type="text" placeholder="Ответ..." onkeydown="if(event.key==='Enter') VoicePage.submitRoomText()" style="flex:1; min-width:0; padding:8px 11px; border-radius:12px; border:1px solid #3b82f6; background:rgba(9,13,22,0.9); color:#fff; font-size:13px; outline:none;" />
+          <button onclick="VoicePage.submitRoomText()" style="padding:8px 12px; border-radius:12px; border:none; background:#3b82f6; color:#fff; font-weight:800; font-size:13px; cursor:pointer;">OK</button>
+          <button onclick="VoicePage.revealShadowHint()" title="Показать и озвучить" style="width:36px; border-radius:12px; border:1px solid rgba(148,163,184,0.35); background:rgba(30,41,59,0.9); color:#e2e8f0; font-size:15px; cursor:pointer;">🔄</button>
         </div>
       `;
     } else {
       controlsHtml = `
-        <div style="display:flex; gap:10px; margin-top:14px; width:78%; max-width:270px; align-items:stretch;">
-          <button onclick="VoicePage.listenRoomWord()" title="${isListening ? 'Остановить' : 'Говорить'}" style="flex:1; height:46px; border-radius:15px; border:none; background:${micBg}; color:#ffffff; font-size:20px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:${micShadow}; transition:all 0.2s;">
+        <div style="display:flex; gap:8px; margin-top:12px; width:210px; max-width:100%; align-items:stretch;">
+          <button onclick="VoicePage.listenRoomWord()" title="${isListening ? 'Остановить' : 'Говорить'}" style="flex:1; height:40px; border-radius:13px; border:none; background:${micBg}; color:#ffffff; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:${micShadow}; transition:all 0.2s;">
             🎙
           </button>
-          <button onclick="VoicePage.revealShadowHint()" title="Перевернуть, озвучить и в конец списка" style="width:50px; height:46px; border-radius:15px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
+          <button onclick="VoicePage.revealShadowHint()" title="Перевернуть и озвучить" style="width:44px; height:40px; border-radius:13px; border:1px solid rgba(148,163,184,0.35); background:rgba(30,41,59,0.9); color:#e2e8f0; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
             🔄
           </button>
         </div>
@@ -1725,16 +1725,46 @@ window.VoicePage = {
     }
 
     box.innerHTML = `
-      <div style="position:relative; padding:26px 36px 52px; text-align:center; filter:drop-shadow(0 16px 32px rgba(0,0,0,0.6));">
-        <svg viewBox="0 0 400 245" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;">
-          <path d="M 200,8 C 308,8 392,52 392,108 C 392,164 308,208 200,208 C 172,208 146,205 122,199 L 76,236 L 88,187 C 35,169 8,141 8,108 C 8,52 92,8 200,8 Z"
-                fill="rgba(15,17,28,0.94)" stroke="${bubbleBorder}" stroke-width="3.5" stroke-linejoin="round" />
+      <div style="position:relative; padding:42px 54px 56px; text-align:center; filter:drop-shadow(0 18px 34px rgba(0,0,0,0.85)) drop-shadow(0 0 18px ${smokeGlow});">
+        <svg viewBox="0 0 460 280" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:visible;">
+          <defs>
+            <radialGradient id="ghostSmokeBody" cx="50%" cy="38%" r="58%">
+              <stop offset="0%" stop-color="#283144" stop-opacity="0.97" />
+              <stop offset="58%" stop-color="#141926" stop-opacity="0.96" />
+              <stop offset="100%" stop-color="#090b12" stop-opacity="0.98" />
+            </radialGradient>
+            <radialGradient id="ghostSmokeHighlight" cx="45%" cy="22%" r="48%">
+              <stop offset="0%" stop-color="${smokeEdge}" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="${smokeEdge}" stop-opacity="0" />
+            </radialGradient>
+            <filter id="smokeWisps" x="-12%" y="-12%" width="124%" height="124%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+
+          <!-- Внешний дымчатый ореол -->
+          <path d="M 118,54 C 136,24 186,16 226,30 C 266,12 324,22 344,54 C 386,56 424,84 420,122 C 436,156 410,196 368,204 C 346,232 294,238 258,224 C 222,240 166,236 142,212 C 96,216 54,190 52,154 C 32,126 46,82 84,68 C 92,58 104,53 118,54 Z"
+                fill="none" stroke="${smokeEdge}" stroke-width="5" stroke-opacity="0.35" filter="url(#smokeWisps)" />
+
+          <!-- Основное облако густого призрачного дыма -->
+          <path d="M 118,54 C 136,24 186,16 226,30 C 266,12 324,22 344,54 C 386,56 424,84 420,122 C 436,156 410,196 368,204 C 346,232 294,238 258,224 C 222,240 166,236 142,212 C 96,216 54,190 52,154 C 32,126 46,82 84,68 C 92,58 104,53 118,54 Z"
+                fill="url(#ghostSmokeBody)" stroke="${smokeEdge}" stroke-width="2" stroke-opacity="0.7" filter="url(#smokeWisps)" />
+
+          <!-- Внутренние завитки и клубы пара -->
+          <path d="M 118,54 C 136,24 186,16 226,30 C 266,12 324,22 344,54 C 386,56 424,84 420,122 C 436,156 410,196 368,204 C 346,232 294,238 258,224 C 222,240 166,236 142,212 C 96,216 54,190 52,154 C 32,126 46,82 84,68 Z"
+                fill="url(#ghostSmokeHighlight)" />
+          <path d="M 96,112 C 122,94 158,98 176,114 M 274,84 C 304,68 346,74 366,96 M 138,184 C 172,198 214,196 242,182 M 288,188 C 322,194 358,182 374,162"
+                fill="none" stroke="${smokeEdge}" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.28" filter="url(#smokeWisps)" />
+
+          <!-- Клубы дыма, тянущиеся от призрака -->
+          <ellipse cx="96" cy="232" rx="19" ry="12" fill="url(#ghostSmokeBody)" stroke="${smokeEdge}" stroke-width="1.5" stroke-opacity="0.6" filter="url(#smokeWisps)" />
+          <ellipse cx="66" cy="252" rx="12" ry="8" fill="url(#ghostSmokeBody)" stroke="${smokeEdge}" stroke-width="1.3" stroke-opacity="0.5" filter="url(#smokeWisps)" />
+          <ellipse cx="44" cy="267" rx="6.5" ry="4.5" fill="url(#ghostSmokeBody)" stroke="${smokeEdge}" stroke-width="1" stroke-opacity="0.4" />
         </svg>
 
-        <div style="position:relative; z-index:1; display:flex; flex-direction:column; align-items:center;">
-          <span style="font-size:11px; font-weight:700; color:#94a3b8; background:rgba(30,41,59,0.8); padding:2px 9px; border-radius:999px; margin-bottom:8px;">${s.queue.length} • ${Math.min(fails + 1, 3)}/3</span>
-
-          <div style="min-height:66px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <div style="position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+          <div style="min-height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
             ${centerContent}
           </div>
 
@@ -1742,8 +1772,8 @@ window.VoicePage = {
         </div>
       </div>
 
-      <div style="text-align:center; margin-top:4px;">
-        <button onclick="VoicePage.toggleRoomInputMode()" style="background:none; border:none; color:#94a3b8; font-size:12px; font-weight:700; letter-spacing:0.4px; cursor:pointer; text-transform:uppercase; padding:4px 10px;">
+      <div style="text-align:center; margin-top:2px;">
+        <button onclick="VoicePage.toggleRoomInputMode()" style="background:none; border:none; color:#94a3b8; font-size:11px; font-weight:700; letter-spacing:0.5px; cursor:pointer; text-transform:uppercase; padding:4px 10px;">
           ${s.textMode ? '🎙 Вернуться к голосу' : '⌨️ Вводить ответы'}
         </button>
       </div>
