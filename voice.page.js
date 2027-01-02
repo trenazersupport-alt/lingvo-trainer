@@ -908,6 +908,9 @@ window.VoicePage = {
       if (r) this.render(r);
     }
   },
+    renderCorridor(root) {
+    const groups = this.buildGroupsForCurrentMode();
+    const keyPrefix = this.lang + '_' + this.mode + '_' + (this.selectedCat || this.numSystem || 'main') + '_';
     const customGroups = this.mode === 'custom' ? this.getCustomGroupsForLang() : [];
     let unlockedLimit = 1;
     if (this.mode === 'custom') {
